@@ -64,3 +64,18 @@ The requested [realistic test workbook mock](ongoing-tasks/realistic-workbook-mo
 User-approved Production release and real-workbook activation are in progress after UI/follow-up merge 210d806 into main. See [release checklist](ongoing-tasks/production-release-iphone-setup-checklist.md) and [iPhone setup](docs/production-and-iphone.md). Production delivery and physical-device confirmation are tracked separately; mobile preferences remain later.
 
 Production is live at https://expences-record.vercel.app, serving checked main application commit 7b29595 and the real January-November 2026 workbook (334 dates, 25 categories/eight currencies). All 736 local tests and actual main CI passed; production auth/default denial, read-only context/preview, Home Screen assets, Preview separation and privacy checks passed. The user confirmed iPhone Home Screen installation and Google sign-in from the production icon; automated hosted checks remain separately identified as synthetic-session verification. No real financial test writes occurred. December needs its owner-created tab and verified mapping. See the release checklist and docs/production-and-iphone.md.
+
+Next requested feature, before mobile preferences: [expense cell Edit](ongoing-tasks/expense-cell-edit-checklist.md). Six steps are scaffolded only; no implementation is authorized. Recognized lossless amount/FX content uses an Add-like structured editor; unparseable formulas remain exact custom text, and only the latest cell comment is editable. Design/validation/comment contracts are settled before code. Existing Production is unchanged.
+
+
+Current execution (2026-11-28): the user requested implementing [expense cell Edit](ongoing-tasks/expense-cell-edit-checklist.md). Work is on feature/expense-cell-edit; step-01 design/source-test proposal is prepared for approval. Continue the six ordered steps using the explicit design/contract gates. No source, tests, provider data/settings or deployments changed during design preparation; all steps remain unchecked.
+
+Edit progress (2026-11-28): step-01 design is approved, amended to allow an optional first comment when none exists; step-02 read-only discovery/contracts are next. The earlier design-pending/all-unchecked statements are historical. No application code or deployment changed.
+
+Current Edit state (2026-11-28): steps 01–04 are locally complete under Accepted ADR 008 (879 tests, builds, types/lint/boundaries, synthetic actual-UI layouts and real-test read-only snapshot/preview). Controlled step-05 Sep S12/Y12 setup awaits the exact approval recorded in the checklist. No live Edit writes, publication, merge, Production update or archive.
+
+Edit integration complete (2026-11-28): steps 01–05 passed, including the explicitly approved isolated Sep S12/Y12 native Google tests and preservation/recalculation/conflict checks. Step 06 Preview-only branch/alias publication is prepared for approval. Hosted Edit, owner phone review, main merge and Production remain unperformed. See the active checklist; do not rerun the completed mutation harness.
+
+Edit Preview publication is approved (2026-11-28) for feature/expense-cell-edit and the existing stable test alias only. Guard RED/GREEN and all 880 local tests/checks passed; actual remote CI/Preview verification is now in progress. No main merge or Production release.
+
+Edit is live on the checked test Preview at https://expences-record-auth-preview.vercel.app (implementation 8b35ae8; GitHub run 46148471155 succeeded). Hosted read-only/security/privacy checks passed and Production is unchanged. Phone review: 11 September 2026 -> Electronics or Kiev UAH -> Edit. Owner review and main/Production release remain pending; keep step 06 unchecked.

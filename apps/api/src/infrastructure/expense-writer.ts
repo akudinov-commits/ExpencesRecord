@@ -1,9 +1,13 @@
 import type { ExpenseOutcome, ExpenseWritePlan, ExpenseWriter } from '../application/ports/expenses.js';
 function integer(value: number, min: number, max: number) { return Number.isSafeInteger(value) && value >= min && value <= max; }
+function identifier(value:unknown):value is string {return typeof value==='string'&&value.length>0&&value.length<=512&&![...value].some(c=>c.charCodeAt(0)<=32||c.charCodeAt(0)===127);}
 function valid(plan: ExpenseWritePlan, token: string): boolean {
+  const update=plan.commentUpdate;
   return /^[A-Za-z0-9_-]{10,200}$/.test(plan.spreadsheetId) && !!token && !/\s/.test(token)
     && integer(plan.sheetId,0,2147483647) && integer(plan.row,1,10000000) && integer(plan.column,1,18278)
-    && (plan.formula !== undefined || plan.comment !== undefined)
+    && (plan.formula !== undefined || plan.comment !== undefined || update !== undefined)
+    && !(plan.comment !== undefined && update !== undefined)
+    && (update === undefined || (!!update && identifier(update.commentId) && identifier(update.postId) && typeof update.content==='string' && !!update.content.trim() && new TextEncoder().encode(update.content).length<=2048))
     && (plan.formula === undefined || (typeof plan.formula === 'string' && plan.formula.startsWith('=') && plan.formula.length <= 8000))
     && (plan.comment === undefined || (typeof plan.comment === 'string' && !!plan.comment && new TextEncoder().encode(plan.comment).length <= 2048));
 }
@@ -19,12 +23,14 @@ async function payload(response: Response): Promise<Record<string, unknown>> {
 export class GoogleExpenseWriter implements ExpenseWriter {
   constructor(private readonly request: typeof fetch = fetch) {}
   async execute(plan: ExpenseWritePlan, token: string): Promise<ExpenseOutcome> {
-    const rejected = (code: string): ExpenseOutcome => ({expense:plan.formula === undefined?'unchanged':'not_saved',comment:plan.comment === undefined?'not_requested':'failed',code});
+    const hasComment=plan.comment!==undefined||plan.commentUpdate!==undefined;
+    const rejected = (code: string): ExpenseOutcome => ({expense:plan.formula === undefined?'unchanged':'not_saved',comment:hasComment?'failed':'not_requested',code});
     if(!valid(plan,token))return rejected('invalid_write_plan');
     const coordinate={sheetId:plan.sheetId,rowIndex:plan.row-1,columnIndex:plan.column-1};
     const requests: unknown[]=[];
     if(plan.formula!==undefined)requests.push({updateCells:{start:coordinate,rows:[{values:[{userEnteredValue:{formulaValue:plan.formula}}]}],fields:'userEnteredValue'}});
     if(plan.comment!==undefined)requests.push({insertComment:{coordinate,content:plan.comment}});
+    if(plan.commentUpdate!==undefined)requests.push({updateCommentPost:plan.commentUpdate});
     try {
       const response=await this.request(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(plan.spreadsheetId)}:batchUpdate`,{
         method:'POST',redirect:'error',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},signal:AbortSignal.timeout(15000),body:JSON.stringify({requests})});
@@ -33,10 +39,10 @@ export class GoogleExpenseWriter implements ExpenseWriter {
       const body=await payload(response);
       if(body.spreadsheetId!==plan.spreadsheetId||!Array.isArray(body.replies)||body.replies.length!==requests.length
         ||body.replies.some(reply=>!reply||typeof reply!=='object'||Array.isArray(reply)))throw new Error('unconfirmed_response');
-      return {expense:plan.formula===undefined?'unchanged':'saved',comment:plan.comment===undefined?'not_requested':body.commentUpdateState==='ALL_SAVED'?'saved':body.commentUpdateState==='ALL_FAILED_UNKNOWN_REASON'?'failed':'unknown'};
+      return {expense:plan.formula===undefined?'unchanged':'saved',comment:!hasComment?'not_requested':body.commentUpdateState==='ALL_SAVED'?'saved':body.commentUpdateState==='ALL_FAILED_UNKNOWN_REASON'?'failed':'unknown'};
     } catch {
       // A dispatched write may have committed before a timeout or invalid response. Never replay it.
-      return {expense:plan.formula===undefined?'unchanged':'unknown',comment:plan.comment===undefined?'not_requested':'unknown',code:'outcome_unknown'};
+      return {expense:plan.formula===undefined?'unchanged':'unknown',comment:hasComment?'unknown':'not_requested',code:'outcome_unknown'};
     }
   }
 }

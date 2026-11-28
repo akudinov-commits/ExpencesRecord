@@ -15,6 +15,7 @@ Approved by the user on 2026-11-24. The order below is the agreed high-level pla
 | 3 | [Spreadsheet mapping and configuration](spreadsheet-mapping-configuration-checklist.md) | Read categories/currencies; map dates/months/cells and currency-rate references; configure annual workbooks including user-created 2027 workbook | All seven steps complete; real read-only discovery, TDD, controlled Google, checked Preview and signed-in owner context verified; user-approved merge to main dca8987; records retained |
 | 4 | [Safe expense registration backend](safe-expense-registration-backend-checklist.md) | Application-owned formula/FX-preserving additions and optional cell comments; preview/recheck selected cells, warn about possible duplicates, allow past dates and report ambiguous/partial-comment outcomes | All five steps complete; merged into main under explicit approval; checked Preview, controlled hosted writes/comments/security and real-owner browser save verified; retained for human review |
 | 5 | [Daily expense entry and reusable design system](daily-expense-entry-ui-checklist.md) | Reusable UI tokens/components plus current/past entry, optional comments, selected-cell review/warnings and truthful save outcomes | Reviewed and merged/pushed to main as 210d806 under explicit user approval; implementation and follow-ups verified with 734 tests and checked Preview |
+| 5a | [Expense cell Edit](expense-cell-edit-checklist.md) | Structured/custom editing of an existing cell and its latest comment, reusing Add design and fresh-state review | Six-step plan agreed; scaffold only; explicitly before mobile preferences |
 | 6 | Mobile preferences | Remember preferred categories/currencies locally on mobile; no desktop/server synchronization | Approved roadmap only |
 | 7 | iPhone PWA and release readiness | Home Screen installation, safe areas, light/dark appearance, update handling, complete authenticated-flow verification and production delivery | Production/Home Screen installation and owner sign-in complete; broader device lifecycle/update verification remains |
 
@@ -23,6 +24,7 @@ Cross-feature rules: TDD for every behavior change; HTTP-only controllers; appli
 Foundation interview/tooling choices were reconciled in feature 1 step 01. Feature 2 resolved its Google design in Accepted ADR 003 before implementation. Google flow/access decisions belong to feature 2; actual sheet mappings to feature 3; safe concurrent/idempotent writes to feature 4. Do not treat roadmap approval as approval of unselected libraries or mechanisms.
 
 ## Current features
+- [Expense cell Edit](expense-cell-edit-checklist.md) — scaffold only, before preferences; six unchecked steps, structured/custom modes and latest-cell-comment-only policy recorded; design/discovery before implementation.
 - [Production release and iPhone setup](production-release-iphone-setup-checklist.md) — main merge and real-workbook Production are verified with 736 tests and actual deployment/security/read-only checks; all four steps complete after user-confirmed iPhone installation and Google sign-in.
 - [Realistic test workbook mock](realistic-workbook-mock-checklist.md) — all three steps complete: synthetic Sep/Oct/Nov/Totals, 25 categories/eight currencies, exact old-sheet preservation, FX change/revert, 734 tests and checked Preview/read-only hosted verification passed. Retained for review on the UI branch.
 - [Recorded expense context and test playground](recorded-expense-context-checklist.md) — all three steps complete: daily amount/formula note, November 2026/six-category test playground, 734 tests, checked Preview and real-owner read-only review passed; retained on the UI review branch.
@@ -36,3 +38,16 @@ Foundation interview/tooling choices were reconciled in feature 1 step 01. Featu
 
 ## Templates
 [_template/_template-checklist.md](_template/_template-checklist.md) and [_template/_template/feature-architecture.md](_template/_template/feature-architecture.md) are generic examples. Copy and adapt them; do not copy illustrative links to files that do not exist. The current project rules override template examples.
+
+
+Current execution (2026-11-28): the user requested implementing [expense cell Edit](expense-cell-edit-checklist.md). Work is on feature/expense-cell-edit; step-01 design/source-test proposal is prepared for approval. Continue the six ordered steps using the explicit design/contract gates. No source, tests, provider data/settings or deployments changed during design preparation; all steps remain unchecked.
+
+Edit progress (2026-11-28): step-01 design is approved, amended to allow an optional first comment when none exists; step-02 read-only discovery/contracts are next. The earlier design-pending/all-unchecked statements are historical. No application code or deployment changed.
+
+Current Edit state (2026-11-28): steps 01–04 are locally complete under Accepted ADR 008 (879 tests, builds, types/lint/boundaries, synthetic actual-UI layouts and real-test read-only snapshot/preview). Controlled step-05 Sep S12/Y12 setup awaits the exact approval recorded in the checklist. No live Edit writes, publication, merge, Production update or archive.
+
+Edit integration complete (2026-11-28): steps 01–05 passed, including the explicitly approved isolated Sep S12/Y12 native Google tests and preservation/recalculation/conflict checks. Step 06 Preview-only branch/alias publication is prepared for approval. Hosted Edit, owner phone review, main merge and Production remain unperformed. See the active checklist; do not rerun the completed mutation harness.
+
+Edit Preview publication is approved (2026-11-28) for feature/expense-cell-edit and the existing stable test alias only. Guard RED/GREEN and all 880 local tests/checks passed; actual remote CI/Preview verification is now in progress. No main merge or Production release.
+
+Edit is live on the checked test Preview at https://expences-record-auth-preview.vercel.app (implementation 8b35ae8; GitHub run 46148471155 succeeded). Hosted read-only/security/privacy checks passed and Production is unchanged. Phone review: 11 September 2026 -> Electronics or Kiev UAH -> Edit. Owner review and main/Production release remain pending; keep step 06 unchecked.

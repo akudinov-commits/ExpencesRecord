@@ -1,4 +1,6 @@
 import { registerExpenseRoutes } from '../api/routes/expenses.js';
+import { registerExpenseCellEditRoutes } from '../api/routes/expense-cell-edit.js';
+import type { ExpenseCellEditOperations } from '../application/ports/expense-cell-edit.js';
 import type { ExpenseOperations } from '../application/ports/expenses.js';
 import { registerExpenseContextRoutes } from '../api/routes/expense-context.js';
 import type { ExpenseContextQuery } from '../application/expense-context.js';
@@ -17,7 +19,7 @@ function safeRequest(value: unknown) {
   return { method: typeof request.method === 'string' ? request.method : '', path: typeof request.url === 'string' ? request.url.split('?')[0] : '' };
 }
 
-export function createApp(options: FastifyServerOptions, dependencies?: AuthHttpDependencies, expenseContext?: ExpenseContextQuery, expenses?: ExpenseOperations) {
+export function createApp(options: FastifyServerOptions, dependencies?: AuthHttpDependencies, expenseContext?: ExpenseContextQuery, expenses?: ExpenseOperations, editing?: ExpenseCellEditOperations) {
   const logging = options.logger && typeof options.logger === 'object' ? options.logger : {};
   const app = Fastify({ ...options, logger: options.logger ? { ...logging, serializers: {
     req: safeRequest,
@@ -74,5 +76,6 @@ export function createApp(options: FastifyServerOptions, dependencies?: AuthHttp
   if (dependencies) registerAuthRoutes(app, dependencies);
   if (expenseContext) registerExpenseContextRoutes(app, expenseContext);
   if (expenses) registerExpenseRoutes(app, expenses);
+  if (editing) registerExpenseCellEditRoutes(app, editing);
   return app;
 }

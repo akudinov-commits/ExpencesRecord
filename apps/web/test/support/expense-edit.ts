@@ -1,0 +1,5 @@
+import {vi} from 'vitest';
+import type {EditClient,EditSnapshot,EditPreview} from '../../src/api/expense-edit.js';
+export const editSnapshot:EditSnapshot={date:'2026-11-27',categoryId:'groceries',categoryLabel:'Supermarket',storageCurrency:'KZT',currencies:['KZT','AED'],currentCell:{formula:'=(5)+(10*F39)',scalarValue:null,calculatedTotal:75,error:null},editor:{mode:'structured',rows:[{amount:'5',currency:'KZT'},{amount:'10',currency:'AED'}]},comment:{state:'none',text:null},expectedVersion:'v'.repeat(43),canEdit:true};
+export const editPreview:EditPreview={snapshot:editSnapshot,proposedFormula:'=(6)+(10*$F$39)',proposedComment:'First comment',commentAction:'create',hasChanges:true,canSave:true,proposalVersion:'p'.repeat(43)};
+export function editClient(){return {snapshot:vi.fn<EditClient['snapshot']>().mockResolvedValue({state:'ok',value:structuredClone(editSnapshot)}),preview:vi.fn<EditClient['preview']>().mockResolvedValue({state:'ok',value:structuredClone(editPreview)}),save:vi.fn<EditClient['save']>().mockResolvedValue({state:'ok',value:{expense:'saved',comment:'saved'}})};}
