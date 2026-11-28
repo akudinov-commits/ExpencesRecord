@@ -49,3 +49,5 @@ Current Edit state (2026-11-28): steps 01–04 are locally complete under Accept
 Edit integration complete (2026-11-28): steps 01–05 passed, including the explicitly approved isolated Sep S12/Y12 native Google tests and preservation/recalculation/conflict checks. Step 06 Preview-only branch/alias publication is prepared for approval. Hosted Edit, owner phone review, main merge and Production remain unperformed. See the active checklist; do not rerun the completed mutation harness.
 
 Edit Preview publication is approved (2026-11-28) for feature/expense-cell-edit and the existing stable test alias only. Guard RED/GREEN and all 880 local tests/checks passed; actual remote CI/Preview verification is now in progress. No main merge or Production release.
+
+Edit is live on the checked test Preview at https://expences-record-auth-preview.vercel.app (implementation 8b35ae8; GitHub run 46148471155 succeeded). Hosted read-only/security/privacy checks passed and Production is unchanged. Phone review: 11 September 2026 -> Electronics or Kiev UAH -> Edit. Owner review and main/Production release remain pending; keep step 06 unchecked.
