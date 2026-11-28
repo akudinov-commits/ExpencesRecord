@@ -1,7 +1,7 @@
 # Expense cell Edit — Architecture
 
 ## 1. Pipeline / Integration
-Status: implementation requested on 2026-11-28; step-01 design approved with optional first-comment creation on 2026-11-28; step-02 contracts/ADR 008 approved on 2026-11-28. Accepted ADR 008 governs the concrete contracts below. Steps 01–05 are complete, including approved isolated Google integration; Checked Preview publication/read-only hosted verification passed; owner phone review and main/Production release remain step 06 gates. Add remains its existing operation; Edit deliberately replaces one reviewed selected-cell value/formula and optionally updates only its latest comment, or creates the first comment when none exists.
+Status: implementation requested on 2026-11-28; step-01 design approved with optional first-comment creation on 2026-11-28; step-02 contracts/ADR 008 approved on 2026-11-28. Accepted ADR 008 governs the concrete contracts below. Steps 01–05 and checked Preview passed. The user approved main/Production release on 2026-11-28; checked main `a684505` is deployed and nonmutating Production verification passed. Detailed owner phone-test results remain unreported, separately from release signoff. Add remains its existing operation; Edit deliberately replaces one reviewed selected-cell value/formula and optionally updates only its latest comment, or creates the first comment when none exists.
 
 ```text
 Selected date/category recorded-data note -> Edit snapshot -> application classification

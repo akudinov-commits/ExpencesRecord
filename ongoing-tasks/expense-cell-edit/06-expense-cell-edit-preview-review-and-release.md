@@ -18,9 +18,9 @@ Passed implementation/integration gates, existing protected test Preview, separa
 ## Acceptance Criteria
 - [x] Exact Preview publication/routing/test setup is authorized; real expense data is not used for test edits.
 - [ ] Actual checked GitHub/Preview and owner phone review pass, with structured/custom/latest-comment behavior and limitations visible.
-- [ ] Main merge and Production publication occur only after explicit approval of this feature and verified quality gates.
-- [ ] Delivery evidence identifies exact commits/runs/deployments and separates synthetic sessions, owner login and physical-phone checks; no false complete/locking/exactly-once claim.
-- [ ] Completed checklist/step records remain available for human review; no automatic archive or preferences scaffold.
+- [x] Main merge and Production publication occur only after explicit approval of this feature and verified quality gates.
+- [x] Delivery evidence identifies exact commits/runs/deployments and separates synthetic sessions, owner login and physical-phone checks; no false complete/locking/exactly-once claim.
+- [x] Completed checklist/step records remain available for human review; no automatic archive or preferences scaffold.
 
 ## References
 - [Feature checklist](../expense-cell-edit-checklist.md)
