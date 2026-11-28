@@ -8,7 +8,7 @@ export interface ExpensePreview {
   proposedFormula: string | null; expectedVersion: string; canSave: boolean; warnings: ExpenseWarning[]; blockedReason?: 'writes_unavailable' | 'unsupported_formula';
 }
 export interface ExpenseOutcome { expense: 'saved' | 'not_saved' | 'unknown' | 'unchanged'; comment: 'not_requested' | 'saved' | 'failed' | 'unknown'; code?: string }
-export interface ExpenseWritePlan { spreadsheetId: string; sheetId: number; row: number; column: number; formula?: string; comment?: string }
+export interface ExpenseWritePlan { spreadsheetId: string; sheetId: number; row: number; column: number; formula?: string; comment?: string; commentUpdate?: { commentId: string; postId: string; content: string } }
 export interface ExpenseWriter { execute(plan: ExpenseWritePlan, accessToken: string): Promise<ExpenseOutcome> }
 export interface ExpenseFingerprint { of(value: unknown): string }
 export interface ExpenseOperations {

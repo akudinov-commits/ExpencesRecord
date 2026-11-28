@@ -56,3 +56,10 @@ p { margin: 0; line-height: 1.6; }
 .expense-recorded summary { min-height: var(--ui-touch); padding-block: .65rem; cursor: pointer; }
 .expense-recorded summary span:last-child { color: var(--ui-accent); white-space: nowrap; }
 .expense-recorded > p { padding-block: var(--ui-space-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.edit-formula-input { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.edit-amount-group { display: grid; gap: var(--ui-space-1); }
+.edit-amount-group > .u-icon-button { justify-self: end; font-size: var(--ui-caption); }
+.expense-recorded-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: var(--ui-space-2); align-items: start; margin-top: -1rem; }
+.expense-recorded-row > .expense-recorded { margin-top: 0; }
+.edit-review-summary { background: var(--ui-soft); display: grid; gap: var(--ui-space-2); }
+.edit-review-summary > h3 { font-size: .9375rem; }

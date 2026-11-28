@@ -10,14 +10,19 @@ import { expenseMessage } from './messages.js';
 import { useExpenseRegistration } from './registration.js';
 import { RecordedExpenseNote } from './RecordedExpenseNote.js';
 import { CommentRecovery } from './CommentRecovery.js';
+import { ExpenseEdit } from '../expense-edit/ExpenseEdit.js';
+import { createEditClient } from '../../api/expense-edit.js';
+import type { EditClient } from '../../api/expense-edit.js';
+const defaultEditClient=createEditClient();
 function openDatePicker(input: HTMLInputElement) {
   try { if (input.showPicker) input.showPicker(); else input.focus(); }
   catch { input.focus(); }
 }
-export interface ExpenseScreenProps { client: ExpenseClient; csrfToken: string; now?: () => Date; appearanceSetting?: AppearanceSetting; onBusyChange?: (busy:boolean)=>void }
-export function ExpenseScreen({client,csrfToken,now=systemNow,appearanceSetting,onBusyChange}: ExpenseScreenProps) {
+export interface ExpenseScreenProps { client: ExpenseClient; editClient?:EditClient; csrfToken: string; now?: () => Date; appearanceSetting?: AppearanceSetting; onBusyChange?: (busy:boolean)=>void }
+export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now=systemNow,appearanceSetting,onBusyChange}: ExpenseScreenProps) {
   const blocked=useRef(false);const draft=useExpenseDraft(client,now,blocked);const workflow=useExpenseRegistration(client,csrfToken,draft,blocked,onBusyChange);
   const {saving,previewing}=workflow;const [options,setOptions]=useState(false);
+  const [editing,setEditing]=useState<{date:string;categoryId:string}|null>(null);
   const [setting]=useState(()=>appearanceSetting??browserAppearanceSetting());const [appearance,setAppearance]=useState<Appearance>(()=>setting.read());const [temporaryAppearance,setTemporaryAppearance]=useState(false);
   const optionsHeading=useRef<HTMLHeadingElement>(null);const optionsButton=useRef<HTMLButtonElement>(null);const wasOptions=useRef(false);
   useEffect(()=>{document.documentElement.dataset.theme=appearance;},[appearance]);
@@ -30,6 +35,7 @@ export function ExpenseScreen({client,csrfToken,now=systemNow,appearanceSetting,
   const unavailable=!!contextFailure;
   const accessExpired=workflow.authRequired||contextFailure==='unauthenticated'||contextFailure==='access_denied';
   const dateLabel=selectedDateLabel(draft.date,draft.clock);
+  if(editing)return <ExpenseEdit client={editClient} target={editing} csrfToken={csrfToken} now={draft.clock} onBusyChange={busy=>{blocked.current=busy;onBusyChange?.(busy);}} onClose={saved=>{blocked.current=false;setEditing(null);if(saved)draft.refresh();}}/>;
   const feedback=<>{saving&&<Status busy>Saving…</Status>}{workflow.unknownExpense&&<Notice tone="warning">We could not confirm whether the expense was saved. Check your spreadsheet before trying again.</Notice>}
     {workflow.feedback&&<div aria-live="polite"><Notice tone={workflow.feedback.tone}>{workflow.feedback.text}</Notice></div>}{accessExpired&&<a className="primary-action" href="/api/auth/login">Sign in again</a>}</>;
   if(options)return <section className="expense-content" aria-label="Options"><Button variant="quiet" disabled={saving} onClick={()=>setOptions(false)}><span aria-hidden="true">←</span>Back</Button><h2 ref={optionsHeading} tabIndex={-1}>Options</h2>
@@ -48,7 +54,7 @@ export function ExpenseScreen({client,csrfToken,now=systemNow,appearanceSetting,
     {workflow.comments.map(comment=><CommentRecovery key={comment.id} comment={comment} now={draft.clock} busy={saving||previewing||workflow.authRequired} onReview={()=>{void workflow.reviewComment(comment.id);}} onConfirm={()=>{void workflow.addComment(comment.id);}} />)}
     <form className="expense-form" onSubmit={event=>{event.preventDefault();void workflow.submit();}} noValidate><fieldset className="expense-fields" disabled={saving}>
       <Field id="expense-category" label="Category" {...(draft.errors.categoryId?{error:draft.errors.categoryId}:{})}>{control=><Select {...control} value={draft.categoryId} disabled={!draft.context} onChange={event=>draft.edit('categoryId',event.target.value)}><option value="">Choose category</option>{draft.context?.categories.map(category=><option key={category.id} value={category.id}>{category.label}</option>)}</Select>}</Field>
-      {category&&<RecordedExpenseNote key={`${draft.date}:${category.id}`} date={draft.date} value={category.recordedExpense} />}
+      {category&&<RecordedExpenseNote key={`${draft.date}:${category.id}`} date={draft.date} value={category.recordedExpense} disabled={saving||previewing} onEdit={()=>{draft.invalidate();setEditing({date:draft.date,categoryId:category.id});}}/>}
       <p className="u-help expense-monthly">{!draft.result?'Loading monthly total…':contextFailure?`${monthLabel(draft.date)} · Monthly total unavailable`:!category?'Choose a category to see its monthly total.':total?.status==='available'?`${monthLabel(draft.date)} · ${new Intl.NumberFormat('en-GB',{minimumFractionDigits:2,maximumFractionDigits:6}).format(total.amount)} ${total.currency} already recorded`:`${monthLabel(draft.date)} · Monthly total unavailable`}</p>
       <div className="expense-amount-row"><Field id="expense-amount" label="Amount" {...(draft.errors.amount?{error:draft.errors.amount}:{})}>{control=><TextInput {...control} inputMode="decimal" autoComplete="off" value={draft.amount} placeholder="0.00" onChange={event=>draft.edit('amount',event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();draft.queue();}}} />}</Field>
         <Field id="expense-currency" label="Currency" {...(draft.errors.currency?{error:draft.errors.currency}:{})}>{control=><Select {...control} value={draft.currency} disabled={!draft.context} onChange={event=>draft.edit('currency',event.target.value)}><option value="">Choose</option>{draft.context?.currencies.map(currency=><option key={currency.code}>{currency.code}</option>)}</Select>}</Field></div>
