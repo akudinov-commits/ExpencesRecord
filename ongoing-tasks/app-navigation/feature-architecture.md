@@ -1,7 +1,7 @@
 # App navigation — Architecture Overview
 
 ## 1. Pipeline / Integration
-Status: implemented by Terra and accepted by Sol after observed TDD, local 898-test implementation checks and actual-React browser/independent review. The user approved Preview publication on 2026-11-29; implementation `9f89900` passed actual GitHub full checks/Preview delivery and hosted read-only/security/privacy checks. Home returns to the existing Add entry as selected by the user. Signed-in screen → common toolbar → Home or options menu → Settings / existing Sign out action. Owner phone review and main/Production approval remain step-04 gates. Existing app authentication, API client and backend policy remain in place.
+Status: implemented by Terra and accepted by Sol after observed TDD, local 898-test implementation checks and actual-React browser/independent review. Preview and Production were explicitly authorized on 2026-11-29. Main merge `c65f7d7` passed actual GitHub full checks and is live at https://expences-record.vercel.app after exact deployment/asset, read-only access, security and privacy verification. The test Preview alias remains unchanged. Home returns to the existing Add entry as selected by the user. Signed-in screen → common toolbar → Home or options menu → Settings / existing Sign out action. Release signoff is recorded separately from unreported detailed physical-phone observations; all four steps are complete and records remain for human review. Existing app authentication, API client and backend policy remain in place.
 
 Agreed navigation direction:
 ```text
