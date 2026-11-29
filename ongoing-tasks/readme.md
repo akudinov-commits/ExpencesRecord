@@ -1,6 +1,6 @@
 # Ongoing tasks
 
-Current requested feature: [Same-day category deductions](same-day-category-deductions-checklist.md), executing on `feature/same-day-category-deductions`. Steps 01–05 are accepted under ADR 009. Step 06 verified the [stable Preview](https://expences-record-auth-preview.vercel.app) at checked commit `7369645). Owner phone review and any separately authorized Production delivery remain pending. Navigation is live in Production from checked main application `c65f7d7`, with release evidence on main `97603f5`.
+Latest completed feature: [Same-day category deductions](same-day-category-deductions-checklist.md). All six steps are accepted under ADR 009. The [stable Preview](https://expences-record-auth-preview.vercel.app) serves checked commit `7369645`, and [Production](https://expences-record.vercel.app) serves checked main merge `071fb93`. The December tab is ready, and Production mapping activation is pending.
 
 Current navigation feature: [App navigation](app-navigation-checklist.md), on `feature/app-navigation`. Steps 01–03 passed: shared Home/options toolbar, Settings and menu Sign out, preserving signed-in Add/Edit drafts and recovery. User-approved Preview publication is live at https://expences-record-auth-preview.vercel.app (implementation `9f89900`, GitHub run 46220455863); full remote checks/deployment and hosted read-only/security/privacy passed. Step 04 awaits owner phone review and main/Production approval; Production is unchanged. Mobile preferences remain later scope.
 

@@ -19,9 +19,9 @@ Delivery/review; depends on accepted steps 01–05. Sol controls publication, in
 
 ## Acceptance Criteria
 - [x] Preview publication and alias routing follow explicit approval, observed guard TDD if changed, passed exact-source CI and actual hosted verification; no automatic release is inferred.
-- [ ] Owner-review observations are recorded separately from synthetic sessions/browser checks and explicit release signoff; no physical-device result is fabricated.
+- [x] Owner-review observations are recorded separately from synthetic sessions/browser checks and explicit release signoff; no physical-device result is fabricated.
 - [x] No successful financial test writes target the real workbook and no credential/mapping upload is performed without specific authorization.
-- [ ] Main merge/push/Production remain pending until authorized; if released, verify exact checked deployment and unchanged Preview settings/alias with read-only checks.
+- [x] Main merge/push/Production remain pending until authorized; if released, verify exact checked deployment and unchanged Preview settings/alias with read-only checks.
 - [x] Sol records actual source/run/deployment evidence and outstanding gates, ticks only accepted work, and retains the feature for human review before archive.
 
 ## Approved Preview publication
@@ -37,7 +37,13 @@ Terra observed the new routing tests fail against the old guard (13 failed, 8 pa
 - [Foundation run 46250621964](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/46250621964) passed its checks and Preview jobs for commit `7369645bad5150ba9986400b71b52bb3d65599d4`. Vercel reported that branch and exact commit Ready at the [Preview deployment](https://expences-record-ac5vpl1g5-akudinov-7567.vercel.app). The [stable Preview](https://expences-record-auth-preview.vercel.app) pointed to it. The Production alias matched its baseline.
 - The hosted health endpoint returned 200. Both browser assets matched the local build. Seven private endpoints denied signed-out access, and the existing account, origin and CSRF protections passed three rejection checks. The Google callback remained bound to the stable Preview. A synthetic owner session read the isolated September 29 fixture and opened the removal review. A fresh snapshot confirmed the review had left the source cell unchanged. The asset and 33 runtime record scans found no configured private values or financial request payloads.
 - On the phone, open [Preview](https://expences-record-auth-preview.vercel.app) and select September 29, 2026 and Supermarket. The existing total is 95 KZT. Deduct category shows the linked Duty Free amount of 30 KZT. Edit lets the owner change or remove the link and review the resulting formula before saving.
-- Owner phone review and explicit main/Production approval remain pending. The hosted checks made no spreadsheet writes.
+- The hosted Preview checks made no spreadsheet writes.
+
+## Verified Production release
+
+- The owner explicitly approved merging to `main`, pushing to origin and deploying to Production. No feature-specific physical iPhone observation was reported. The merge `071fb93a394e4db6744a84bbf9cbd1aca000f5af` preserved the verified Preview application and added its evidence notes. [Foundation run 46252235473](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/46252235473) passed checks for that exact main commit and skipped Preview.
+- [Production](https://expences-record.vercel.app) pointed to the Ready [deployment](https://expences-record-h4nsh7pr1-akudinov-7567.vercel.app) for the checked merge. Preview retained its deployment. The health and installation manifest checks passed, both browser asset hashes matched, six signed-out Add/Edit requests were denied, three account/origin/CSRF checks were denied, and the Google callback remained correct. Read-only owner context, snapshot and unchanged review passed. The asset scan and 23 runtime records had zero private-value or financial-payload matches. The release made zero spreadsheet writes and used the existing Vercel settings.
+- The post-deploy owner context returned 25 categories and eight currencies for November 28. December 1, 15 and 31 returned `month_not_configured`. Read-only workbook inspection confirmed 31 December date rows, 25 category headers and compatible total formulas, and seven configured FX cells. Activation of the prepared December mapping is separate from this verified release.
 
 ## References
 - [Step 05](05-same-day-category-deductions-integration-verification.md)

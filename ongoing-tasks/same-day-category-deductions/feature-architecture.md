@@ -1,7 +1,7 @@
 # Same-day category deductions — Architecture Overview
 
 ## 1. Pipeline / Integration
-Status: steps 01–05 are accepted under ADR 009. The integrated repository check, synthetic browser verification and four-cell Google Sheets test passed. Checked Preview commit `7369645` is live for owner phone review. An optional Deduct category control adds a live reference to the existing Add/Edit workflow.
+Status: steps 01–06 are accepted under ADR 009. Preview serves checked commit `7369645`. Production serves checked main merge `071fb93` after the owner's approval and successful read-only verification. An optional Deduct category control adds a live reference to the existing Add/Edit workflow.
 
 ```text
 Selected date/category + amounts + optional deduction category
