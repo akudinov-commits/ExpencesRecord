@@ -20,6 +20,7 @@ See [feature-architecture.md](same-day-category-deductions/feature-architecture.
 - [x] [06 — Publish and verify](same-day-category-deductions/06-same-day-category-deductions-delivery.md)
 
 ## Notes
+- Separate owner phone follow-up: [Expense save feedback and Edit deduction](./expense-save-deduction-follow-up-checklist.md) covers the persistent success notice and missing deduction selector reported in Edit.
 - The owner approved Production and the checked main merge `071fb93` is live. Hosted security and read-only real-workbook checks passed. A separately approved mapping update enabled December 2026 and live December lookups passed. See the [Production verification](same-day-category-deductions/06-same-day-category-deductions-delivery.md#verified-production-release).
 - The approved Preview is live at [ExpencesRecord Preview](https://expences-record-auth-preview.vercel.app). GitHub Actions and Vercel verified commit `7369645`; read-only hosted checks passed against the isolated fixture. Step 06 retains owner phone review and any separately authorized Production delivery.
 - Sol accepted steps 04–05 after the source review, 956 passing tests, both builds, 32 synthetic browser checks, privacy verification and the approved Google Sheets test. Nine confirmed application saves affected only the four approved fixture cells and one comment. Google read-back verified live recalculation, FX, stale review rejection and six aggregate totals. Preview delivery and physical device checks remain pending.
