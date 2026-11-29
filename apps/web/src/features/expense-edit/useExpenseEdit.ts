@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import type {RefObject} from 'react';
 import type {EditClient,EditCommand,EditOutcome,EditPreview,EditResult,EditRow,EditSnapshot} from '../../api/expense-edit.js';
 type Draft={mode:'structured'|'custom';rows:EditRow[];formula:string;comment:string};
 function initial(s:EditSnapshot):Draft{return {mode:s.editor.mode,rows:s.editor.mode==='structured'?s.editor.rows.map(r=>({...r})):[],formula:s.editor.mode==='custom'?s.editor.source:s.currentCell.formula??String(s.currentCell.scalarValue??''),comment:s.comment.text??''};}
@@ -13,12 +14,12 @@ export function editMessage(code:string,reason?:string):string {
  if(code==='unsupported_edit')return 'This comment cannot be edited here. Earlier comments stay unchanged.';
  return 'Could not load or validate the cell. Try loading it again.';
 }
-export function useExpenseEdit(client:EditClient,target:{date:string;categoryId:string},csrf:string,onBusyChange?:((busy:boolean)=>void)) {
+export function useExpenseEdit(client:EditClient,target:{date:string;categoryId:string},csrf:string,onBusyChange?:((busy:boolean)=>void),externalBlocked?:RefObject<boolean>) {
  const [snapshot,setSnapshot]=useState<EditSnapshot|null>(null),[draft,setDraft]=useState<Draft|null>(null),[review,setReview]=useState<{preview:EditPreview;command:EditCommand}|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState<{code:string;reason?:string}|null>(null),[conflict,setConflict]=useState(false),[unknown,setUnknown]=useState(false),[outcome,setOutcome]=useState<EditOutcome|null>(null),[discard,setDiscard]=useState(false),[commentOnly,setCommentOnly]=useState(false);
  const lock=useRef(false),generation=useRef(0),baseline=useRef(''),saved=useRef(false),notify=useRef(onBusyChange);notify.current=onBusyChange;
- function start(){if(lock.current)return false;lock.current=true;setBusy(true);notify.current?.(true);return true;}
- function finish(){lock.current=false;setBusy(false);notify.current?.(false);}
+ function start(){if(lock.current||externalBlocked?.current)return false;lock.current=true;if(externalBlocked)externalBlocked.current=true;setBusy(true);notify.current?.(true);return true;}
+ function finish(){lock.current=false;if(externalBlocked)externalBlocked.current=false;setBusy(false);notify.current?.(false);}
  async function call<T>(work:()=>Promise<EditResult<T>>,mutation=false):Promise<EditResult<T>>{try{return await work();}catch{return mutation?{state:'uncertain'}:{state:'error',code:'unavailable'};}}
  function failure(result:Exclude<EditResult<unknown>,{state:'ok'}>){const value=result.state==='error'?result:{code:'unavailable'};setError(value);if(value.code==='cell_changed'||value.code==='proposal_changed')setConflict(true);setReview(null);}
  async function load(keep=false,recovery=false){
@@ -28,7 +29,7 @@ export function useExpenseEdit(client:EditClient,target:{date:string;categoryId:
   finish();
  }
  useEffect(()=>{lock.current=false;setSnapshot(null);setDraft(null);setReview(null);setOutcome(null);setConflict(false);setUnknown(false);setCommentOnly(false);saved.current=false;void load();return()=>{generation.current++;lock.current=false;notify.current?.(false);};},[client,csrf,target.date,target.categoryId]);
- function edit(change:Partial<Draft>){if(lock.current)return;setDraft(value=>value?{...value,...change}:value);setReview(null);setError(null);}
+ function edit(change:Partial<Draft>){if(lock.current||externalBlocked?.current)return;setDraft(value=>value?{...value,...change}:value);setReview(null);setError(null);}
  function command():EditCommand|null {
   if(!snapshot||!draft)return null;
   return {date:target.date,categoryId:target.categoryId,expectedVersion:snapshot.expectedVersion,replacement:commentOnly?{mode:'unchanged'}:draft.mode==='custom'?{mode:'custom',formula:draft.formula}:{mode:'structured',rows:draft.rows.map(row=>({amount:row.amount.replace(',','.'),currency:row.currency}))},comment:snapshot.comment.state==='readonly'||draft.comment===(snapshot.comment.text??'')?{mode:'unchanged'}:{mode:'set',text:draft.comment}};
@@ -45,5 +46,5 @@ export function useExpenseEdit(client:EditClient,target:{date:string;categoryId:
   else if(result.state==='error')failure(result);else{setOutcome(result.value);setReview(null);if(result.value.expense==='saved'||result.value.comment==='saved')saved.current=true;}finish();
  }
  const dirty=!!draft&&JSON.stringify(draft)!==baseline.current;
- return {snapshot,draft,review,busy,error,conflict,unknown,outcome,discard,commentOnly,saved,dirty,edit,load,preview,save,cancel:()=>{if(lock.current)return false;setDiscard(dirty);return !dirty;},keep:()=>setDiscard(false),back:()=>{if(!lock.current)setReview(null);}};
+ return {snapshot,draft,review,busy,error,conflict,unknown,outcome,discard,commentOnly,saved,dirty,edit,load,preview,save,cancel:()=>{if(lock.current||externalBlocked?.current)return false;setDiscard(dirty);return !dirty;},keep:()=>{if(!externalBlocked?.current)setDiscard(false);},back:()=>{if(!lock.current&&!externalBlocked?.current)setReview(null);}};
 }

@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createAuthClient } from '../api/auth.js';
 import type { AuthClient, SessionResult } from '../api/auth.js';
 import { createExpenseClient } from '../api/expenses.js';
 import type { ExpenseClient } from '../api/expenses.js';
 import { ExpenseScreen } from '../features/expenses/ExpenseScreen.js';
-import { Button } from '../ui/components.js';
+import type { ExpenseNavigation } from '../features/expenses/ExpenseScreen.js';
+import { AppNavigation } from '../ui/AppNavigation.js';
+import { Status } from '../ui/components.js';
 import { browserAppearanceSetting } from '../features/options/appearance.js';
 
 const defaultClient = createAuthClient();
@@ -25,6 +27,8 @@ export default function App({ client = defaultClient, expenseClient = defaultExp
   const [message, setMessage] = useState(callbackMessage);
   const [signingOut, setSigningOut] = useState(false);
   const [expenseBusy, setExpenseBusy] = useState(false);
+  const busy = useRef(false); const logoutPending = useRef(false); const navigation = useRef<ExpenseNavigation>(null); const [homeCurrent, setHomeCurrent] = useState(true);
+  const onBusyChange = useCallback((value: boolean) => { busy.current = value; setExpenseBusy(value); }, []);
   const [initialAppearance] = useState(() => browserAppearanceSetting().read());
   useEffect(() => { document.documentElement.dataset.theme = initialAppearance; }, [initialAppearance]);
   useEffect(() => {
@@ -34,9 +38,11 @@ export default function App({ client = defaultClient, expenseClient = defaultExp
   }, [client, attempt]);
 
   async function logout() {
-    if (view.state !== 'allowed' || signingOut) return;
+    if (view.state !== 'allowed' || busy.current) return;
+    busy.current = true; logoutPending.current = true;
     setSigningOut(true);
     const result = await client.logout(view.csrfToken);
+    busy.current = false; logoutPending.current = false;
     setSigningOut(false);
     if (result === 'failed') { setMessage('Could not sign out. Try again.'); return; }
     setMessage(result === 'expired' ? 'Your sign-in expired. Sign in again.' : '');
@@ -45,8 +51,8 @@ export default function App({ client = defaultClient, expenseClient = defaultExp
   const alert = view.state === 'denied' ? 'This Google account does not have access.'
     : view.state === 'unavailable' ? 'Could not check your sign-in. Try again.' : message;
 
-  if (view.state === 'allowed') return <main className="expense-shell"><header className="expense-app-heading"><div><h1>ExpencesRecord</h1><p className="u-help">You are signed in.</p></div><Button variant="quiet" disabled={expenseBusy} onClick={()=>{void logout();}} loading={signingOut}>{signingOut?'Signing out…':'Sign out'}</Button></header>
-    {alert&&<p role="alert">{alert}</p>}<ExpenseScreen client={expenseClient} csrfToken={view.csrfToken} onBusyChange={setExpenseBusy} /></main>;
+  if (view.state === 'allowed') return <main className="expense-shell"><AppNavigation homeCurrent={homeCurrent} disabled={expenseBusy||signingOut} onHome={()=>{if(!busy.current)navigation.current?.home();}} actions={[{label:'Settings',onSelect:()=>{if(!busy.current)navigation.current?.settings();}},{label:'Sign out',separated:true,onSelect:()=>{void logout();}}]} />
+    {signingOut&&<Status busy>Signing out…</Status>}{alert&&<p role="alert">{alert}</p>}<ExpenseScreen ref={navigation} client={expenseClient} csrfToken={view.csrfToken} onBusyChange={onBusyChange} externalBlocked={busy} logoutPending={logoutPending} locked={signingOut} onHomeCurrentChange={setHomeCurrent} /></main>;
 
   return (
     <main className="shell">

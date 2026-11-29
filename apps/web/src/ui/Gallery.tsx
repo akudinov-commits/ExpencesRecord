@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Button, Card, Field, IconButton, Notice, RadioGroup, Select, Status, TextArea, TextInput } from './components.js';
+import { AppNavigation } from './AppNavigation.js';
 export function Gallery() {
   const [theme, setTheme] = useState('light');
   const [text, setText] = useState('Synthetic example');
   return <main className="u-surface gallery" aria-label="Component gallery" data-theme={theme}>
     <h1>Component gallery</h1><p>Apple-inspired · synthetic examples</p>
+    <AppNavigation homeCurrent onHome={() => {}} actions={[{ label: 'Settings', onSelect: () => {} }, { label: 'Sign out', separated: true, onSelect: () => {} }]} />
     <RadioGroup label="Appearance" name="gallery-appearance" value={theme} onChange={setTheme} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
     <Card className="u-stack"><h2>Fields</h2>
       <Field id="example" label="Example label" help="Editable sample">{control => <TextInput {...control} value={text} onChange={event => setText(event.target.value)} />}</Field>

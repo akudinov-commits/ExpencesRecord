@@ -1,5 +1,7 @@
 # Ongoing tasks
 
+Current navigation feature: [App navigation](app-navigation-checklist.md), on `feature/app-navigation`. Steps 01–03 passed: shared Home/options toolbar, Settings and menu Sign out, preserving signed-in Add/Edit drafts and recovery. User-approved Preview publication is live at https://expences-record-auth-preview.vercel.app (implementation `9f89900`, GitHub run 46220455863); full remote checks/deployment and hosted read-only/security/privacy passed. Step 04 awaits owner phone review and main/Production approval; Production is unchanged. Mobile preferences remain later scope.
+
 Every change beyond a simple 2–3-line mechanical edit gets a named feature here before work. Every behavior/security/architecture/dependency/formula/deployment change needs one regardless of size. One cohesive feature may cover many files; do not fragment changes to bypass the rule.
 
 Use [task-workflow.md](../docs/methodology/task-workflow.md): `{feature}-checklist.md` + `{feature}/feature-architecture.md` + ordered `NN-{feature}-<short-kebab>.md` specifications. Plan the scope upfront, link only existing steps, record TDD/check evidence in checklist Notes, and obtain human review before archiving. No separate plan or task summary.

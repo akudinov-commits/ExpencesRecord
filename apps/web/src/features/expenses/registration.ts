@@ -5,16 +5,17 @@ import type { ReviewedExpense } from './ExpenseReview.js';
 import { requiresConfirmation, reviewedMutation } from './confirmation.js';
 import { expenseMessage } from './messages.js';
 export interface PendingComment { id: number; draft: ExpenseDraft; categoryLabel: string; status: 'failed' | 'unknown'; preview: ExpensePreview | null }
-export function useExpenseRegistration(client: ExpenseClient, csrf: string, draft: ReturnType<typeof useExpenseDraft>, blocked: {current:boolean}, onBusyChange?: (busy:boolean)=>void) {
+export function useExpenseRegistration(client: ExpenseClient, csrf: string, draft: ReturnType<typeof useExpenseDraft>, blocked: {current:boolean}, onBusyChange: ((busy:boolean)=>void)|undefined, navigationBlocked: {current:boolean}) {
   const [review,setReview]=useState<ReviewedExpense|null>(null);const [previewing,setPreviewing]=useState(false);const [saving,setSaving]=useState(false);
   const [feedback,setFeedback]=useState<{text:string;tone:'success'|'warning'|'error'}|null>(null);const [unknownExpense,setUnknownExpense]=useState(false);const [authRequired,setAuthRequired]=useState(false);
   const [comments,setComments]=useState<PendingComment[]>([]);const nextComment=useRef(0);const pending=useRef(false);const forceReview=useRef(false);const mounted=useRef(true);
-  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;blocked.current=false;onBusyChange?.(false);};},[blocked,onBusyChange]);
+  const notify=useRef(onBusyChange);notify.current=onBusyChange;
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;blocked.current=false;navigationBlocked.current=false;notify.current?.(false);};},[blocked,navigationBlocked]);
   function failure(code:ApiFailure){setFeedback({text:expenseMessage(code),tone:'error'});if(['unauthenticated','access_denied','invalid_csrf'].includes(code))setAuthRequired(true);}
-  function beginMutation(){pending.current=true;blocked.current=true;setSaving(true);onBusyChange?.(true);}
-  function endMutation(){pending.current=false;blocked.current=false;if(mounted.current){setSaving(false);onBusyChange?.(false);}}
-  async function writeEntry(selected:ReviewedExpense){
-    if(pending.current||authRequired||!selected.preview.canSave||!selected.preview.proposedFormula||selected.revision!==draft.revision.current||!mounted.current)return;
+  function beginMutation(){pending.current=true;blocked.current=true;navigationBlocked.current=true;setSaving(true);notify.current?.(true);}
+  function endMutation(){pending.current=false;blocked.current=false;navigationBlocked.current=false;if(mounted.current){setSaving(false);notify.current?.(false);}}
+  async function writeEntry(selected:ReviewedExpense,fromPreview=false){
+    if(pending.current||navigationBlocked.current&&!fromPreview||authRequired||!selected.preview.canSave||!selected.preview.proposedFormula||selected.revision!==draft.revision.current||!mounted.current)return;
     beginMutation();let response:ApiResult<ExpenseOutcome>;
     try{response=await client.save(reviewedMutation(selected.draft,selected.preview),csrf);}catch{response={state:'uncertain'};}
     if(!mounted.current){endMutation();return;}
@@ -30,24 +31,24 @@ export function useExpenseRegistration(client: ExpenseClient, csrf: string, draf
     endMutation();
   }
   async function submit(){
-    if(pending.current||authRequired)return;const command=draft.prepare();if(!command)return;
-    const revision=draft.revision.current;pending.current=true;setPreviewing(true);setFeedback(null);let response:ApiResult<ExpensePreview>;
+    if(pending.current||navigationBlocked.current||authRequired)return;const command=draft.prepare();if(!command)return;
+    const revision=draft.revision.current;pending.current=true;navigationBlocked.current=true;notify.current?.(true);setPreviewing(true);setFeedback(null);let response:ApiResult<ExpensePreview>;
     try{response=await client.preview(command,csrf);}catch{response={state:'error',code:'unavailable'};}
-    pending.current=false;if(!mounted.current)return;setPreviewing(false);if(revision!==draft.revision.current)return;
-    if(response.state!=='ok'){if(response.state==='error')failure(response.code);return;}
+    pending.current=false;if(!mounted.current)return;setPreviewing(false);if(revision!==draft.revision.current){navigationBlocked.current=false;notify.current?.(false);return;}
+    if(response.state!=='ok'){navigationBlocked.current=false;notify.current?.(false);if(response.state==='error')failure(response.code);return;}
     const selected:ReviewedExpense={draft:command,preview:response.value,revision,categoryLabel:draft.context?.categories.find(category=>category.id===command.categoryId)?.label??command.categoryId};
-    if(requiresConfirmation(command,response.value,forceReview.current))setReview(selected);else await writeEntry(selected);
+    if(requiresConfirmation(command,response.value,forceReview.current)){setReview(selected);navigationBlocked.current=false;notify.current?.(false);}else await writeEntry(selected,true);
   }
-  function back(){if(blocked.current)return;draft.invalidate();setReview(null);}
+  function back(){if(blocked.current||navigationBlocked.current)return;draft.invalidate();setReview(null);}
   async function reviewComment(id:number){
-    const comment=comments.find(value=>value.id===id);if(!comment||pending.current||authRequired)return;
-    pending.current=true;setPreviewing(true);let response:ApiResult<ExpensePreview>;
+    const comment=comments.find(value=>value.id===id);if(!comment||pending.current||navigationBlocked.current||authRequired)return;
+    pending.current=true;navigationBlocked.current=true;notify.current?.(true);setPreviewing(true);let response:ApiResult<ExpensePreview>;
     try{response=await client.preview(comment.draft,csrf);}catch{response={state:'error',code:'unavailable'};}
-    pending.current=false;if(!mounted.current)return;setPreviewing(false);
+    pending.current=false;if(!mounted.current)return;navigationBlocked.current=false;notify.current?.(false);setPreviewing(false);
     if(response.state==='ok')setComments(values=>values.map(value=>value.id===id?{...value,preview:response.value}:value));else if(response.state==='error')failure(response.code);
   }
   async function addComment(id:number){
-    const comment=comments.find(value=>value.id===id);if(!comment?.preview||comment.preview.blockedReason==='writes_unavailable'||pending.current||authRequired)return;
+    const comment=comments.find(value=>value.id===id);if(!comment?.preview||comment.preview.blockedReason==='writes_unavailable'||pending.current||navigationBlocked.current||authRequired)return;
     beginMutation();let response:ApiResult<ExpenseOutcome>;
     try{response=await client.comment({...comment.draft,expectedVersion:comment.preview.expectedVersion},csrf);}catch{response={state:'uncertain'};}
     if(!mounted.current){endMutation();return;}

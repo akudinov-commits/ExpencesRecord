@@ -1,12 +1,14 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createRef } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { ExpenseScreen } from '../../../src/features/expenses/ExpenseScreen.js';
+import type { ExpenseNavigation } from '../../../src/features/expenses/ExpenseScreen.js';
 import { createAppearanceSetting } from '../../../src/features/options/appearance.js';
 import { context, deferred, expenseClient, today } from '../../support/expenses.js';
 import type { ApiResult, ExpenseContext } from '../../../src/api/expenses.js';
 afterEach(()=>{delete document.documentElement.dataset.theme;});
 function open(client=expenseClient(),now=today,storage={getItem:vi.fn().mockReturnValue('light'),setItem:vi.fn()}){
- render(<ExpenseScreen client={client} csrfToken="memory-csrf" now={now} appearanceSetting={createAppearanceSetting(storage,()=>false)} />);return {client,storage};
+ const navigation=createRef<ExpenseNavigation>();render(<ExpenseScreen ref={navigation} client={client} csrfToken="memory-csrf" now={now} appearanceSetting={createAppearanceSetting(storage,()=>false)} />);return {client,storage,navigation};
 }
 async function choose(){await screen.findByRole('option',{name:'Supermarket'});fireEvent.change(screen.getByLabelText('Category'),{target:{value:'groceries'}});fireEvent.change(screen.getByLabelText('Currency'),{target:{value:'AED'}});}
 function add(value:string){fireEvent.change(screen.getByLabelText('Amount'),{target:{value}});fireEvent.click(screen.getByRole('button',{name:'Add amount'}));}
@@ -30,14 +32,14 @@ test('Remove edits the queue and the subtotal stays decimal-exact',async()=>{
  open();await choose();add('0.1');add('0.2');expect(screen.getByText('Entry total: 0.3 AED')).toBeVisible();fireEvent.click(screen.getByRole('button',{name:'Remove 0.1 AED'}));expect(screen.getByText('Entry total: 0.2 AED')).toBeVisible();
 });
 test('gear Options, explicit appearance and Back preserve the draft and write only the theme enum',async()=>{
- const {storage,client}=open();await choose();add('5');fireEvent.change(screen.getByLabelText('Comment (optional)'),{target:{value:'Keep me'}});
- fireEvent.click(screen.getByRole('button',{name:'Options'}));fireEvent.click(screen.getByRole('radio',{name:'Dark'}));
+ const {storage,client,navigation}=open();await choose();add('5');fireEvent.change(screen.getByLabelText('Comment (optional)'),{target:{value:'Keep me'}});
+ act(()=>navigation.current?.settings());fireEvent.click(screen.getByRole('radio',{name:'Dark'}));
  expect(document.documentElement).toHaveAttribute('data-theme','dark');expect(storage.setItem).toHaveBeenCalledExactlyOnceWith('expences-record.appearance','dark');
  fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByLabelText('Comment (optional)')).toHaveValue('Keep me');expect(screen.getByRole('button',{name:'Remove 5 AED'})).toBeVisible();expect(client.preview).not.toHaveBeenCalled();
 });
 test('blocked theme storage reports a temporary setting without losing the draft',async()=>{
- const storage={getItem:vi.fn().mockReturnValue('light'),setItem:vi.fn().mockImplementation(()=>{throw new Error('blocked');})};open(expenseClient(),today,storage);await choose();
- fireEvent.click(screen.getByRole('button',{name:'Options'}));fireEvent.click(screen.getByRole('radio',{name:'Dark'}));expect(screen.getByText(/temporary.*device/i)).toBeVisible();
+ const storage={getItem:vi.fn().mockReturnValue('light'),setItem:vi.fn().mockImplementation(()=>{throw new Error('blocked');})};const {navigation}=open(expenseClient(),today,storage);await choose();
+ act(()=>navigation.current?.settings());fireEvent.click(screen.getByRole('radio',{name:'Dark'}));expect(screen.getByText(/temporary.*device/i)).toBeVisible();
 });
 test('past-date weekday/month and app-return midnight classification leave the selected date unchanged',async()=>{
  let current=today();open(expenseClient(),()=>current);await choose();current=new Date(2026,10,28,1);act(()=>{fireEvent.focus(window);});
@@ -55,10 +57,10 @@ test('unconfigured dates expose a clear usable date selection without guessing a
  const client=expenseClient();client.context.mockResolvedValue({state:'error',code:'year_not_configured'});open(client);
  expect(await screen.findByText('This year is not configured. Choose another date.')).toBeVisible();expect(screen.getByLabelText('Date')).toBeEnabled();expect(client.save).not.toHaveBeenCalled();
 });
-test('Options receives keyboard focus and Back restores focus to its originating control',async()=>{
- open();await choose();fireEvent.click(screen.getByRole('button',{name:'Options'}));
- expect(screen.getByRole('heading',{name:'Options'})).toHaveFocus();
- fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByRole('button',{name:'Options'})).toHaveFocus();
+test('Settings receives focus and Back restores focus to the entry',async()=>{
+ const {navigation}=open();await choose();act(()=>navigation.current?.settings());
+ expect(screen.getByRole('heading',{name:'Settings'})).toHaveFocus();
+ fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByLabelText('Amount')).toHaveFocus();
 });
 test('an oversized stack and comment are rejected without dropping queued amounts',async()=>{
  const {client}=open();await choose();for(let i=0;i<20;i++)add('1');add('2');
