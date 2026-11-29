@@ -15,6 +15,17 @@ function fixture(){
  const reader={listSheets:vi.fn<SheetReader['listSheets']>().mockResolvedValue([{title:'Synthetic January',rowCount:65,columnCount:30}]),readCells:vi.fn<SheetReader['readCells']>().mockResolvedValue([{row:34,column:3,value:12500,formula:'=SUM(C2:C32)'}])};
  return {context,base,credentials,reader,query:new GetExpenseEntryContext(base,credentials,reader)};
 }
+test('entry context classifies a recognized same-day category deduction',async()=>{
+ const f=fixture();f.context.categories[0]!.storageCurrency='KZT';f.context.categories.push({id:'alcohol',label:'Synthetic alcohol',column:4,storageCurrency:'KZT'});f.reader.readCells.mockImplementation(async(_id,_title,b)=>b.startRow===16?[{row:16,column:3,value:80,formula:'=100-D16'},{row:16,column:4,value:20}]:[]);
+ const result=await f.query.execute('owner',f.context.date);expect(result.deductions?.groceries).toEqual({state:'linked',categoryId:'alcohol'});expect(result.deductions?.alcohol).toEqual({state:'none'});
+});
+test('empty cell is no deduction and self-reference is custom',async()=>{
+ const f=fixture();f.context.categories[0]!.storageCurrency='KZT';f.reader.readCells.mockImplementation(async(_id,_title,b)=>b.startRow===16?[{row:16,column:3,value:null}]:[]);expect((await f.query.execute('owner',f.context.date)).deductions?.groceries).toEqual({state:'none'});
+ f.reader.readCells.mockImplementation(async(_id,_title,b)=>b.startRow===16?[{row:16,column:3,value:0,formula:'=100-C16'}]:[]);expect((await f.query.execute('owner',f.context.date)).deductions?.groceries).toEqual({state:'custom'});
+});
+test('unrecognized custom base is not exposed as a manageable no-link cell',async()=>{
+ const f=fixture();f.context.categories[0]!.storageCurrency='KZT';f.reader.readCells.mockImplementation(async(_id,_title,b)=>b.startRow===16?[{row:16,column:3,value:15,formula:'=SUM(10,5)'}]:[]);expect((await f.query.execute('owner',f.context.date)).deductions?.groceries).toEqual({state:'custom'});
+});
 test('monthly binding is optional and explicit while legacy mappings remain compatible',()=>{
  const input=writeMappingInput();Object.assign(input.years[0]!.months[0]!.categories[0]!,{monthlyTotal:{row:34,currency:'KZT'}});
  expect(parseMappingConfiguration(mappingEnvironment(input)).years[0]!.months[0]!.categories[0]!.monthlyTotal).toEqual({row:34,currency:'KZT'});

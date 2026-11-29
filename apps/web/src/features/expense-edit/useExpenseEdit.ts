@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import type {RefObject} from 'react';
 import type {EditClient,EditCommand,EditOutcome,EditPreview,EditResult,EditRow,EditSnapshot} from '../../api/expense-edit.js';
-type Draft={mode:'structured'|'custom';rows:EditRow[];formula:string;comment:string};
-function initial(s:EditSnapshot):Draft{return {mode:s.editor.mode,rows:s.editor.mode==='structured'?s.editor.rows.map(r=>({...r})):[],formula:s.editor.mode==='custom'?s.editor.source:s.currentCell.formula??String(s.currentCell.scalarValue??''),comment:s.comment.text??''};}
+type Draft={mode:'structured'|'custom';rows:EditRow[];formula:string;comment:string;deductionId:string};
+function initial(s:EditSnapshot):Draft{return {mode:s.editor.mode,rows:s.editor.mode==='structured'?s.editor.rows.map(r=>({...r})):[],formula:s.editor.mode==='custom'?s.editor.source:s.currentCell.formula??String(s.currentCell.scalarValue??''),comment:s.comment.text??'',deductionId:s.deduction?.state==='linked'?s.deduction.categoryId:''};}
 export function editMessage(code:string,reason?:string):string {
  if(code==='cell_changed'||code==='proposal_changed')return 'The cell or its latest comment changed. Load the current cell and review your draft again.';
  if(code==='empty_target')return 'This cell is now empty. Use Add to record an expense.';
@@ -12,6 +12,9 @@ export function editMessage(code:string,reason?:string):string {
  if(code==='invalid_amount'||code==='invalid_request')return 'Check amounts and currencies. Use nonnegative numbers with up to six decimal places.';
  if(code==='writes_unavailable')return 'Editing is currently disabled or unavailable.';
  if(code==='unsupported_edit')return 'This comment cannot be edited here. Earlier comments stay unchanged.';
+ if(code==='invalid_deduction')return 'Choose a different deduction category.';
+ if(code==='unsupported_deduction')return 'This deduction cannot be safely managed here. Use custom formula editing or inspect the sheet.';
+ if(code==='deduction_changed')return 'The deduction changed. Load the current cell and review again.';
  return 'Could not load or validate the cell. Try loading it again.';
 }
 export function useExpenseEdit(client:EditClient,target:{date:string;categoryId:string},csrf:string,onBusyChange?:((busy:boolean)=>void),externalBlocked?:RefObject<boolean>) {
@@ -32,7 +35,8 @@ export function useExpenseEdit(client:EditClient,target:{date:string;categoryId:
  function edit(change:Partial<Draft>){if(lock.current||externalBlocked?.current)return;setDraft(value=>value?{...value,...change}:value);setReview(null);setError(null);}
  function command():EditCommand|null {
   if(!snapshot||!draft)return null;
-  return {date:target.date,categoryId:target.categoryId,expectedVersion:snapshot.expectedVersion,replacement:commentOnly?{mode:'unchanged'}:draft.mode==='custom'?{mode:'custom',formula:draft.formula}:{mode:'structured',rows:draft.rows.map(row=>({amount:row.amount.replace(',','.'),currency:row.currency}))},comment:snapshot.comment.state==='readonly'||draft.comment===(snapshot.comment.text??'')?{mode:'unchanged'}:{mode:'set',text:draft.comment}};
+  const original=snapshot.deduction?.state==='linked'?snapshot.deduction.categoryId:'';const deduction=!commentOnly&&draft.mode==='structured'&&draft.deductionId!==original?(draft.deductionId?{mode:'set' as const,categoryId:draft.deductionId}:{mode:'remove' as const}):undefined;
+  return {date:target.date,categoryId:target.categoryId,expectedVersion:snapshot.expectedVersion,replacement:commentOnly?{mode:'unchanged'}:draft.mode==='custom'?{mode:'custom',formula:draft.formula}:{mode:'structured',rows:draft.rows.map(row=>({amount:row.amount.replace(',','.'),currency:row.currency}))},comment:snapshot.comment.state==='readonly'||draft.comment===(snapshot.comment.text??'')?{mode:'unchanged'}:{mode:'set',text:draft.comment},...(deduction?{deduction}:{})};
  }
  async function preview(convert=false){
   const input=command();if(!input||unknown||conflict||!start())return;const epoch=generation.current;setError(null);

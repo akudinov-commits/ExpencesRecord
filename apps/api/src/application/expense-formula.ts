@@ -30,8 +30,7 @@ function rateAddress(rate: RateReference, sheet: string): string {
     || !['multiply', 'divide'].includes(rate.operation)) return invalidMapping();
   return (rate.sheetTitle === sheet ? '' : `'${rate.sheetTitle.replaceAll("'", "''")}'!`) + `$${letters(rate.column)}$${rate.row}`;
 }
-export function buildExpenseTerm(amount: string, input: CurrencyBinding, storage: CurrencyBinding, sheet: string): string {
-  amount = normalizeAmount(amount);
+function convertTerm(amount: string, input: CurrencyBinding, storage: CurrencyBinding, sheet: string): string {
   if (!/^[A-Z]{3}$/.test(input.code) || !/^[A-Z]{3}$/.test(storage.code)) return invalidMapping();
   const from = input.rate ? rateAddress(input.rate, sheet) : null; const to = storage.rate ? rateAddress(storage.rate, sheet) : null;
   if (input.code === storage.code) return amount;
@@ -39,6 +38,11 @@ export function buildExpenseTerm(amount: string, input: CurrencyBinding, storage
   let result = from ? amount + (input.rate!.operation === 'multiply' ? '*' : '/') + from : amount;
   if (to) result = (from ? `(${result})` : result) + (storage.rate!.operation === 'multiply' ? '/' : '*') + to;
   return result;
+}
+export function buildExpenseTerm(amount: string, input: CurrencyBinding, storage: CurrencyBinding, sheet: string): string { return convertTerm(normalizeAmount(amount),input,storage,sheet); }
+export function buildExpenseReferenceTerm(row:number,column:number,input:CurrencyBinding,storage:CurrencyBinding,sheet:string):string {
+  if(!Number.isSafeInteger(row)||row<1||row>10000000||!Number.isSafeInteger(column)||column<1||column>18278)return invalidMapping();
+  return convertTerm(`${letters(column)}${row}`,input,storage,sheet);
 }
 type Expr = { kind: 'number'; value: string } | { kind: 'reference'; value: string } | { kind: 'unary'; op: string; child: Expr } | { kind: 'binary'; op: string; left: Expr; right: Expr };
 type Token = { kind: 'number' | 'reference' | 'symbol' | 'end'; value: string };

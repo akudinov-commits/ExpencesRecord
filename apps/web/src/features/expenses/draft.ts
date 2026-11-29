@@ -17,6 +17,7 @@ export function inputTotal(values: string[]): string {
 export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked: {current:boolean}) {
   const [date,setDate]=useState(()=>localDate(now()));const [clock,setClock]=useState(now);
   const [categoryId,setCategory]=useState('');const [currency,setCurrency]=useState('');const [amount,setAmount]=useState('');const [amounts,setAmounts]=useState<string[]>([]);const [comment,setComment]=useState('');
+  const [deductionCategoryId,setDeduction]=useState('');
   const [errors,setErrors]=useState<Record<string,string>>({});const [refreshId,setRefresh]=useState(0);
   const [catalog,setCatalog]=useState<{date:string;result:ApiResult<ExpenseContext>|null}>({date,result:null});
   const revision=useRef(0);
@@ -38,7 +39,7 @@ export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked:
     return()=>{window.removeEventListener('focus',wake);document.removeEventListener('visibilitychange',wake);};
   },[now,blocked]);
   const context=catalog.date===date && catalog.result?.state==='ok' ? catalog.result.value : null;
-  function edit(name:'date'|'categoryId'|'currency'|'amount'|'comment',value:string){if(blocked.current)return;invalidate();setErrors({});({date:setDate,categoryId:setCategory,currency:setCurrency,amount:setAmount,comment:setComment})[name](value);}
+  function edit(name:'date'|'categoryId'|'currency'|'amount'|'comment'|'deductionCategoryId',value:string){if(blocked.current)return;invalidate();setErrors({});if(name==='date'||name==='categoryId')setDeduction('');({date:setDate,categoryId:setCategory,currency:setCurrency,amount:setAmount,comment:setComment,deductionCategoryId:setDeduction})[name](value);}
   function queue(){if(blocked.current)return;const normalized=inputAmount(amount);if(!normalized || amounts.length>=20){setErrors({amount:amounts.length>=20?'You can add up to 20 amounts.':'Enter a positive amount, with up to 6 decimal places.'});return;}invalidate();setAmounts(values=>[...values,normalized]);setAmount('');setErrors({});}
   function remove(index:number){if(blocked.current)return;invalidate();setAmounts(values=>values.filter((_value,position)=>index!==position));setErrors({});}
   function prepare():ExpenseDraft|null{
@@ -46,14 +47,15 @@ export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked:
     setClock(now());const problems:Record<string,string>={};const list=[...amounts];
     if(!context || !context.categories.some(category=>category.id===categoryId))problems.categoryId='Choose a category.';
     if(!context || !context.currencies.some(value=>value.code===currency))problems.currency='Choose a currency.';
+    if(deductionCategoryId){const reference=context?.categories.find(category=>category.id===deductionCategoryId)?.recordedExpense;if(!reference||reference.status==='unavailable'||reference.status==='recorded'&&reference.amount===null)problems.deduction='The selected deduction amount is unavailable. Try again.';}
     if(amount){const normalized=inputAmount(amount);if(!normalized)problems.amount='Enter a positive amount, with up to 6 decimal places.';else list.push(normalized);}
     if(!list.length)problems.amount='Enter an amount.';if(list.length>20)problems.amount='You can add up to 20 amounts.';
     const text=comment.replace(/\r\n?/g,'\n').trim();
     if(new TextEncoder().encode(text).length>1500 || [...text].some(c=>c.charCodeAt(0)<32 && c!=='\n' && c!=='\t' || c.charCodeAt(0)===127))problems.comment='Use a comment of at most 1,500 UTF-8 bytes without control characters.';
     setErrors(problems);if(Object.keys(problems).length)return null;
-    invalidate();setAmounts(list);setAmount('');return {date,categoryId,currency,amounts:list,...(text?{comment:text}:{})};
+    invalidate();setAmounts(list);setAmount('');return {date,categoryId,currency,amounts:list,...(text?{comment:text}:{}),...(deductionCategoryId?{deductionCategoryId}:{})};
   }
-  function clear(){invalidate();setAmounts([]);setAmount('');setComment('');setErrors({});}
+  function clear(){invalidate();setAmounts([]);setAmount('');setComment('');setDeduction('');setErrors({});}
   const result=catalog.date===date?catalog.result:null;
-  return {date,clock,categoryId,currency,amount,amounts,comment,errors,context,result,revision,edit,queue,remove,prepare,clear,invalidate,refresh:()=>setRefresh(value=>value+1)};
+  return {date,clock,categoryId,currency,amount,amounts,comment,deductionCategoryId,errors,context,result,revision,edit,queue,remove,prepare,clear,invalidate,refresh:()=>setRefresh(value=>value+1)};
 }

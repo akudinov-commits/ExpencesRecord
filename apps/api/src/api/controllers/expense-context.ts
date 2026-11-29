@@ -12,9 +12,10 @@ export function expenseContextController(query: ExpenseContextQuery) {
         categories: result.categories.map(({ id, label }) => {
           const total = result.monthlyTotals?.[id];
           const recorded = result.recordedExpenses?.[id];
+          const deduction = result.deductions?.[id];
           return { id, label, ...(recorded ? { recordedExpense: recorded.status === 'recorded'
             ? { date: recorded.date, status: recorded.status, amount: recorded.amount, currency: recorded.currency, formula: recorded.formula }
-            : { date: recorded.date, status: recorded.status } } : {}), ...(total ? { monthlyTotal: total.status === 'available'
+            : { date: recorded.date, status: recorded.status } } : {}), ...(deduction?{deduction:deduction.state==='linked'?{state:'linked',categoryId:deduction.categoryId}:{state:deduction.state}}:{}), ...(total ? { monthlyTotal: total.status === 'available'
             ? { period: total.period, status: total.status, amount: total.amount, currency: total.currency }
             : { period: total.period, status: total.status } } : {}) };
         }), currencies: result.currencies.map(({ code }) => ({ code })) });

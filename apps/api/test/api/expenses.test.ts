@@ -19,6 +19,10 @@ function fixture(){
  const auth=authFixture(); const operations={preview:vi.fn<ExpenseOperations['preview']>().mockResolvedValue(preview),save:vi.fn<ExpenseOperations['save']>().mockResolvedValue({expense:'saved',comment:'not_requested'}),comment:vi.fn<ExpenseOperations['comment']>().mockResolvedValue({expense:'unchanged',comment:'saved'})};
  const app=createApp({logger:false},{service:auth.service,appOrigin:headers.origin,secureCookies:false},undefined,operations); opened.push(app); return {...auth,app,operations};
 }
+test('protected preview delegates deduction intent and returns only approved observation',async()=>{
+ const f=fixture();f.operations.preview.mockResolvedValue({...preview,deduction:{state:'linked',categoryId:'alcohol',label:'Synthetic alcohol',date:input.date,currency:'KZT',observation:{status:'empty'}}});const body={...input,deductionCategoryId:'alcohol'};
+ const response=await f.app.inject({method:'POST',url:'/api/expenses/preview',headers,payload:body});expect(response.statusCode).toBe(200);expect(f.operations.preview).toHaveBeenCalledExactlyOnceWith(f.session.subject,body);expect(response.json().deduction).toEqual({state:'linked',categoryId:'alcohol',label:'Synthetic alcohol',date:input.date,currency:'KZT',observation:{status:'empty'}});expect(response.headers['cache-control']).toBe('no-store');
+});
 test.each(['/api/expenses/preview','/api/expenses','/api/expenses/comments'])('%s is private and exact-Origin/CSRF protected before delegation',async url=>{
  const f=fixture(); expect((await f.app.inject({method:'POST',url,payload:input})).statusCode).toBe(401);
  expect((await f.app.inject({method:'POST',url,payload:input,headers:{...headers,origin:'https://attacker.invalid'}})).statusCode).toBe(403);

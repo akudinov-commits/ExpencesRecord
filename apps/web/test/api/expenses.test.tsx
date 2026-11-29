@@ -5,6 +5,14 @@ const version='x'.repeat(43);
 const context={date:draft.date,baseCurrency:'KZT',categories:[{id:'groceries',label:'Supermarket',monthlyTotal:{period:'2026-11',status:'available',amount:12500,currency:'KZT'}}],currencies:[{code:'AED'},{code:'KZT'}]};
 const preview={date:draft.date,categoryId:'groceries',storageCurrency:'KZT',currentCell:{hasData:false,calculatedTotal:null,formula:null,scalarValue:null},proposedFormula:'=(5*$F$39)+(10*$F$39)+(12*$F$39)',expectedVersion:version,canSave:true,warnings:[]};
 const reply=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status});
+test('deduction intent, review warning and zero observation survive the closed client contract',async()=>{
+ const deduction={state:'linked',categoryId:'alcohol',label:'Alcohol',date:draft.date,currency:'KZT',observation:{status:'recorded',amount:0}};
+ const request=vi.fn<typeof fetch>().mockResolvedValue(reply({...preview,deduction,warnings:['deduction_changed']}));const client=createExpenseClient(request);
+ const result=await client.preview({...draft,deductionCategoryId:'alcohol'},'csrf');expect(result).toMatchObject({state:'ok',value:{deduction,warnings:['deduction_changed']}});expect(JSON.parse(String(request.mock.calls[0]![1]?.body))).toMatchObject({deductionCategoryId:'alcohol'});
+});
+test.each(['wrong-reference','missing','wrong-date','self','nonfinite'])('Add rejects %s deduction review data',async kind=>{
+ const deduction={state:'linked',categoryId:kind==='wrong-reference'?'other':kind==='self'?draft.categoryId:'alcohol',label:'Alcohol',date:kind==='wrong-date'?'2020-01-01':draft.date,currency:'KZT',observation:{status:'recorded',amount:kind==='nonfinite'?'bad':0}};const value={...preview,...(kind==='missing'?{}:{deduction})};const result=await createExpenseClient(vi.fn<typeof fetch>().mockResolvedValue(reply(value))).preview({...draft,deductionCategoryId:'alcohol'},'csrf');expect(result).toEqual({state:'error',code:'unavailable'});
+});
 test('context uses a bounded date URL and narrows away private provider/mapping fields',async()=>{
  const request=vi.fn<typeof fetch>().mockResolvedValue(reply({...context,spreadsheetId:'private-marker',categories:[{...context.categories[0],column:7}]}));
  expect(await createExpenseClient(request).context(draft.date)).toEqual({state:'ok',value:context});

@@ -36,6 +36,8 @@ export function useExpenseRegistration(client: ExpenseClient, csrf: string, draf
     try{response=await client.preview(command,csrf);}catch{response={state:'error',code:'unavailable'};}
     pending.current=false;if(!mounted.current)return;setPreviewing(false);if(revision!==draft.revision.current){navigationBlocked.current=false;notify.current?.(false);return;}
     if(response.state!=='ok'){navigationBlocked.current=false;notify.current?.(false);if(response.state==='error')failure(response.code);return;}
+    const known=draft.context?.categories.find(category=>category.id===command.categoryId)?.deduction;
+    if(known?.state==='linked'&&response.value.deduction?.categoryId!==known.categoryId){navigationBlocked.current=false;notify.current?.(false);failure('unavailable');return;}
     const selected:ReviewedExpense={draft:command,preview:response.value,revision,categoryLabel:draft.context?.categories.find(category=>category.id===command.categoryId)?.label??command.categoryId};
     if(requiresConfirmation(command,response.value,forceReview.current)){setReview(selected);navigationBlocked.current=false;notify.current?.(false);}else await writeEntry(selected,true);
   }

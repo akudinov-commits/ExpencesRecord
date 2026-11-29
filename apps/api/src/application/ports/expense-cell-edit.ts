@@ -1,5 +1,5 @@
-import type { ExpenseOutcome } from './expenses.js';
-export type EditFailure = 'invalid_request' | 'invalid_amount' | 'invalid_comment' | 'invalid_formula' | 'unsupported_edit' | 'cell_changed' | 'proposal_changed' | 'empty_target' | 'writes_unavailable' | 'access_denied';
+import type { DeductionObservation, ExpenseOutcome } from './expenses.js';
+export type EditFailure = 'invalid_request' | 'invalid_amount' | 'invalid_comment' | 'invalid_formula' | 'unsupported_edit' | 'cell_changed' | 'proposal_changed' | 'empty_target' | 'writes_unavailable' | 'access_denied' | 'invalid_deduction' | 'unsupported_deduction' | 'deduction_changed';
 export class EditError extends Error { constructor(public readonly code: EditFailure, public readonly reason?: string) { super(code); } }
 export interface EditRow { amount: string; currency: string }
 export type EditReplacement = { mode: 'unchanged' } | { mode: 'structured'; rows: EditRow[] } | { mode: 'custom'; formula: string };
@@ -10,13 +10,15 @@ export interface CellComment { id: string; anchorId: string; range: { sheetId: n
 export interface ExpenseCommentReader { read(target: EditTarget, accessToken: string): Promise<CellComment[]> }
 export interface EditCommentView { state: 'none' | 'editable' | 'readonly'; text: string | null; reason?: string }
 export interface EditSnapshot {
+  deduction?:{state:'none'}|{state:'linked';categoryId:string}|{state:'custom'};
   date: string; categoryId: string; categoryLabel: string; storageCurrency: string; currencies: string[];
   currentCell: { formula: string | null; scalarValue: string | number | boolean | null; calculatedTotal: number | null; error: string | null };
   editor: { mode: 'structured'; rows: EditRow[] } | { mode: 'custom'; source: string };
   comment: EditCommentView; expectedVersion: string; canEdit: boolean;
 }
-export interface EditCommand { date: string; categoryId: string; expectedVersion: string; replacement: EditReplacement; comment: EditCommentCommand }
+export interface EditCommand { date: string; categoryId: string; expectedVersion: string; replacement: EditReplacement; comment: EditCommentCommand; deduction?:{mode:'set';categoryId:string}|{mode:'remove'} }
 export interface EditPreview {
+  deduction?:DeductionObservation;
   snapshot: EditSnapshot; proposedFormula: string | null; proposedComment: string | null; commentAction: 'unchanged' | 'create' | 'update';
   hasChanges: boolean; canSave: boolean; proposalVersion: string;
 }

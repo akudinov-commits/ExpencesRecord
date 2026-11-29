@@ -1,19 +1,21 @@
+import {deductionClassification,deductionObservation} from './deduction.js';
+import type {DeductionClassification,DeductionObservation} from './deduction.js';
 export type RecordedExpense = {date:string;status:'recorded';amount:number|null;currency:string;formula:string|null} | {date:string;status:'empty'|'unavailable'};
 export type MonthlyTotal = { period: string; status: 'available'; amount: number; currency: string } | { period: string; status: 'unavailable' };
-export interface ExpenseContext { date: string; baseCurrency: string; categories: { id: string; label: string; recordedExpense?: RecordedExpense; monthlyTotal?: MonthlyTotal }[]; currencies: { code: string }[] }
-export interface ExpenseDraft { date: string; amounts: string[]; categoryId: string; currency: string; comment?: string }
-export type ExpenseWarning = 'existing_data' | 'possible_duplicate' | 'duplicate_check_inconclusive';
-export interface ExpensePreview { date: string; categoryId: string; storageCurrency: string; currentCell: { hasData: boolean; calculatedTotal: number | null; formula: string | null; scalarValue: string | number | boolean | null }; proposedFormula: string | null; expectedVersion: string; canSave: boolean; warnings: ExpenseWarning[]; blockedReason?: 'writes_unavailable' | 'unsupported_formula' }
-export interface ExpenseMutation extends ExpenseDraft { expectedVersion: string; acknowledgeExistingData?: boolean; acknowledgePossibleDuplicate?: boolean; acknowledgeInconclusive?: boolean }
+export interface ExpenseContext { date: string; baseCurrency: string; categories: { id: string; label: string; recordedExpense?: RecordedExpense; monthlyTotal?: MonthlyTotal;deduction?:DeductionClassification }[]; currencies: { code: string }[] }
+export interface ExpenseDraft { date: string; amounts: string[]; categoryId: string; currency: string; comment?: string;deductionCategoryId?:string }
+export type ExpenseWarning = 'existing_data' | 'possible_duplicate' | 'duplicate_check_inconclusive'|'deduction_changed';
+export interface ExpensePreview { date: string; categoryId: string; storageCurrency: string; currentCell: { hasData: boolean; calculatedTotal: number | null; formula: string | null; scalarValue: string | number | boolean | null }; proposedFormula: string | null; expectedVersion: string; canSave: boolean; warnings: ExpenseWarning[]; blockedReason?: 'writes_unavailable' | 'unsupported_formula';deduction?:DeductionObservation }
+export interface ExpenseMutation extends ExpenseDraft { expectedVersion: string; acknowledgeExistingData?: boolean; acknowledgePossibleDuplicate?: boolean; acknowledgeInconclusive?: boolean;acknowledgeDeduction?:boolean }
 export interface ExpenseOutcome { expense: 'saved' | 'not_saved' | 'unknown' | 'unchanged'; comment: 'not_requested' | 'saved' | 'failed' | 'unknown' }
-export type ApiFailure = 'unauthenticated' | 'access_denied' | 'invalid_request' | 'invalid_amount' | 'invalid_comment' | 'invalid_date' | 'year_not_configured' | 'month_not_configured' | 'mapping_invalid' | 'mapping_unavailable' | 'reconnect_required' | 'sheets_unavailable' | 'writes_unavailable' | 'unsupported_formula' | 'cell_changed' | 'acknowledgment_required' | 'invalid_origin' | 'invalid_csrf' | 'unavailable';
+export type ApiFailure = 'unauthenticated' | 'access_denied' | 'invalid_request' | 'invalid_amount' | 'invalid_comment' | 'invalid_date' | 'year_not_configured' | 'month_not_configured' | 'mapping_invalid' | 'mapping_unavailable' | 'reconnect_required' | 'sheets_unavailable' | 'writes_unavailable' | 'unsupported_formula' | 'cell_changed' | 'acknowledgment_required' | 'invalid_origin' | 'invalid_csrf' | 'invalid_deduction'|'unsupported_deduction'|'deduction_changed'|'unavailable';
 export type ApiResult<T> = { state: 'ok'; value: T } | { state: 'error'; code: ApiFailure } | { state: 'uncertain' };
 export interface ExpenseClient { context(date: string): Promise<ApiResult<ExpenseContext>>; preview(draft: ExpenseDraft, csrf: string): Promise<ApiResult<ExpensePreview>>; save(draft: ExpenseMutation, csrf: string): Promise<ApiResult<ExpenseOutcome>>; comment(draft: ExpenseMutation, csrf: string): Promise<ApiResult<ExpenseOutcome>> }
 function record(value: unknown): Record<string, unknown> | null { return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null; }
 function text(value: unknown, maximum: number, pattern?: RegExp): value is string { return typeof value === 'string' && value.length > 0 && value.length <= maximum && (!pattern || pattern.test(value)); }
 function member<T extends string>(value: unknown, values: readonly T[]): value is T { return typeof value === 'string' && values.some(item => item === value); }
 const currencyPattern = /^[A-Z]{3}$/;
-const warnings = ['existing_data', 'possible_duplicate', 'duplicate_check_inconclusive'] as const;
+const warnings = ['existing_data', 'possible_duplicate', 'duplicate_check_inconclusive','deduction_changed'] as const;
 function contextValue(value: unknown, date: string): ExpenseContext | null {
   const raw = record(value);
   if (!raw || raw.date !== date || !text(raw.baseCurrency, 3, currencyPattern) || !Array.isArray(raw.categories) || !raw.categories.length || raw.categories.length > 200
@@ -39,10 +41,12 @@ function contextValue(value: unknown, date: string): ExpenseContext | null {
           recordedExpense = { date, status: 'recorded', amount: daily.amount, currency: daily.currency, formula: daily.formula };
       }
     }
-    categories.push({ id: category.id, label: category.label, ...(recordedExpense ? { recordedExpense } : {}), ...(monthlyTotal ? { monthlyTotal } : {}) });
+    const deduction=category.deduction===undefined?undefined:deductionClassification(category.deduction,category.id);if(category.deduction!==undefined&&!deduction)return null;
+    categories.push({ id: category.id, label: category.label, ...(recordedExpense ? { recordedExpense } : {}), ...(monthlyTotal ? { monthlyTotal } : {}),...(deduction?{deduction}:{}) });
   }
   for (const value of raw.currencies) { const currency = record(value); if (!currency || !text(currency.code, 3, currencyPattern)) return null; currencies.push({ code: currency.code }); }
   if (new Set(categories.map(category => category.id)).size !== categories.length || new Set(currencies.map(currency => currency.code)).size !== currencies.length) return null;
+  if(categories.some(c=>c.deduction?.state==='linked'&&!categories.some(target=>target.id===(c.deduction?.state==='linked'?c.deduction.categoryId:''))))return null;
   return { date, baseCurrency: raw.baseCurrency, categories, currencies };
 }
 function previewValue(value: unknown, draft: ExpenseDraft): ExpensePreview | null {
@@ -54,12 +58,13 @@ function previewValue(value: unknown, draft: ExpenseDraft): ExpensePreview | nul
     || !(cell.scalarValue === null || typeof cell.scalarValue === 'boolean' || typeof cell.scalarValue === 'string' && cell.scalarValue.length <= 8000 || typeof cell.scalarValue === 'number' && Number.isFinite(cell.scalarValue))
     || !(raw.proposedFormula === null || text(raw.proposedFormula, 8000, /^=/))
     || (raw.canSave && raw.proposedFormula === null) || (!cell.hasData && (cell.calculatedTotal !== null || cell.formula !== null || cell.scalarValue !== null && cell.scalarValue !== ''))
-    || !Array.isArray(raw.warnings) || raw.warnings.length > 3 || !raw.warnings.every(value => member(value, warnings)) || new Set(raw.warnings).size !== raw.warnings.length
+    || !Array.isArray(raw.warnings) || raw.warnings.length > 4 || !raw.warnings.every(value => member(value, warnings)) || new Set(raw.warnings).size !== raw.warnings.length
     || (raw.blockedReason !== undefined && !member(raw.blockedReason, ['writes_unavailable', 'unsupported_formula']))) return null;
+  const deduction=raw.deduction===undefined?undefined:deductionObservation(raw.deduction,draft.date,draft.categoryId,draft.deductionCategoryId);if(raw.deduction!==undefined&&!deduction||draft.deductionCategoryId&&!deduction)return null;
   return { date: draft.date, categoryId: draft.categoryId, storageCurrency: raw.storageCurrency,
     currentCell: { hasData: cell.hasData, calculatedTotal: cell.calculatedTotal, formula: cell.formula, scalarValue: cell.scalarValue },
     proposedFormula: raw.proposedFormula, expectedVersion: raw.expectedVersion, canSave: raw.canSave, warnings: raw.warnings,
-    ...(raw.blockedReason ? { blockedReason: raw.blockedReason } : {}) };
+    ...(raw.blockedReason ? { blockedReason: raw.blockedReason } : {}),...(deduction?{deduction}:{}) };
 }
 function outcomeValue(value: unknown): ExpenseOutcome | null {
   const raw = record(value);
@@ -67,17 +72,17 @@ function outcomeValue(value: unknown): ExpenseOutcome | null {
 }
 const failureStatuses: Record<Exclude<ApiFailure, 'unavailable'>, number> = {
   unauthenticated: 401, access_denied: 403, invalid_request: 400, invalid_amount: 400, invalid_comment: 400, invalid_date: 400, year_not_configured: 404, month_not_configured: 404,
-  mapping_invalid: 409, mapping_unavailable: 503, reconnect_required: 503, sheets_unavailable: 503, writes_unavailable: 503, unsupported_formula: 409, cell_changed: 409, acknowledgment_required: 409, invalid_origin: 403, invalid_csrf: 403,
+  mapping_invalid: 409, mapping_unavailable: 503, reconnect_required: 503, sheets_unavailable: 503, writes_unavailable: 503, unsupported_formula: 409, cell_changed: 409, acknowledgment_required: 409, invalid_origin: 403, invalid_csrf: 403,invalid_deduction:400,unsupported_deduction:409,deduction_changed:409,
 };
 function knownFailure(value: unknown, status: number): ApiFailure | null {
   const code = record(record(value)?.error)?.code;
   return typeof code === 'string' && Object.hasOwn(failureStatuses, code) && failureStatuses[code as keyof typeof failureStatuses] === status ? code as ApiFailure : null;
 }
 function payload(draft: ExpenseDraft, mutation = false): Record<string, unknown> {
-  const result: Record<string, unknown> = { date: draft.date, amounts: [...draft.amounts], categoryId: draft.categoryId, currency: draft.currency, ...(draft.comment ? { comment: draft.comment } : {}) };
+  const result: Record<string, unknown> = { date: draft.date, amounts: [...draft.amounts], categoryId: draft.categoryId, currency: draft.currency, ...(draft.comment ? { comment: draft.comment } : {}),...(draft.deductionCategoryId?{deductionCategoryId:draft.deductionCategoryId}:{}) };
   if (mutation) {
     const reviewed = draft as ExpenseMutation; result.expectedVersion = reviewed.expectedVersion;
-    for (const key of ['acknowledgeExistingData', 'acknowledgePossibleDuplicate', 'acknowledgeInconclusive'] as const) if (reviewed[key] === true) result[key] = true;
+    for (const key of ['acknowledgeExistingData', 'acknowledgePossibleDuplicate', 'acknowledgeInconclusive','acknowledgeDeduction'] as const) if (reviewed[key] === true) result[key] = true;
   }
   return result;
 }

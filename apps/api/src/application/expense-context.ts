@@ -4,6 +4,7 @@ import { SheetsAccessError } from './ports/sheets-access.js';
 export type MappingFailure = 'invalid_date' | 'year_not_configured' | 'month_not_configured' | 'mapping_invalid' | 'mapping_unavailable' | 'reconnect_required' | 'sheets_unavailable' | 'access_denied';
 export class MappingError extends Error { constructor(public readonly code: MappingFailure) { super(code); } }
 export interface ExpenseContextResult {
+  deductions?:Record<string,{state:'none'}|{state:'linked';categoryId:string}|{state:'custom'}>;
   recordedExpenses?: Record<string, RecordedExpense>;
   monthlyTotals?: Record<string, MonthlyCategoryTotal>;
   date: string; baseCurrency: string; categories: CategoryBinding[]; currencies: CurrencyBinding[];
