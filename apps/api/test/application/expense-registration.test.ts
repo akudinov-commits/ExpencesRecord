@@ -8,9 +8,11 @@ import { mappingEnvironment } from '../support/mapping.js';
 import { writeMappingInput } from '../support/registration.js';
 const owner = 'synthetic-owner'; const input = { date: '2020-01-15', amount: '5', categoryId: 'groceries', currency: 'KZT' };
 const acknowledgments = { acknowledgeExistingData: true, acknowledgePossibleDuplicate: true, acknowledgeInconclusive: true };
-function fixture(enabled = true) {
-  const config = parseMappingConfiguration(mappingEnvironment(writeMappingInput()));
+function fixture(enabled = true,withDeduction = false) {
+  const inputMapping=writeMappingInput();if(withDeduction)inputMapping.years[0]!.months[0]!.categories.push({id:'alcohol',label:'Synthetic alcohol',column:'D',storageCurrency:'KZT'});
+  const config = parseMappingConfiguration(mappingEnvironment(inputMapping));
   const cells: SheetCell[] = [{row:1,column:3,value:'Synthetic groceries'}, {row:16,column:1,value:(Date.UTC(2020,0,15)-Date.UTC(1899,11,30))/86400000}, {row:39,column:6,value:7}];
+  if(withDeduction)cells.push({row:1,column:4,value:'Synthetic alcohol'});
   const mapping = { get: vi.fn(() => config) };
   const readCredentials = { get: vi.fn(async () => ({ subject: owner, accessToken: 'synthetic-read' })) };
   const writeCredentials = { get: vi.fn(async () => ({ subject: owner, accessToken: 'synthetic-write' })) };
@@ -21,6 +23,42 @@ function fixture(enabled = true) {
   const service = new ExpenseRegistration(configuration,{mapping,readCredentials,writeCredentials,reader,writer,fingerprint:{of: v=>createHash('sha256').update(JSON.stringify(v)).digest('base64url')}});
   return {service,configuration,config,cells,mapping,reader,writer,readCredentials,writeCredentials};
 }
+test('new same-day deduction requires acknowledgment and writes only the primary formula',async()=>{
+ const f=fixture(true,true),request={...input,deductionCategoryId:'alcohol'};const preview=await f.service.preview(owner,request);
+ expect(preview).toMatchObject({proposedFormula:'=(5)-(D16)',deduction:{state:'linked',categoryId:'alcohol',label:'Synthetic alcohol',date:input.date,currency:'KZT',observation:{status:'empty'}}});expect(preview.warnings).toContain('deduction_changed');
+ await expect(f.service.save(owner,{...request,expectedVersion:preview.expectedVersion})).rejects.toMatchObject({code:'acknowledgment_required'});
+ await f.service.save(owner,{...request,expectedVersion:preview.expectedVersion,acknowledgeDeduction:true});expect(f.writer.execute).toHaveBeenCalledOnce();expect(f.writer.execute.mock.calls[0]![0]).toMatchObject({row:16,column:3});
+});
+test.each([{value:null,status:'empty',amount:undefined},{value:'',status:'empty',amount:undefined},{value:0,status:'recorded',amount:0}] as const)('reference value $value preserves blank versus zero',async({value,status,amount})=>{
+ const f=fixture(true,true);f.cells.push({row:16,column:4,value});const preview=await f.service.preview(owner,{...input,deductionCategoryId:'alcohol'});expect(preview.deduction?.observation).toEqual(status==='empty'?{status:'empty'}:{status:'recorded',amount});
+});
+test('comment-only recovery accepts the original deduction intent without rewriting the expense',async()=>{
+ const f=fixture(true,true);f.cells.push({row:16,column:3,value:5,formula:'=(5)-(D16)'});const request={...input,comment:'Synthetic receipt',deductionCategoryId:'alcohol'};const preview=await f.service.preview(owner,request);await f.service.comment(owner,{...request,expectedVersion:preview.expectedVersion});expect(f.writer.execute).toHaveBeenCalledOnce();expect(f.writer.execute.mock.calls[0]![0]).not.toHaveProperty('formula');expect(f.writer.execute.mock.calls[0]![0]).toMatchObject({row:16,column:3});
+});
+test('converts a referenced foreign storage currency into another foreign storage currency',async()=>{
+ const f=fixture(true,true),month=f.config.years[0]!.months[0]!;month.categories[0]!.storageCurrency='UAH';month.categories[1]!.storageCurrency='AED';month.currencies.push({code:'UAH',rate:{sheetTitle:'Synthetic January',row:38,column:6,operation:'multiply'}});f.cells.push({row:38,column:6,value:2},{row:16,column:4,value:10});
+ const p=await f.service.preview(owner,{...input,deductionCategoryId:'alcohol'});expect(p.proposedFormula).toContain('(D16*$F$39)/$F$38');
+});
+test('managed operation fails closed when all provider reads exceed the 20000-cell budget',async()=>{
+ const f=fixture(true,true);const range=f.config.years[0]!.months[0]!.range;range.endRow=100;range.endColumn=200;f.reader.listSheets.mockResolvedValue([{title:'Synthetic January',sheetId:0,rowCount:100,columnCount:200}]);
+ await expect(f.service.preview(owner,{...input,deductionCategoryId:'alcohol'})).rejects.toHaveProperty('code');expect(f.writer.execute).not.toHaveBeenCalled();
+});
+test('repeated Add preserves a recognized link once and rejects a different category',async()=>{
+ const f=fixture(true,true);f.config.years[0]!.months[0]!.categories.push({id:'other',label:'Synthetic other',column:5,storageCurrency:'KZT'});f.cells.push({row:1,column:5,value:'Synthetic other'},{row:16,column:3,value:90,formula:'=(100-D16)+(5)'},{row:16,column:4,value:10});const p=await f.service.preview(owner,{...input,deductionCategoryId:'alcohol'});expect(p.proposedFormula?.match(/D16/g)).toHaveLength(1);expect(p.warnings).not.toContain('deduction_changed');
+ await expect(f.service.preview(owner,{...input,deductionCategoryId:'other'})).rejects.toMatchObject({code:'deduction_changed'});
+});
+test.each(['reference','transitive'])('changed %s formula at equal effective value invalidates reviewed Add',async type=>{
+ const f=fixture(true,true);f.cells.push({row:16,column:4,value:10,formula:'=F39+3'});const p=await f.service.preview(owner,{...input,deductionCategoryId:'alcohol'});if(type==='reference')f.cells.find(c=>c.row===16&&c.column===4)!.formula='=F39+2+1';else f.cells.find(c=>c.row===39)!.formula='=7';
+ await expect(f.service.save(owner,{...input,deductionCategoryId:'alcohol',expectedVersion:p.expectedVersion,acknowledgeDeduction:true})).rejects.toHaveProperty('code');expect(f.writer.execute).not.toHaveBeenCalled();
+});
+test('managed Add rejects a source change during the final dependency read',async()=>{
+ const f=fixture(true,true);f.cells.push({row:16,column:4,value:10});const request={...input,deductionCategoryId:'alcohol'},p=await f.service.preview(owner,request);const old=f.reader.readCells.getMockImplementation()!;let changed=false;
+ f.reader.readCells.mockImplementation(async(id,title,b,token)=>{const result=await old(id,title,b,token);if(!changed&&b.startRow===16&&b.startColumn===4&&b.endColumn===4){changed=true;f.cells.push({row:16,column:3,value:42,formula:'=42'});}return result;});
+ await expect(f.service.save(owner,{...request,expectedVersion:p.expectedVersion,acknowledgeDeduction:true})).rejects.toMatchObject({code:'cell_changed'});expect(f.writer.execute).not.toHaveBeenCalled();
+});
+test.each(['=100-5','=SUM(10,5)'])('managed Add refuses custom source %s without modifying it',async formula=>{
+ const f=fixture(true,true);f.cells.push({row:16,column:3,value:15,formula});await expect(f.service.preview(owner,{...input,deductionCategoryId:'alcohol'})).rejects.toMatchObject({code:'unsupported_deduction'});expect(f.writer.execute).not.toHaveBeenCalled();
+});
 test('owner previews a configured past date and only the selected cell without a write', async () => {
   const f=fixture(); f.cells.push({row:20,column:7,value:'unrelated-private-marker'});
   const result=await f.service.preview(owner,input);

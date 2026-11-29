@@ -1,5 +1,7 @@
 # Ongoing tasks
 
+Current requested feature: [Same-day category deductions](same-day-category-deductions-checklist.md), executing on `feature/same-day-category-deductions`. Steps 01–05 are accepted under ADR 009. Step 06 verified the [stable Preview](https://expences-record-auth-preview.vercel.app) at checked commit `7369645). Owner phone review and any separately authorized Production delivery remain pending. Navigation is live in Production from checked main application `c65f7d7`, with release evidence on main `97603f5`.
+
 Current navigation feature: [App navigation](app-navigation-checklist.md), on `feature/app-navigation`. Steps 01–03 passed: shared Home/options toolbar, Settings and menu Sign out, preserving signed-in Add/Edit drafts and recovery. User-approved Preview publication is live at https://expences-record-auth-preview.vercel.app (implementation `9f89900`, GitHub run 46220455863); full remote checks/deployment and hosted read-only/security/privacy passed. Step 04 awaits owner phone review and main/Production approval; Production is unchanged. Mobile preferences remain later scope.
 
 Every change beyond a simple 2–3-line mechanical edit gets a named feature here before work. Every behavior/security/architecture/dependency/formula/deployment change needs one regardless of size. One cohesive feature may cover many files; do not fragment changes to bypass the rule.

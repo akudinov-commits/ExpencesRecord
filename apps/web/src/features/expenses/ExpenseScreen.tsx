@@ -10,6 +10,7 @@ import { ExpenseReview } from './ExpenseReview.js';
 import { expenseMessage } from './messages.js';
 import { useExpenseRegistration } from './registration.js';
 import { RecordedExpenseNote } from './RecordedExpenseNote.js';
+import { DeductionField } from './DeductionField.js';
 import { CommentRecovery } from './CommentRecovery.js';
 import { ExpenseEdit } from '../expense-edit/ExpenseEdit.js';
 import type { EditNavigation } from '../expense-edit/ExpenseEdit.js';
@@ -40,7 +41,7 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
   const unavailable=!!contextFailure;
   const accessExpired=workflow.authRequired||contextFailure==='unauthenticated'||contextFailure==='access_denied';
   const dateLabel=selectedDateLabel(draft.date,draft.clock);
-  const editView=editing&&<div ref={editContainer} hidden={options}><ExpenseEdit ref={editNavigation} client={editClient} target={editing} csrfToken={csrfToken} now={draft.clock} externalBlocked={navigationBlocked} {...(onBusyChange?{onBusyChange}:{})} onClose={saved=>{setEditing(null);if(saved)draft.refresh();}}/></div>;
+  const editView=editing&&<div ref={editContainer} hidden={options}><ExpenseEdit ref={editNavigation} client={editClient} target={editing} csrfToken={csrfToken} now={draft.clock} context={draft.context} externalBlocked={navigationBlocked} {...(onBusyChange?{onBusyChange}:{})} onClose={saved=>{setEditing(null);if(saved)draft.refresh();}}/></div>;
   const feedback=<>{saving&&<Status busy>Saving…</Status>}{workflow.unknownExpense&&<Notice tone="warning">We could not confirm whether the expense was saved. Check your spreadsheet before trying again.</Notice>}
     {workflow.feedback&&<div aria-live="polite"><Notice tone={workflow.feedback.tone}>{workflow.feedback.text}</Notice></div>}{accessExpired&&<a className="primary-action" href="/api/auth/login">Sign in again</a>}</>;
   const settingsView=options&&<section className="expense-content" aria-label="Settings"><Button variant="quiet" disabled={locked} onClick={()=>{if(!blocked.current)setOptions(false);}}><span aria-hidden="true">←</span>Back</Button><h2 ref={optionsHeading} tabIndex={-1}>Settings</h2>
@@ -59,11 +60,15 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
     <form className="expense-form" onSubmit={event=>{event.preventDefault();void workflow.submit();}} noValidate><fieldset className="expense-fields" disabled={saving}>
       <Field id="expense-category" label="Category" {...(draft.errors.categoryId?{error:draft.errors.categoryId}:{})}>{control=><Select {...control} value={draft.categoryId} disabled={!draft.context} onChange={event=>draft.edit('categoryId',event.target.value)}><option value="">Choose category</option>{draft.context?.categories.map(category=><option key={category.id} value={category.id}>{category.label}</option>)}</Select>}</Field>
       {category&&<RecordedExpenseNote key={`${draft.date}:${category.id}`} date={draft.date} value={category.recordedExpense} disabled={saving||previewing} onEdit={()=>{draft.invalidate();setEditing({date:draft.date,categoryId:category.id});}}/>}
+      {category?.deduction?.state==='linked'&&category.recordedExpense?.status==='recorded'&&category.recordedExpense.amount!==null&&category.recordedExpense.amount<0&&<Notice tone="warning">The current total is negative.</Notice>}
       <p className="u-help expense-monthly">{!draft.result?'Loading monthly total…':contextFailure?`${monthLabel(draft.date)} · Monthly total unavailable`:!category?'Choose a category to see its monthly total.':total?.status==='available'?`${monthLabel(draft.date)} · ${new Intl.NumberFormat('en-GB',{minimumFractionDigits:2,maximumFractionDigits:6}).format(total.amount)} ${total.currency} already recorded`:`${monthLabel(draft.date)} · Monthly total unavailable`}</p>
       <div className="expense-amount-row"><Field id="expense-amount" label="Amount" {...(draft.errors.amount?{error:draft.errors.amount}:{})}>{control=><TextInput {...control} inputMode="decimal" autoComplete="off" value={draft.amount} placeholder="0.00" onChange={event=>draft.edit('amount',event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();draft.queue();}}} />}</Field>
         <Field id="expense-currency" label="Currency" {...(draft.errors.currency?{error:draft.errors.currency}:{})}>{control=><Select {...control} value={draft.currency} disabled={!draft.context} onChange={event=>draft.edit('currency',event.target.value)}><option value="">Choose</option>{draft.context?.currencies.map(currency=><option key={currency.code}>{currency.code}</option>)}</Select>}</Field></div>
       <Button variant="quiet" onClick={draft.queue}><span aria-hidden="true">+</span>Add amount</Button>
       {draft.amounts.length>0&&<Card className="amount-stack"><h3>Amounts in this entry</h3><ul aria-label="Amounts in this entry">{draft.amounts.map((amount,index)=><li key={index}><span>{amount} {draft.currency}</span><IconButton label={`Remove ${amount} ${draft.currency}`} onClick={()=>draft.remove(index)}><span aria-hidden="true">×</span></IconButton></li>)}</ul><p>Entry total: {inputTotal(draft.amounts)} {draft.currency}</p></Card>}
+      <DeductionField context={draft.context} primary={draft.categoryId} value={category?.deduction?.state==='linked'?category.deduction.categoryId:draft.deductionCategoryId} locked={category?.deduction?.state==='linked'} disabled={category?.deduction?.state!=='none'} onChange={value=>draft.edit('deductionCategoryId',value)}/>
+      {category&&category.deduction?.state==='custom'&&<p className="u-help">This formula needs custom formula editing to change its deduction.</p>}{category&&!category.deduction&&<p className="u-help">Deduction details are unavailable for this category.</p>}
+      {draft.errors.deduction&&<Notice tone="error">{draft.errors.deduction}</Notice>}
       <Field id="expense-comment" label="Comment (optional)" {...(draft.errors.comment?{error:draft.errors.comment}:{})}>{control=><TextArea {...control} rows={2} value={draft.comment} onChange={event=>draft.edit('comment',event.target.value)} />}</Field>
       <Button type="submit" loading={previewing||saving} disabled={!draft.context||workflow.authRequired}>Submit</Button>
       </fieldset>

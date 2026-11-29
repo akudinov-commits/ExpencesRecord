@@ -34,7 +34,7 @@ test('portable composition connects real application mapping through injected in
   const app = createConfiguredApp({ ...authEnvironment, ...mappingEnvironment() }, false, { credentials, reader });
   try {
     const response = await app.inject({ url: '/api/expense-context?date=2099-01-15', headers: { cookie: await cookie() } });
-    expect(response.statusCode).toBe(200); expect(response.json()).toEqual({ date: '2099-01-15', baseCurrency: 'KZT', categories: [{ id: 'groceries', label: 'Synthetic groceries', recordedExpense: { date: '2099-01-15', status: 'empty' } }], currencies: [{ code: 'KZT' }, { code: 'AED' }] });
+    expect(response.statusCode).toBe(200); expect(response.json()).toEqual({ date: '2099-01-15', baseCurrency: 'KZT', categories: [{ id: 'groceries', label: 'Synthetic groceries', recordedExpense: { date: '2099-01-15', status: 'empty' }, deduction:{state:'none'} }], currencies: [{ code: 'KZT' }, { code: 'AED' }] });
     expect(credentials.get).toHaveBeenCalledTimes(2); expect(reader.readCells).toHaveBeenCalledTimes(2);
     expect(reader.readCells.mock.calls[1]![2]).toEqual({ startRow: 16, endRow: 16, startColumn: 3, endColumn: 3 });
   } finally { await app.close(); }

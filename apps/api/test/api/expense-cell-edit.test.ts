@@ -12,6 +12,10 @@ function fixture() {
  const auth=authFixture();const operations={snapshot:vi.fn<ExpenseCellEditOperations['snapshot']>().mockResolvedValue(snapshot),preview:vi.fn<ExpenseCellEditOperations['preview']>().mockResolvedValue({snapshot,proposedFormula:'=6',proposedComment:null,commentAction:'unchanged',hasChanges:true,canSave:true,proposalVersion:'p'.repeat(43)}),save:vi.fn<ExpenseCellEditOperations['save']>().mockResolvedValue({expense:'saved',comment:'not_requested'})};
  const app=createApp({logger:false},{service:auth.service,appOrigin:headers.origin,secureCookies:false},undefined,undefined,operations);opened.push(app);return {app,operations,...auth};
 }
+test('Edit preview delegates a deduction intent and returns its safe observation',async()=>{
+ const f=fixture();const deduction={state:'linked' as const,categoryId:'alcohol',label:'Synthetic alcohol',date:input.date,currency:'KZT',observation:{status:'empty' as const}};f.operations.preview.mockResolvedValue({snapshot:{...snapshot,deduction:{state:'none'}},proposedFormula:'=5-D16',proposedComment:null,commentAction:'unchanged',hasChanges:true,canSave:true,proposalVersion:'p'.repeat(43),deduction});const body={...input,expectedVersion:snapshot.expectedVersion,replacement:{mode:'unchanged'},comment:{mode:'unchanged'},deduction:{mode:'set',categoryId:'alcohol'}};
+ const response=await f.app.inject({method:'POST',url:'/api/expenses/edit/preview',headers,payload:body});expect(response.statusCode).toBe(200);expect(f.operations.preview).toHaveBeenCalledWith(f.session.subject,body);expect(response.json().deduction).toEqual(deduction);expect(response.json().snapshot.deduction).toEqual({state:'none'});expect(response.headers['cache-control']).toBe('no-store');
+});
 test.each(['/api/expenses/edit/snapshot','/api/expenses/edit/preview','/api/expenses/edit'])('%s protects authentication, Origin and CSRF before operations',async url=>{
  const f=fixture();expect((await f.app.inject({method:'POST',url,payload:input})).statusCode).toBe(401);
  expect((await f.app.inject({method:'POST',url,headers:{...headers,origin:'https://attacker.invalid'},payload:input})).statusCode).toBe(403);

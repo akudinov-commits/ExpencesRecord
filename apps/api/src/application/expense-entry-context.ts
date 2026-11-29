@@ -3,6 +3,7 @@ import type { ExpenseContextQuery, ExpenseContextResult } from './expense-contex
 import type { CategoryBinding, MonthlyCategoryTotal, RecordedExpense, Rectangle, SheetCell, SheetReader } from './ports/workbook.js';
 import type { SheetsCredentials } from './ports/sheets-access.js';
 import { SheetsAccessError } from './ports/sheets-access.js';
+import { recognizeDeduction, recognizeEditRows } from './edit-expression.js';
 export class GetExpenseEntryContext implements ExpenseContextQuery {
   constructor(private readonly base: ExpenseContextQuery, private readonly credentials: SheetsCredentials, private readonly reader: SheetReader) {}
   async execute(subject: string, date: string): Promise<ExpenseContextResult> {
@@ -10,7 +11,8 @@ export class GetExpenseEntryContext implements ExpenseContextQuery {
     const period = date.slice(0, 7);
     const totals: Record<string, MonthlyCategoryTotal> = Object.fromEntries(context.categories.map(category => [category.id, { period, status: 'unavailable' }]));
     const recorded: Record<string, RecordedExpense> = Object.fromEntries(context.categories.map(category => [category.id, { date, status: 'unavailable' }]));
-    const result = { ...context, recordedExpenses: recorded, ...(context.categories.some(category => category.monthlyTotal) ? { monthlyTotals: totals } : {}) };
+    const deductions:NonNullable<ExpenseContextResult['deductions']>={};
+    const result = { ...context, recordedExpenses: recorded, deductions, ...(context.categories.some(category => category.monthlyTotal) ? { monthlyTotals: totals } : {}) };
     try {
       const credential = await this.credentials.get();
       if (credential.subject !== subject) throw new MappingError('access_denied');
@@ -39,6 +41,9 @@ export class GetExpenseEntryContext implements ExpenseContextQuery {
         const cells = await read({ startRow: context.target.row, endRow: context.target.row, startColumn: Math.min(...columns), endColumn: Math.max(...columns) });
         if (cells) for (const category of context.categories) {
           const cell = cells.get(category.column);
+          if(!cell||!cell.error&&!cell.formula&&(cell.value===null||cell.value===''||typeof cell.value==='number'))deductions[category.id]={state:'none'};
+          else if(!cell.error&&cell.formula){const classification=recognizeDeduction(cell.formula,context.target.sheetTitle,context.target.row,context.categories.filter(c=>c.id!==category.id),context.currencies,category.storageCurrency);const base=classification.state==='linked'?{...cell,formula:classification.base}:cell;const rows=category.storageCurrency?recognizeEditRows(base,context.currencies,category.storageCurrency,context.target.sheetTitle):null;deductions[category.id]=!rows?{state:'custom'}:classification.state==='linked'?{state:'linked',categoryId:classification.categoryId}:classification;}
+          else deductions[category.id]={state:'custom'};
           if (cell?.formula !== undefined && (typeof cell.formula !== 'string' || !cell.formula.startsWith('=') || cell.formula.length > 8000)) continue;
           const hasData = !!cell && (!!cell.formula || !!cell.error || cell.value !== null && cell.value !== '');
           recorded[category.id] = hasData ? { date, status: 'recorded', amount: !cell?.error && typeof cell?.value === 'number' && Number.isFinite(cell.value) ? cell.value : null,

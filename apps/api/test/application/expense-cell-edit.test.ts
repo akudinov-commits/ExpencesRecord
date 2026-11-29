@@ -8,10 +8,11 @@ import type {ExpenseWriter} from '../../src/application/ports/expenses.js';
 import {mappingEnvironment} from '../support/mapping.js';
 import {writeMappingInput} from '../support/registration.js';
 const owner='synthetic-owner',identity={date:'2020-01-15',categoryId:'groceries'};
-function fixture() {
+function fixture(withDeduction=false) {
  const configuration={allowedSubject:owner,writesEnabled:true};
- const config=parseMappingConfiguration(mappingEnvironment(writeMappingInput()));
+ const mapping=writeMappingInput();if(withDeduction)mapping.years[0]!.months[0]!.categories.push({id:'alcohol',label:'Synthetic alcohol',column:'D',storageCurrency:'KZT'});const config=parseMappingConfiguration(mappingEnvironment(mapping));
  const cells:SheetCell[]=[{row:1,column:3,value:'Synthetic groceries'},{row:16,column:1,value:43845},{row:39,column:6,value:7},{row:16,column:3,value:40,formula:'=(5)+(5*F39)'}];
+ if(withDeduction)cells.push({row:1,column:4,value:'Synthetic alcohol'},{row:16,column:4,value:10});
  const threads:CellComment[]=[];
  const dependencies={mapping:{get:vi.fn(()=>config)},readCredentials:{get:vi.fn(async()=>({subject:owner,accessToken:'synthetic-read'}))},writeCredentials:{get:vi.fn(async()=>({subject:owner,accessToken:'synthetic-write'}))},
  reader:{listSheets:vi.fn<SheetReader['listSheets']>().mockResolvedValue([{title:'Synthetic January',sheetId:0,rowCount:65,columnCount:30}]),readCells:vi.fn<SheetReader['readCells']>().mockImplementation(async(_id,_title,b)=>structuredClone(cells.filter(c=>c.row>=b.startRow&&c.row<=b.endRow&&c.column>=b.startColumn&&c.column<=b.endColumn)))},
@@ -21,6 +22,26 @@ function fixture() {
  const command=async(replacement:EditReplacement=changed)=>({...identity,expectedVersion:(await service.snapshot(owner,identity)).expectedVersion,replacement,comment:{mode:'unchanged' as const}});
  return {service,dependencies,cells,threads,configuration,command,config};
 }
+test('Edit sets and removes a managed link through reviewed single-cell changes',async()=>{
+ const f=fixture(true);const set={...await f.command({mode:'unchanged'}),deduction:{mode:'set' as const,categoryId:'alcohol'}};const preview=await f.service.preview(owner,set);expect(preview.hasChanges).toBe(true);expect(preview.proposedFormula).toContain('D16');await f.service.save(owner,{...set,proposalVersion:preview.proposalVersion});expect(f.dependencies.writer.execute.mock.calls[0]![0]).toMatchObject({row:16,column:3});
+ f.cells.find(c=>c.row===16&&c.column===3)!.formula=preview.proposedFormula!;const remove={...await f.command({mode:'unchanged'}),deduction:{mode:'remove' as const}};const removed=await f.service.preview(owner,remove);expect(removed.hasChanges).toBe(true);expect(removed.proposedFormula).not.toContain('D16');
+});
+test('removing a link does not traverse the removed reference formula',async()=>{
+ const f=fixture(true);f.cells.find(c=>c.row===16&&c.column===3)!.formula='=100-D16';f.cells.find(c=>c.row===16&&c.column===4)!.formula='=INDIRECT(1)';
+ const cmd={...await f.command({mode:'unchanged'}),comment:{mode:'set' as const,text:'Synthetic note'},deduction:{mode:'remove' as const}};const preview=await f.service.preview(owner,cmd);expect(preview.proposedFormula).toBe('=100');expect(preview.deduction?.observation).toEqual({status:'recorded',amount:10});await f.service.save(owner,{...cmd,proposalVersion:preview.proposalVersion});expect(f.dependencies.writer.execute).toHaveBeenCalledExactlyOnceWith({spreadsheetId:'synthetic-workbook-id',sheetId:0,row:16,column:3,formula:'=100',comment:'Synthetic note'},'synthetic-write');
+});
+test('removal review binds the removed reference observation even when its amount is unchanged',async()=>{
+ const f=fixture(true);f.cells.find(c=>c.row===16&&c.column===3)!.formula='=100-D16';const reference=f.cells.find(c=>c.row===16&&c.column===4)!;reference.formula='=INDIRECT(1)';const cmd={...await f.command({mode:'unchanged'}),deduction:{mode:'remove' as const}},preview=await f.service.preview(owner,cmd);reference.formula='=SUMIF(1,2)';await expect(f.service.save(owner,{...cmd,proposalVersion:preview.proposalVersion})).rejects.toMatchObject({code:'proposal_changed'});expect(f.dependencies.writer.execute).not.toHaveBeenCalled();
+});
+test('Edit rejects changed reference formula with the same effective value after review',async()=>{
+ const f=fixture(true);const reference=f.cells.find(c=>c.row===16&&c.column===4)!;reference.formula='=F39+3';const command={...await f.command({mode:'unchanged'}),deduction:{mode:'set' as const,categoryId:'alcohol'}};const preview=await f.service.preview(owner,command);reference.formula='=F39+2+1';await expect(f.service.save(owner,{...command,proposalVersion:preview.proposalVersion})).rejects.toMatchObject({code:'proposal_changed'});expect(f.dependencies.writer.execute).not.toHaveBeenCalled();
+});
+test('Edit custom replacement remains complete and managed intent with custom text is rejected',async()=>{
+ const f=fixture(true);f.cells.find(c=>c.row===16&&c.column===3)!.formula='=100-D16';const custom=await f.command({mode:'custom',formula:'=90'});const p=await f.service.preview(owner,custom);expect(p.proposedFormula).toBe('=90');await expect(f.service.preview(owner,{...custom,deduction:{mode:'set',categoryId:'alcohol'}})).rejects.toMatchObject({code:'invalid_deduction'});
+});
+test('managed selection cannot rewrite an unrecognized custom base even without an existing link',async()=>{
+ const f=fixture(true);f.cells.find(c=>c.row===16&&c.column===3)!.formula='=SUM(10,5)';const cmd={...await f.command({mode:'unchanged'}),deduction:{mode:'set',categoryId:'alcohol'}};await expect(f.service.preview(owner,cmd)).rejects.toMatchObject({code:'unsupported_deduction'});expect(f.dependencies.writer.execute).not.toHaveBeenCalled();
+});
 function thread(id='head-1',day='01'):CellComment{return {id,anchorId:'anchor-'+id,range:{sheetId:0,startRow:16,endRow:16,startColumn:3,endColumn:3},status:'OPEN',head:{id:'post-'+id,content:'Synthetic original',authorIsCaller:true,createdAt:`2026-11-${day}T10:00:00Z`,updatedAt:`2026-11-${day}T10:00:00Z`,deleted:false,action:''},replies:[]};}
 test('fresh snapshot exposes only selected owner content, zero and exact custom fallback',async()=>{
  const f=fixture();const result=await f.service.snapshot(owner,identity);
