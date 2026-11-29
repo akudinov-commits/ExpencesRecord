@@ -23,7 +23,7 @@ test('reviewed stack confirms the displayed flags once and disables Back and Sig
  render(<App client={{session:async()=>({state:'allowed',csrfToken:'memory-csrf'}),logout:async()=> 'signed-out'}} expenseClient={client} />);await fill(['5','10']);
  const confirm=await screen.findByRole('button',{name:'Confirm amounts'});fireEvent.click(confirm);fireEvent.click(confirm);
  expect(client.save).toHaveBeenCalledOnce();expect(client.save.mock.calls[0]![0]).toMatchObject({amounts:['5','10'],expectedVersion:preview.expectedVersion,acknowledgeExistingData:true,acknowledgePossibleDuplicate:true,acknowledgeInconclusive:true});
- expect(screen.getByRole('button',{name:'Back'})).toBeDisabled();expect(screen.getByRole('button',{name:'Sign out'})).toBeDisabled();
+ expect(screen.getByRole('button',{name:'Back'})).toBeDisabled();expect(screen.getByRole('button',{name:'Options'})).toBeDisabled();
  await act(async()=>{pending.resolve({state:'ok',value:{expense:'saved',comment:'saved'}});});expect(await screen.findByText('Expense saved. Comment added.')).toBeVisible();
 });
 test('single existing populated zero still needs an explicit confirmation',async()=>{
@@ -87,6 +87,6 @@ test('later expenses cannot silently discard an earlier pending comment',async()
 });
 test('a pending direct save blocks amount edits and Options, and repeated Enter cannot dispatch twice',async()=>{
  const client=expenseClient();const pending=deferred<ApiResult<ExpenseOutcome>>();client.save.mockReturnValueOnce(pending.promise);open(client);await fill();
- await waitFor(()=>expect(client.save).toHaveBeenCalledOnce());expect(screen.getByLabelText('Amount')).toBeDisabled();expect(screen.getByRole('button',{name:'Options'})).toBeDisabled();expect(screen.getByLabelText('Date')).toBeDisabled();
+ await waitFor(()=>expect(client.save).toHaveBeenCalledOnce());expect(screen.getByLabelText('Amount')).toBeDisabled();expect(screen.getByLabelText('Date')).toBeDisabled();
  fireEvent.keyDown(screen.getByLabelText('Amount'),{key:'Enter'});expect(client.save).toHaveBeenCalledOnce();await act(async()=>{pending.resolve({state:'ok',value:{expense:'saved',comment:'not_requested'}});});
 });

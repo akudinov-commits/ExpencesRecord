@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import type { Ref, RefObject } from 'react';
 import type { ExpenseClient } from '../../api/expenses.js';
 import type { AppearanceSetting } from '../options/appearance.js';
 import { browserAppearanceSetting } from '../options/appearance.js';
@@ -11,6 +12,7 @@ import { useExpenseRegistration } from './registration.js';
 import { RecordedExpenseNote } from './RecordedExpenseNote.js';
 import { CommentRecovery } from './CommentRecovery.js';
 import { ExpenseEdit } from '../expense-edit/ExpenseEdit.js';
+import type { EditNavigation } from '../expense-edit/ExpenseEdit.js';
 import { createEditClient } from '../../api/expense-edit.js';
 import type { EditClient } from '../../api/expense-edit.js';
 const defaultEditClient=createEditClient();
@@ -18,16 +20,19 @@ function openDatePicker(input: HTMLInputElement) {
   try { if (input.showPicker) input.showPicker(); else input.focus(); }
   catch { input.focus(); }
 }
-export interface ExpenseScreenProps { client: ExpenseClient; editClient?:EditClient; csrfToken: string; now?: () => Date; appearanceSetting?: AppearanceSetting; onBusyChange?: (busy:boolean)=>void }
-export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now=systemNow,appearanceSetting,onBusyChange}: ExpenseScreenProps) {
-  const blocked=useRef(false);const draft=useExpenseDraft(client,now,blocked);const workflow=useExpenseRegistration(client,csrfToken,draft,blocked,onBusyChange);
+export interface ExpenseNavigation { home: () => void; settings: () => void }
+export interface ExpenseScreenProps { client: ExpenseClient; editClient?:EditClient; csrfToken: string; now?: () => Date; appearanceSetting?: AppearanceSetting; onBusyChange?: (busy:boolean)=>void; externalBlocked?:RefObject<boolean>; logoutPending?:RefObject<boolean>; locked?:boolean; onHomeCurrentChange?:(current:boolean)=>void; ref?:Ref<ExpenseNavigation> }
+export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now=systemNow,appearanceSetting,onBusyChange,externalBlocked,logoutPending,locked=false,onHomeCurrentChange,ref}: ExpenseScreenProps) {
+  const mutationBlocked=useRef(false);const blocked=useMemo(()=>({get current(){return mutationBlocked.current||!!logoutPending?.current;},set current(value:boolean){mutationBlocked.current=value;}}),[logoutPending]);const localNavigationBlocked=useRef(false);const navigationBlocked=externalBlocked??localNavigationBlocked;const draft=useExpenseDraft(client,now,blocked);const workflow=useExpenseRegistration(client,csrfToken,draft,blocked,onBusyChange,navigationBlocked);
   const {saving,previewing}=workflow;const [options,setOptions]=useState(false);
   const [editing,setEditing]=useState<{date:string;categoryId:string}|null>(null);
   const [setting]=useState(()=>appearanceSetting??browserAppearanceSetting());const [appearance,setAppearance]=useState<Appearance>(()=>setting.read());const [temporaryAppearance,setTemporaryAppearance]=useState(false);
-  const optionsHeading=useRef<HTMLHeadingElement>(null);const optionsButton=useRef<HTMLButtonElement>(null);const wasOptions=useRef(false);
+  const optionsHeading=useRef<HTMLHeadingElement>(null);const wasOptions=useRef(false);const editContainer=useRef<HTMLDivElement>(null);const editNavigation=useRef<EditNavigation>(null);
   useEffect(()=>{document.documentElement.dataset.theme=appearance;},[appearance]);
-  useEffect(()=>{if(options)optionsHeading.current?.focus();else if(wasOptions.current)optionsButton.current?.focus();wasOptions.current=options;},[options]);
+  useEffect(()=>{if(options)optionsHeading.current?.focus();else if(wasOptions.current){const heading=editContainer.current?.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus();}else if(!activeReview)document.getElementById('expense-amount')?.focus();}wasOptions.current=options;},[options]);
   const activeReview=workflow.review?.revision===draft.revision.current?workflow.review:null;
+  useEffect(()=>{onHomeCurrentChange?.(!options&&!editing&&!activeReview);},[onHomeCurrentChange,options,editing,activeReview]);
+  useImperativeHandle(ref,()=>({settings:()=>{if(navigationBlocked.current)return;setOptions(true);},home:()=>{if(navigationBlocked.current)return;if(options)setOptions(false);if(editing){editNavigation.current?.home();return;}if(activeReview)workflow.back();}}));
   const wasReview=useRef(false);
   useEffect(()=>{if(!activeReview&&wasReview.current&&!options)document.getElementById('expense-amount')?.focus();wasReview.current=!!activeReview;},[activeReview,options]);
   const category=draft.context?.categories.find(category=>category.id===draft.categoryId);const total=category?.monthlyTotal;
@@ -35,15 +40,14 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
   const unavailable=!!contextFailure;
   const accessExpired=workflow.authRequired||contextFailure==='unauthenticated'||contextFailure==='access_denied';
   const dateLabel=selectedDateLabel(draft.date,draft.clock);
-  if(editing)return <ExpenseEdit client={editClient} target={editing} csrfToken={csrfToken} now={draft.clock} onBusyChange={busy=>{blocked.current=busy;onBusyChange?.(busy);}} onClose={saved=>{blocked.current=false;setEditing(null);if(saved)draft.refresh();}}/>;
+  const editView=editing&&<div ref={editContainer} hidden={options}><ExpenseEdit ref={editNavigation} client={editClient} target={editing} csrfToken={csrfToken} now={draft.clock} externalBlocked={navigationBlocked} {...(onBusyChange?{onBusyChange}:{})} onClose={saved=>{setEditing(null);if(saved)draft.refresh();}}/></div>;
   const feedback=<>{saving&&<Status busy>Saving…</Status>}{workflow.unknownExpense&&<Notice tone="warning">We could not confirm whether the expense was saved. Check your spreadsheet before trying again.</Notice>}
     {workflow.feedback&&<div aria-live="polite"><Notice tone={workflow.feedback.tone}>{workflow.feedback.text}</Notice></div>}{accessExpired&&<a className="primary-action" href="/api/auth/login">Sign in again</a>}</>;
-  if(options)return <section className="expense-content" aria-label="Options"><Button variant="quiet" disabled={saving} onClick={()=>setOptions(false)}><span aria-hidden="true">←</span>Back</Button><h2 ref={optionsHeading} tabIndex={-1}>Options</h2>
+  const settingsView=options&&<section className="expense-content" aria-label="Settings"><Button variant="quiet" disabled={locked} onClick={()=>{if(!blocked.current)setOptions(false);}}><span aria-hidden="true">←</span>Back</Button><h2 ref={optionsHeading} tabIndex={-1}>Settings</h2>
     <RadioGroup label="Appearance" name="appearance" value={appearance} onChange={value=>{if(value==='light'||value==='dark'){setAppearance(value);setTemporaryAppearance(!setting.save(value));}}} options={[{value:'light',label:'Light'},{value:'dark',label:'Dark'}]} />
     {temporaryAppearance?<Notice>This choice is temporary because it could not be saved on this device.</Notice>:<p className="u-help">Remembered on this device.</p>}</section>;
-  if(activeReview)return <div className="expense-content">{feedback}<ExpenseReview review={activeReview} now={draft.clock} onBack={workflow.back} onConfirm={workflow.confirm} saving={saving} /></div>;
-  return <section className="expense-content" aria-label="Expense entry">
-    <header className="expense-heading"><h2>Add an expense</h2><IconButton ref={optionsButton} label="Options" disabled={saving} onClick={()=>{draft.invalidate();setOptions(true);}}><span aria-hidden="true">⚙</span></IconButton></header>
+  const addView=activeReview?<div className="expense-content">{feedback}<ExpenseReview review={activeReview} now={draft.clock} onBack={workflow.back} onConfirm={workflow.confirm} saving={saving||locked} /></div>:<section className="expense-content" aria-label="Expense entry">
+    <header className="expense-heading"><h2>Add an expense</h2></header>
     <Field id="expense-date" label="Date">{control=><div className={`expense-date-control u-date ${draft.date<localDate(draft.clock)?'u-date--past':''}`} data-disabled={saving}>
       <span id="expense-date-display">{dateLabel}</span><span aria-hidden="true">▾</span>
       <TextInput {...control} type="date" aria-describedby="expense-date-display" disabled={saving} value={draft.date} onChange={event=>draft.edit('date',event.target.value)} onClick={event=>openDatePicker(event.currentTarget)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openDatePicker(event.currentTarget);}}} />
@@ -65,4 +69,5 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
       </fieldset>
     </form>
   </section>;
+  return <fieldset disabled={locked} style={{border:0,padding:0,margin:0,minWidth:0}}>{settingsView}{editView}{!editing&&!options&&addView}</fieldset>;
 }

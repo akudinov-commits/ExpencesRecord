@@ -1,0 +1,27 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { Button, IconButton } from './components.js';
+
+export interface NavigationAction { label: string; onSelect: () => void; separated?: boolean; disabled?: boolean }
+export interface AppNavigationProps { onHome: () => void; homeCurrent?: boolean; disabled?: boolean; actions: NavigationAction[] }
+export function AppNavigation({ onHome, homeCurrent = false, disabled = false, actions }: AppNavigationProps) {
+  const [open, setOpen] = useState(false);
+  const container = useRef<HTMLElement>(null); const trigger = useRef<HTMLButtonElement>(null); const panel = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+  useEffect(() => {
+    if (!open) return;
+    panel.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    const dismiss = (event: PointerEvent) => { if (!container.current?.contains(event.target as Node)) setOpen(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); setOpen(false); trigger.current?.focus(); } };
+    document.addEventListener('pointerdown', dismiss); document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', dismiss); document.removeEventListener('keydown', escape); };
+  }, [open]);
+  useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
+  return <nav className="app-navigation" aria-label="Main navigation" ref={container}>
+    <Button variant="quiet" className="app-navigation__home" aria-current={homeCurrent ? 'page' : undefined} disabled={disabled} onClick={() => { setOpen(false); onHome(); }}>Home</Button>
+    <h1>ExpencesRecord</h1>
+    <div className="app-navigation__options">
+      <IconButton ref={trigger} label="Options" disabled={disabled} aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen(!open)}><span aria-hidden="true">⋯</span></IconButton>
+      {open && <div className="app-navigation__panel" id={panelId} ref={panel}>{actions.map(action => <Button key={action.label} variant="quiet" className={`app-navigation__action${action.separated ? ' app-navigation__action--separated' : ''}`} disabled={disabled || action.disabled} onClick={() => { setOpen(false); trigger.current?.focus(); action.onSelect(); }}>{action.label}</Button>)}</div>}
+    </div>
+  </nav>;
+}

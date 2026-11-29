@@ -1,26 +1,29 @@
 import type {EditClient} from '../../api/expense-edit.js';
-import {useEffect,useRef} from 'react';
+import {useEffect,useImperativeHandle,useRef,useState} from 'react';
+import type {Ref,RefObject} from 'react';
 import {Button,Field,IconButton,Notice,Select,Status,TextArea,TextInput} from '../../ui/components.js';
 import {localDate,selectedDateLabel} from '../expenses/draft.js';
 import {editMessage,useExpenseEdit} from './useExpenseEdit.js';
 import {EditReview} from './EditReview.js';
-export interface ExpenseEditProps {client:EditClient;target:{date:string;categoryId:string};csrfToken:string;now:Date;onClose:(saved:boolean)=>void;onBusyChange?:(busy:boolean)=>void}
-export function ExpenseEdit({client,target,csrfToken,now,onClose,onBusyChange}:ExpenseEditProps){
- const flow=useExpenseEdit(client,target,csrfToken,onBusyChange),{snapshot,draft,busy}=flow;
+export interface EditNavigation {home:()=>void}
+export interface ExpenseEditProps {client:EditClient;target:{date:string;categoryId:string};csrfToken:string;now:Date;onClose:(saved:boolean)=>void;onBusyChange?:(busy:boolean)=>void;externalBlocked?:RefObject<boolean>;ref?:Ref<EditNavigation>}
+export function ExpenseEdit({client,target,csrfToken,now,onClose,onBusyChange,externalBlocked,ref}:ExpenseEditProps){
+ const flow=useExpenseEdit(client,target,csrfToken,onBusyChange,externalBlocked),{snapshot,draft,busy}=flow;const [homeBlocked,setHomeBlocked]=useState(false);
  const heading=useRef<HTMLHeadingElement>(null);useEffect(()=>{if(snapshot&&!flow.review)heading.current?.focus();},[snapshot,flow.review]);
- const close=()=>onClose(flow.saved.current),cancel=()=>{if(flow.cancel())close();};
+ const close=()=>{if(!externalBlocked?.current)onClose(flow.saved.current);},cancel=()=>{if(flow.cancel())close();};
+ useImperativeHandle(ref,()=>({home:()=>{if(busy||externalBlocked?.current)return;if(flow.unknown||flow.outcome?.comment==='failed'){setHomeBlocked(true);return;}if(flow.outcome){close();return;}if(flow.review)flow.back();cancel();}}));
  const auth=flow.error?.code==='unauthenticated'||flow.error?.code==='access_denied';
  const failure=flow.error&&<Notice tone="error">{editMessage(flow.error.code,flow.error.reason)}</Notice>;
  if(!snapshot||!draft)return <section className="expense-content" aria-label="Edit loading"><Button variant="quiet" disabled={busy} onClick={close}>Cancel</Button>{busy?<Status busy>Loading current cell…</Status>:failure}{auth?<a className="primary-action" href="/api/auth/login">Sign in again</a>:!busy&&flow.error?.code!=='empty_target'&&<Button onClick={()=>{void flow.load();}}>Load current cell</Button>}</section>;
  const identity=<><span className={`u-date ${target.date<localDate(now)?'u-date--past':''}`}>{selectedDateLabel(target.date,now)}</span><h3>{snapshot.categoryLabel}</h3><p className="u-help">Current total: {snapshot.currentCell.calculatedTotal===null?'No numeric total available':`${new Intl.NumberFormat('en-GB',{minimumFractionDigits:2,maximumFractionDigits:6}).format(snapshot.currentCell.calculatedTotal)} ${snapshot.storageCurrency}`}</p></>;
- if(flow.unknown)return <section className="expense-content"><h2>Save not confirmed</h2>{identity}<Notice tone="warning">We could not confirm every change was saved. Check the cell in your spreadsheet before trying again. Do not repeat the save automatically.</Notice>{failure}{auth&&<a className="primary-action" href="/api/auth/login">Sign in again</a>}<Button disabled={busy||auth} onClick={()=>{void flow.load(true);}}>Load current cell</Button><Button variant="quiet" disabled={busy} onClick={close}>Back to entry</Button></section>;
+ if(flow.unknown)return <section className="expense-content"><h2>Save not confirmed</h2>{identity}<Notice tone="warning">We could not confirm every change was saved. Check the cell in your spreadsheet before trying again. Do not repeat the save automatically.</Notice>{homeBlocked&&<Notice>Home is unavailable until you inspect or handle this result using the actions below.</Notice>}{failure}{auth&&<a className="primary-action" href="/api/auth/login">Sign in again</a>}<Button disabled={busy||auth} onClick={()=>{void flow.load(true);}}>Load current cell</Button><Button variant="quiet" disabled={busy} onClick={close}>Back to entry</Button></section>;
  if(flow.outcome){
   const result=flow.outcome,partial=result.expense==='saved'&&result.comment==='failed',failed=result.expense==='not_saved'||result.comment==='failed';
   return <section className="expense-content"><h2>Edit result</h2>{identity}
    <Notice tone={failed?'warning':'success'}>{partial?'Expense saved; comment not saved.':failed?'Changes were not saved. Load the current cell before trying again.':result.expense==='unchanged'&&result.comment==='not_requested'?'No changes to save.':'Changes saved.'}</Notice>
    {result.code==='calculation_error'&&<Notice tone="warning">The expense was saved, but Google reported a calculation error. Inspect the formula in your spreadsheet.</Notice>}
    {result.code==='post_save_check_unavailable'&&<Notice tone="warning">The expense was saved, but its calculated result could not be checked. Inspect your spreadsheet.</Notice>}
-   {failure}{auth&&<a className="primary-action" href="/api/auth/login">Sign in again</a>}
+   {homeBlocked&&<Notice>Home is unavailable until you inspect or handle this result using the actions below.</Notice>}{failure}{auth&&<a className="primary-action" href="/api/auth/login">Sign in again</a>}
    {partial&&<Button disabled={busy||auth} onClick={()=>{void flow.load(true,true);}}>Review comment only</Button>}
    {failed&&!partial&&<Button disabled={busy||auth} onClick={()=>{void flow.load(true,flow.commentOnly||result.expense==='unchanged');}}>Load current cell</Button>}
    <Button variant="quiet" disabled={busy} onClick={close}>Back to entry</Button></section>;
