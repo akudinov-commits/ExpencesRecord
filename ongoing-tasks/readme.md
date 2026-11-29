@@ -1,10 +1,12 @@
 # Ongoing tasks
 
+Planned [mobile expense preferences](mobile-expense-preferences-checklist.md): mobile favorites, three currency modes, and the human-facing README upgrade. The scaffold is ready for implementation.
+
 Planned phone follow-up: [Expense save feedback and Edit deduction](./expense-save-deduction-follow-up-checklist.md). One unchecked step captures both owner findings.
 
 Latest completed feature: [Same-day category deductions](same-day-category-deductions-checklist.md). All six steps are accepted under ADR 009. The [stable Preview](https://expences-record-auth-preview.vercel.app) serves checked commit `7369645`, and [Production](https://expences-record.vercel.app) serves checked main merge `071fb93`. December 2026 is active in Production.
 
-Current navigation feature: [App navigation](app-navigation-checklist.md), on `feature/app-navigation`. Steps 01–03 passed: shared Home/options toolbar, Settings and menu Sign out, preserving signed-in Add/Edit drafts and recovery. User-approved Preview publication is live at https://expences-record-auth-preview.vercel.app (implementation `9f89900`, GitHub run 46220455863); full remote checks/deployment and hosted read-only/security/privacy passed. Step 04 awaits owner phone review and main/Production approval; Production is unchanged. Mobile preferences remain later scope.
+Completed [app navigation](app-navigation-checklist.md): Home, Settings and Sign out are live in Production. Release evidence is in the feature checklist.
 
 Every change beyond a simple 2–3-line mechanical edit gets a named feature here before work. Every behavior/security/architecture/dependency/formula/deployment change needs one regardless of size. One cohesive feature may cover many files; do not fragment changes to bypass the rule.
 
