@@ -10,13 +10,17 @@ One simple mechanical edit totaling at most 2–3 changed lines can proceed with
 
 Use [task-workflow.md](docs/methodology/task-workflow.md): one checklist + one feature architecture + ordered step specifications; no separate plan.md. Agree the full ordered scope before execution. A clear user instruction authorizes routine decomposition of that scope; material new scope/architecture requires a decision. Existing approvals remain valid.
 
+## Branches
+
+Use [trunk-based development](docs/methodology/task-workflow.md#branch-lifecycle): one short-lived branch from main per feature. After the merge and required delivery checks, delete the feature branch locally and on GitHub if the cleanup conditions are met.
+
 ## Execute with TDD
 For every behavior change: write the test → run and observe meaningful RED → implement minimally → run and observe GREEN → refactor → rerun affected checks. This includes fixes, UI interactions, transport/auth, adapters and behavior-bearing config. A compiler error or missing harness alone is not behavior RED. Do not implement behavior then add tests.
 
 Record exact commands, test identifiers and actual RED/GREEN/refactor results in checklist Notes. Pure documentation/mechanical/type-only/visual-only work uses appropriate checks with a reason TDD is not applicable. No test-skipping exception for behavior. If checks cannot run, report the blocker and leave the step incomplete. See [execution.md](prompts/execution.md).
 
 ## Review and complete
-Verify the step's acceptance criteria, affected tests/build and architectural boundaries. Mark it `[x]` only once checks pass. Keep step files as specifications; progress belongs in checklist Notes. Use [audit-checklist.md](prompts/audit-checklist.md) and [.ignix review rules](.ignix/review-instructions.md). Human review precedes archiving. Commit/push/deploy only within authorized scope; AI does not merge.
+Verify the step's acceptance criteria, affected tests/build and architectural boundaries. Mark it `[x]` only once checks pass. Keep step files as specifications; progress belongs in checklist Notes. Use [audit-checklist.md](prompts/audit-checklist.md) and [.ignix review rules](.ignix/review-instructions.md). Human review precedes archiving. Commit, push, merge, deploy and delete branches within explicit user authorization.
 
 ## Bootstrap status
 The project is being configured from conversation-approved decisions. Discovery and decisions are retained under [ongoing-tasks/_bootstrap](ongoing-tasks/_bootstrap/decisions.md) for review; the work itself is tracked in [repository-bootstrap-checklist.md](ongoing-tasks/repository-bootstrap-checklist.md). Cleanup follows that review. Preserved `_template` files remain generic examples, not active project policy.

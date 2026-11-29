@@ -16,6 +16,16 @@ Existing user authorization counts: routine decomposition of a clearly requested
 
 ---
 
+## Branch lifecycle
+
+Use trunk-based development. Keep main as the only permanent integration branch. Start one short-lived branch from up-to-date main for each approved feature. Work from the existing checkout at D:\Proj\Personal\ExpencesRecord.
+
+1. Review the feature and merge with explicit approval. Confirm origin/main contains the approved changes. Verify equivalent content if a squash or rebase merge changes the commit history.
+2. Verify required main checks and any Preview or release checks that depend on the branch. Record the merge commit and delivery evidence in the feature checklist.
+3. Delete the feature branch locally and on GitHub as the final merge step, within the approved cleanup scope. Use normal branch deletion. The merged changes stay on main.
+
+Keep a branch while it contains unique or unfinished work, has uncommitted edits, is in use in another checkout, supports an open pull request or dependent branch, or is needed for an active Preview, release or rollback. Verify those dependencies before later cleanup. Protect main from deletion. For local merges, cleanup is an explicit final step after verification.
+
 ## Layout
 
 ```
