@@ -17,10 +17,10 @@ Frontend verification/delivery; Sol control and acceptance. Depends on steps 01â
 - Accurate dated checklist evidence with source/CI/deployment and manual-review distinctions.
 
 ## Acceptance Criteria
-- [ ] Required type/lint/tests/boundaries/build checks pass with actual results and prior focused TDD evidence retained.
+- [x] Required type/lint/tests/boundaries/build checks pass with actual results and prior focused TDD evidence retained.
 - [x] Entry/Settings/Add/Edit review/outcome/recovery navigation is reviewed at phone widths in both appearances with synthetic data and no real financial writes.
-- [ ] Any Preview routing/publication follows explicit approval and actual checked-deployment verification; unapproved publication remains pending.
-- [x] Owner phone acceptance and main/Production gates remain explicit; no automatic archive or preferences implementation is inferred.
+- [x] Any Preview routing/publication follows explicit approval and actual checked-deployment verification; unapproved publication remains pending.
+- [ ] Owner phone acceptance and main/Production gates remain explicit; no automatic archive or preferences implementation is inferred.
 - [x] Sol reviews actual diff/evidence, resolves findings and records only performed checks without fabricated manual/cloud results.
 
 ## References

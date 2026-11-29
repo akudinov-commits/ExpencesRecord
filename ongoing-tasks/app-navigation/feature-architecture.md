@@ -1,7 +1,7 @@
 # App navigation — Architecture Overview
 
 ## 1. Pipeline / Integration
-Status: implemented locally by Terra and accepted by Sol after observed TDD, 898 passing tests and actual-React browser/independent review. Home returns to the existing Add entry as selected by the user. Signed-in screen → common toolbar → Home or options menu → Settings / existing Sign out action. Preview publication and owner review remain pending step-04 approval; no main/Production change. Existing app authentication, API client and backend policy remain in place.
+Status: implemented by Terra and accepted by Sol after observed TDD, local 898-test implementation checks and actual-React browser/independent review. The user approved Preview publication on 2026-11-29; implementation `9f89900` passed actual GitHub full checks/Preview delivery and hosted read-only/security/privacy checks. Home returns to the existing Add entry as selected by the user. Signed-in screen → common toolbar → Home or options menu → Settings / existing Sign out action. Owner phone review and main/Production approval remain step-04 gates. Existing app authentication, API client and backend policy remain in place.
 
 Agreed navigation direction:
 ```text
