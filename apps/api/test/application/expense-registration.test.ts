@@ -1,3 +1,4 @@
+import { ExpenseCellEdit } from '../../src/application/expense-cell-edit.js';
 import { createHash } from 'node:crypto';
 import { expect, test, vi } from 'vitest';
 import { ExpenseRegistration } from '../../src/application/expense-registration.js';
@@ -164,4 +165,18 @@ test('a manual edit after preview rejects before write and a fresh preview can s
  await expect(f.service.save(owner,{...input,expectedVersion:old.expectedVersion,...acknowledgments})).rejects.toMatchObject({code:'cell_changed'});expect(f.writer.execute).not.toHaveBeenCalled();
  const fresh=await f.service.preview(owner,input);expect(fresh.proposedFormula).toBe('=(12+13+14*F4)+(5)');
  await f.service.save(owner,{...input,expectedVersion:fresh.expectedVersion,...acknowledgments});expect(f.writer.execute.mock.calls[0]![0].formula).toBe('=(12+13+14*F4)+(5)');
+});
+
+test.each(['plain','linked','manual-append'] as const)('synthetic Add output into Edit classification: %s',async kind=>{
+ const f=fixture(true,true);f.cells.push({row:16,column:4,value:10});
+ const request={...input,...(kind==='linked'?{deductionCategoryId:'alcohol'}:{})};
+ const preview=await f.service.preview(owner,request);
+ await f.service.save(owner,{...request,expectedVersion:preview.expectedVersion,acknowledgeDeduction:true});
+ const write=f.writer.execute.mock.calls[0]![0];expect(write.formula).toBe(preview.proposedFormula);
+ const formula=kind==='manual-append'?`${write.formula}+SUM(2,3)`:write.formula!;
+ f.cells.push({row:16,column:3,value:kind==='linked'?-5:5,formula});
+ const edit=new ExpenseCellEdit(f.configuration,{mapping:f.mapping,readCredentials:f.readCredentials,writeCredentials:f.writeCredentials,reader:f.reader,writer:f.writer,comments:{read:vi.fn(async()=>[])},fingerprint:{of:v=>createHash('sha256').update(JSON.stringify(v)).digest('base64url')}});
+ const snapshot=await edit.snapshot(owner,{date:input.date,categoryId:input.categoryId});
+ expect(snapshot.editor.mode).toBe(kind==='manual-append'?'custom':'structured');
+ expect(snapshot.deduction?.state).toBe(kind==='manual-append'?'custom':kind==='linked'?'linked':'none');
 });

@@ -6,7 +6,7 @@ export function Gallery() {
   const [text, setText] = useState('Synthetic example');
   return <main className="u-surface gallery" aria-label="Component gallery" data-theme={theme}>
     <h1>Component gallery</h1><p>Apple-inspired · synthetic examples</p>
-    <AppNavigation homeCurrent onHome={() => {}} actions={[{ label: 'Settings', onSelect: () => {} }, { label: 'Sign out', separated: true, onSelect: () => {} }]} />
+    <AppNavigation homeCurrent onHome={() => {}} actions={[{ label: 'Settings', icon: 'settings', onSelect: () => {} }, { label: 'Sign out', icon: 'exit', separated: true, onSelect: () => {} }]} />
     <RadioGroup label="Appearance" name="gallery-appearance" value={theme} onChange={setTheme} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
     <Card className="u-stack"><h2>Fields</h2>
       <Field id="example" label="Example label" help="Editable sample">{control => <TextInput {...control} value={text} onChange={event => setText(event.target.value)} />}</Field>
@@ -18,7 +18,7 @@ export function Gallery() {
     <div className="u-actions"><Button>Primary action</Button><Button variant="secondary">Secondary action</Button><Button variant="quiet">Back</Button><IconButton label="Options"><span aria-hidden="true">⚙</span></IconButton><Button loading>Saving…</Button></div>
     <span className="u-date">Today · Fri, 27 Nov 2026</span><span className="u-date u-date--past">Past date · Wed, 25 Nov 2026</span>
     <p className="u-help">Nov 2026 · 12,500.00 KZT already recorded</p>
-    <Notice tone="warning">An existing entry needs review.</Notice><Notice tone="error">An example error.</Notice><Notice tone="success">A confirmed result.</Notice>
+    <Notice>Information with a dismiss action.</Notice><Notice tone="warning">An existing entry needs review. Long messages wrap within the available width and leave the close target accessible.</Notice><Notice tone="error">An example error.</Notice><Notice tone="success">A confirmed result.</Notice>
     <Status>{text}</Status>
   </main>;
 }

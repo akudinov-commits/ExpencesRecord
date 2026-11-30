@@ -2,7 +2,7 @@
 
 Planned [mobile expense preferences](mobile-expense-preferences-checklist.md): mobile favorites, three currency modes, and the human-facing README upgrade. The scaffold is ready for implementation.
 
-Planned phone follow-up: [Expense save feedback and Edit deduction](./expense-save-deduction-follow-up-checklist.md). One unchecked step captures both owner findings.
+Planned phone follow-up: [Expense save feedback and Edit deduction](./expense-save-deduction-follow-up-checklist.md). Six steps cover reproduction, menu and message design, save feedback, Edit deductions and Preview verification.
 
 Latest completed feature: [Same-day category deductions](same-day-category-deductions-checklist.md). All six steps are accepted under ADR 009. The [stable Preview](https://expences-record-auth-preview.vercel.app) serves checked commit `7369645`, and [Production](https://expences-record.vercel.app) serves checked main merge `071fb93`. December 2026 is active in Production.
 

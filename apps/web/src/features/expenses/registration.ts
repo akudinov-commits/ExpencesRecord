@@ -7,10 +7,11 @@ import { expenseMessage } from './messages.js';
 export interface PendingComment { id: number; draft: ExpenseDraft; categoryLabel: string; status: 'failed' | 'unknown'; preview: ExpensePreview | null }
 export function useExpenseRegistration(client: ExpenseClient, csrf: string, draft: ReturnType<typeof useExpenseDraft>, blocked: {current:boolean}, onBusyChange: ((busy:boolean)=>void)|undefined, navigationBlocked: {current:boolean}, onSaved?: (currency:string)=>void) {
   const [review,setReview]=useState<ReviewedExpense|null>(null);const [previewing,setPreviewing]=useState(false);const [saving,setSaving]=useState(false);
-  const [feedback,setFeedback]=useState<{text:string;tone:'success'|'warning'|'error'}|null>(null);const [unknownExpense,setUnknownExpense]=useState(false);const [authRequired,setAuthRequired]=useState(false);
+  const [feedback,setFeedback]=useState<{text:string;tone:'success'|'warning'|'error';expires?:boolean}|null>(null);const [unknownExpense,setUnknownExpense]=useState(0);const [dismissedUnknown,setDismissedUnknown]=useState(0);const [authRequired,setAuthRequired]=useState(false);
   const [comments,setComments]=useState<PendingComment[]>([]);const nextComment=useRef(0);const pending=useRef(false);const forceReview=useRef(false);const mounted=useRef(true);
   const notify=useRef(onBusyChange);notify.current=onBusyChange;
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;blocked.current=false;navigationBlocked.current=false;notify.current?.(false);};},[blocked,navigationBlocked]);
+  useEffect(()=>{if(!feedback?.expires)return;const notice=feedback;const timer=setTimeout(()=>setFeedback(current=>current===notice?null:current),5000);return()=>clearTimeout(timer);},[feedback]);
   function failure(code:ApiFailure){setFeedback({text:expenseMessage(code),tone:'error'});if(['unauthenticated','access_denied','invalid_csrf'].includes(code))setAuthRequired(true);}
   function beginMutation(){pending.current=true;blocked.current=true;navigationBlocked.current=true;setSaving(true);notify.current?.(true);}
   function endMutation(){pending.current=false;blocked.current=false;navigationBlocked.current=false;if(mounted.current){setSaving(false);notify.current?.(false);}}
@@ -21,13 +22,13 @@ export function useExpenseRegistration(client: ExpenseClient, csrf: string, draf
     if(!mounted.current){endMutation();return;}
     setReview(null);
     if(response.state==='ok'&&response.value.expense==='saved'){
-      const comment=response.value.comment;onSaved?.(selected.draft.currency);setUnknownExpense(false);forceReview.current=false;draft.clear();draft.refresh();
-      setFeedback({tone:comment==='failed'||comment==='unknown'?'warning':'success',text:comment==='saved'?'Expense saved. Comment added.':comment==='failed'?'Expense saved. Comment was not added.':comment==='unknown'?'Expense saved. The comment result could not be confirmed.':'Expense saved.'});
+      const comment=response.value.comment;onSaved?.(selected.draft.currency);setUnknownExpense(0);setDismissedUnknown(0);forceReview.current=false;draft.clear();draft.refresh();
+      setFeedback({expires:comment==='saved'||comment==='not_requested',tone:comment==='failed'||comment==='unknown'?'warning':'success',text:comment==='saved'?'Expense saved. Comment added.':comment==='failed'?'Expense saved. Comment was not added.':comment==='unknown'?'Expense saved. The comment result could not be confirmed.':'Expense saved.'});
       if(selected.draft.comment&&(comment==='failed'||comment==='unknown'))setComments(values=>[...values,{id:++nextComment.current,draft:selected.draft,categoryLabel:selected.categoryLabel??selected.draft.categoryId,status:comment,preview:null}]);
     }else if(response.state==='error'){
       failure(response.code);if(response.code==='cell_changed'||response.code==='acknowledgment_required'){forceReview.current=true;draft.invalidate();}
     }else if(response.state==='ok'&&response.value.expense==='not_saved')setFeedback({tone:'warning',text:'Expense was not saved.'});
-    else{setFeedback(null);setUnknownExpense(true);forceReview.current=true;}
+    else{setFeedback(null);setUnknownExpense(value=>value+1);forceReview.current=true;}
     endMutation();
   }
   async function submit(){
@@ -63,5 +64,5 @@ export function useExpenseRegistration(client: ExpenseClient, csrf: string, draf
     }
     endMutation();
   }
-  return {review,previewing,saving,feedback,unknownExpense,authRequired,comments,submit,back,confirm:()=>{if(review)void writeEntry(review);},reviewComment,addComment};
+  return {review,previewing,saving,feedback,dismissFeedback:()=>setFeedback(null),unknownExpense:unknownExpense>0,showUnknown:unknownExpense>0&&unknownExpense!==dismissedUnknown,dismissUnknown:()=>setDismissedUnknown(unknownExpense),authRequired,comments,submit,back,confirm:()=>{if(review)void writeEntry(review);},reviewComment,addComment};
 }
