@@ -57,6 +57,13 @@ export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked:
     }
     ({ date: setDate, categoryId: setCategory, currency: setHeldCurrency, amount: setAmount, comment: setComment, deductionCategoryId: setDeduction })[name](value);
   }
+  function today() {
+    if (blocked.current) return;
+    const current = now();
+    setClock(current);
+    const value = localDate(current);
+    if (value !== date) edit('date', value);
+  }
   function queue(){if(blocked.current)return;const normalized=inputAmount(amount);if(!normalized || amounts.length>=20){setErrors({amount:amounts.length>=20?'You can add up to 20 amounts.':'Enter a positive amount, with up to 6 decimal places.'});return;}invalidate();setAmounts(values=>[...values,normalized]);setAmount('');setErrors({});}
   function remove(index:number){if(blocked.current)return;invalidate();setAmounts(values=>values.filter((_value,position)=>index!==position));setErrors({});}
   function prepare():ExpenseDraft|null{
@@ -78,5 +85,5 @@ export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked:
     setAmounts([]); setAmount(''); setComment(''); setDeduction(''); setErrors({});
   }
   const result=catalog.date===date?catalog.result:null;
-  return {date,clock,categoryId,currency,amount,amounts,comment,deductionCategoryId,errors,context,result,revision,edit,queue,remove,prepare,clear,invalidate,refresh:()=>setRefresh(value=>value+1)};
+  return {date,clock,categoryId,currency,amount,amounts,comment,deductionCategoryId,errors,context,result,revision,edit,today,queue,remove,prepare,clear,invalidate,refresh:()=>setRefresh(value=>value+1)};
 }

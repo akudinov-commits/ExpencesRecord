@@ -35,7 +35,13 @@ p { margin: 0; line-height: 1.6; }
 .expense-content > .u-button--quiet, .expense-fields > .u-button--quiet { justify-self: start; }
 .expense-content h2[tabindex="-1"]:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 4px; border-radius: .25rem; }
 
+.expense-date-row { display: flex; align-items: stretch; gap: var(--ui-space-2); min-width: 0; }
+.expense-date-row .expense-date-control { flex: 1; min-width: 0; width: auto; }
+.expense-date-today.u-button { flex: 0 0 44px; width: 44px; padding: 0; }
 .expense-date-control.u-date { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); width: 100%; min-height: 3rem; padding: var(--ui-space-3) var(--ui-space-4); border-radius: var(--ui-radius); font-size: var(--ui-body); }
+@media (max-width: 360px) {
+  .expense-date-control.u-date { padding-inline: var(--ui-space-2); gap: var(--ui-space-2); }
+}
 .expense-date-control > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .expense-date-control > input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .expense-date-control:focus-within { outline: 3px solid var(--ui-accent); outline-offset: 3px; }

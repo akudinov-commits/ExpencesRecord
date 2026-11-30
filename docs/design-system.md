@@ -21,3 +21,7 @@ RecordedExpenseNote is an expense-feature composition, not a generic UI primitiv
 ### Dismissible feedback
 
 Notice, Status and field validation show a small close icon with a 44 px touch target and the accessible name “Dismiss message”. Message text wraps beside the control; alert and status announcements contain the message rather than its action. Dismissal hides only that occurrence and does not change busy state, validation, review requirements or recovery actions. Repeated events provide a fresh occurrence. Field errors retain `aria-invalid` after dismissal and remove the hidden error from `aria-describedby`. Focus returns to a nearby control or heading; field errors return focus to their input. The gallery demonstrates information, warning, error, success, status and validation in both themes.
+
+### Expense date field
+
+Use `ExpenseDateField` for the native expense date selector and its adjacent icon-only Today shortcut. The date retains the native picker and weekday label; the labeled shortcut uses the current local day when activated. Both controls follow the owning save lock.

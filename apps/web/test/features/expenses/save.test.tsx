@@ -87,7 +87,7 @@ test('later expenses cannot silently discard an earlier pending comment',async()
 });
 test('a pending direct save blocks amount edits and Options, and repeated Enter cannot dispatch twice',async()=>{
  const client=expenseClient();const pending=deferred<ApiResult<ExpenseOutcome>>();client.save.mockReturnValueOnce(pending.promise);open(client);await fill();
- await waitFor(()=>expect(client.save).toHaveBeenCalledOnce());expect(screen.getByLabelText('Amount')).toBeDisabled();expect(screen.getByLabelText('Date')).toBeDisabled();
+ await waitFor(()=>expect(client.save).toHaveBeenCalledOnce());expect(screen.getByLabelText('Amount')).toBeDisabled();expect(screen.getByLabelText('Date')).toBeDisabled();expect(screen.getByRole('button',{name:'Go to today'})).toBeDisabled();
  fireEvent.keyDown(screen.getByLabelText('Amount'),{key:'Enter'});expect(client.save).toHaveBeenCalledOnce();await act(async()=>{pending.resolve({state:'ok',value:{expense:'saved',comment:'not_requested'}});});
 });
 
@@ -97,7 +97,7 @@ test('confirmed Add success expires after five seconds',async()=>{
 });
 
 test('a new uncertain save restores its warning after dismissal without automatic retry',async()=>{
- const client=expenseClient();client.save.mockResolvedValue({state:'uncertain'});open(client);await fill();const warning=await screen.findByText(/could not confirm whether the expense was saved/i);fireEvent.click(warning.parentElement!.parentElement!.querySelector('button')!);expect(screen.queryByText(/could not confirm whether the expense was saved/i)).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Submit'}));fireEvent.click(await screen.findByRole('button',{name:'Confirm amounts'}));expect(await screen.findByText(/could not confirm whether the expense was saved/i)).toBeVisible();expect(client.save).toHaveBeenCalledTimes(2);
+ const client=expenseClient();client.save.mockResolvedValue({state:'uncertain'});open(client);await fill();const warning=await screen.findByText(/could not confirm whether the expense was saved/i);fireEvent.click(warning.parentElement!.querySelector('button')!);expect(screen.queryByText(/could not confirm whether the expense was saved/i)).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Submit'}));fireEvent.click(await screen.findByRole('button',{name:'Confirm amounts'}));expect(await screen.findByText(/could not confirm whether the expense was saved/i)).toBeVisible();expect(client.save).toHaveBeenCalledTimes(2);
 });
 
 test('partial comment outcome remains after five seconds and preserves recovery',async()=>{

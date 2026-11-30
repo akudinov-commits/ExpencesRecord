@@ -2,11 +2,11 @@
 
 ## Goal
 
-Make the Options menu easier to scan, give feedback messages a consistent close action, and recover missed deductions from Edit.
+Make the Options menu easier to scan, give feedback messages a consistent close action, recover missed deductions from Edit, and return to today from Add.
 
 ## Scope
 
-- **In scope** — lighter Settings and Sign out menu items with icons, shared dismissible feedback and design guidance, five-second confirmed Add feedback, discoverable same-day deductions in Edit, and synthetic verification.
+- **In scope** — lighter Settings and Sign out menu items with icons, shared dismissible feedback and design guidance, five-second confirmed Add feedback, discoverable same-day deductions in Edit, an icon-only Today shortcut beside the native Add date field, and synthetic verification.
 - **Release boundary** — the approved work is scaffolded for local execution. Stable Preview publication and Production delivery require their respective approvals.
 - **Dependencies** — [app navigation](app-navigation-checklist.md), [daily expense entry](daily-expense-entry-ui-checklist.md), [Edit](expense-cell-edit-checklist.md), [same-day deductions](same-day-category-deductions-checklist.md), and the [design system](../docs/design-system.md).
 
@@ -22,6 +22,7 @@ See [feature-architecture.md](expense-save-deduction-follow-up/feature-architect
 - [x] [04 — Dismiss successful Add confirmations after five seconds](expense-save-deduction-follow-up/04-expense-save-deduction-follow-up-dismiss-save-confirmation.md)
 - [x] [05 — Surface forgotten deductions in Edit](expense-save-deduction-follow-up/05-expense-save-deduction-follow-up-surface-edit-deduction.md)
 - [ ] [06 — Verify on phone widths and review in Preview](expense-save-deduction-follow-up/06-expense-save-deduction-follow-up-verify-and-prepare-preview.md)
+- [ ] [07 — Add a Today shortcut](expense-save-deduction-follow-up/07-expense-save-deduction-follow-up-today-shortcut.md)
 
 ## Notes
 
@@ -47,3 +48,6 @@ See [feature-architecture.md](expense-save-deduction-follow-up/feature-architect
 - Owner phone review remains open, so step 06 stays unticked. This delivery evidence is local and can travel with the next authorized Git update without triggering a redundant Preview build.
 - Owner reviewed Preview 9790b9e and requested two visual refinements. Structured Edit follows Add order: amount and currency controls, Add amount, Deduct category, then Comment. Sign out uses a small straight right arrow. These adjustments use the same approved feature branch and stable Preview. Terra worker expense_followup_terra owns the bounded frontend changes and tests; Sol owns acceptance, this record and publication.
 - Preview refinement RED from `npx vitest run --project web apps/web/test/features/expense-edit/deduction.test.tsx -t 'structured Edit places deduction after amounts'` failed on the old field order. GREEN from `npx vitest run --project web apps/web/test/features/expense-edit/deduction.test.tsx apps/web/test/ui/app-navigation.test.tsx` passed 13 cases after relocation and the arrow change. The navigation suite then passed all six cases including the added assertion for the decorative straight arrow and the unchanged accessible name. The deduction context and existing review logic are reused. The exact revised commit is subject to the GitHub full-check gate before the Preview alias can move; the capped local run encountered unrelated harness timeouts.
+- Refined Preview verified for commit 7cf7a1cbbdcf68bdf44212a3f40ea9f8ce04fda0. [Foundation run 46389643325](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/46389643325) passed the full `npm run check` and Preview jobs. The stable alias resolves to READY Preview dpl_7ksWbdNHt7UKTn1HhqH8qCzhWNrL, immutable URL expences-record-18nm0bbam-akudinov-7567.vercel.app. The live bundle contains the straight Sign out arrow and the updated Add amount, Deduct category and Comment order in Edit. Hosted health passed. Owner acceptance of this revised Preview remains open.
+- Owner approved a separate Today shortcut step within the current feature. The single Date component retains the native calendar and adds an adjacent icon action to select today. It travels with the current Preview changes.
+- Step 07 local implementation accepted. Terra worker expense_followup_terra (gpt-6.1-terra) changed the Date component, draft, styles, focused tests and design guide. RED from `npx vitest run --project web apps/web/test/features/expenses/entry.test.tsx -t 'Today uses tap-time|Today on the selected date'` failed twice because the accessible Today action was absent. GREEN and post-refactor `npx vitest run --project web apps/web/test/features/expenses/entry.test.tsx apps/web/test/features/expenses/save.test.tsx` passed 35 cases, covering midnight rollover, guarded date refresh, draft and same-day selection preservation, native picker activation and save lock. Typecheck, lint, build and diff whitespace checks passed. Synthetic Chromium captured 320 and 390 px in light and dark. Today measured 44 × 48 px, the native date input occupied a separate hit region, the jump selected today and the layout had no horizontal overflow. Sol inspected the implementation and captures. The exact new revision goes through GitHub full checks and checked Preview.

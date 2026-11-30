@@ -8,12 +8,13 @@ import type { Preferences } from '../options/preferenceStorage.js';
 import { ExpensePreferences } from '../options/ExpensePreferences.js';
 import type { Appearance } from '../options/appearance.js';
 import { Button, Card, Field, IconButton, Notice, RadioGroup, Select, Status, TextArea, TextInput } from '../../ui/components.js';
-import { inputTotal, localDate, monthLabel, selectedDateLabel, systemNow, useExpenseDraft } from './draft.js';
+import { inputTotal, monthLabel, systemNow, useExpenseDraft } from './draft.js';
 import { ExpenseReview } from './ExpenseReview.js';
 import { expenseMessage } from './messages.js';
 import { useExpenseRegistration } from './registration.js';
 import { RecordedExpenseNote } from './RecordedExpenseNote.js';
 import { DeductionField } from './DeductionField.js';
+import { ExpenseDateField } from './ExpenseDateField.js';
 import { CommentRecovery } from './CommentRecovery.js';
 import { ExpenseEdit } from '../expense-edit/ExpenseEdit.js';
 import type { EditNavigation } from '../expense-edit/ExpenseEdit.js';
@@ -23,10 +24,6 @@ const defaultEditClient=createEditClient();
 function ordered<T>(items: T[], favorites: string[], id: (item: T) => string): T[] {
   const rank = new Map(favorites.map((value, index) => [value, index]));
   return [...items].sort((a, b) => (rank.get(id(a)) ?? favorites.length) - (rank.get(id(b)) ?? favorites.length));
-}
-function openDatePicker(input: HTMLInputElement) {
-  try { if (input.showPicker) input.showPicker(); else input.focus(); }
-  catch { input.focus(); }
 }
 export interface ExpenseNavigation { home: () => void; settings: () => void }
 export interface ExpenseScreenProps { client: ExpenseClient; editClient?:EditClient; csrfToken: string; now?: () => Date; appearanceSetting?: AppearanceSetting; onBusyChange?: (busy:boolean)=>void; externalBlocked?:RefObject<boolean>; logoutPending?:RefObject<boolean>; locked?:boolean; onHomeCurrentChange?:(current:boolean)=>void; ref?:Ref<ExpenseNavigation> }
@@ -57,7 +54,6 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
   const contextFailure=draft.result?.state==='error'?draft.result.code:null;
   const unavailable=!!contextFailure;
   const accessExpired=workflow.authRequired||contextFailure==='unauthenticated'||contextFailure==='access_denied';
-  const dateLabel=selectedDateLabel(draft.date,draft.clock);
   const editView=editing&&<div ref={editContainer} hidden={options}><ExpenseEdit ref={editNavigation} client={editClient} target={editing} csrfToken={csrfToken} now={draft.clock} context={draft.context} externalBlocked={navigationBlocked} {...(onBusyChange?{onBusyChange}:{})} onClose={saved=>{setEditing(null);if(saved)draft.refresh();}}/></div>;
   const feedback=<>{saving&&<Status busy>Saving…</Status>}{workflow.showUnknown&&<Notice onDismiss={workflow.dismissUnknown} tone="warning">We could not confirm whether the expense was saved. Check your spreadsheet before trying again.</Notice>}
     {workflow.feedback&&<div aria-live="polite"><Notice occurrence={workflow.feedback} onDismiss={workflow.dismissFeedback} tone={workflow.feedback.tone}>{workflow.feedback.text}</Notice></div>}{accessExpired&&<a className="primary-action" href="/api/auth/login">Sign in again</a>}</>;
@@ -72,10 +68,7 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
   </section>;
   const addView=activeReview?<div className="expense-content">{feedback}<ExpenseReview review={activeReview} now={draft.clock} onBack={workflow.back} onConfirm={workflow.confirm} saving={saving||locked} /></div>:<section className="expense-content" aria-label="Expense entry">
     <header className="expense-heading"><h2>Add an expense</h2></header>
-    <Field id="expense-date" label="Date">{control=><div className={`expense-date-control u-date ${draft.date<localDate(draft.clock)?'u-date--past':''}`} data-disabled={saving}>
-      <span id="expense-date-display">{dateLabel}</span><span aria-hidden="true">▾</span>
-      <TextInput {...control} type="date" aria-describedby="expense-date-display" disabled={saving} value={draft.date} onChange={event=>draft.edit('date',event.target.value)} onClick={event=>openDatePicker(event.currentTarget)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openDatePicker(event.currentTarget);}}} />
-    </div>}</Field>
+    <ExpenseDateField date={draft.date} clock={draft.clock} disabled={saving||locked} onChange={value=>draft.edit('date',value)} onToday={draft.today} />
     {!draft.result?<Status busy>Loading categories and currencies…</Status>:contextFailure?<Notice>{expenseMessage(contextFailure)}</Notice>:null}
     {unavailable&&!accessExpired&&<Button variant="quiet" disabled={saving} onClick={draft.refresh}>Retry loading</Button>}
     {feedback}

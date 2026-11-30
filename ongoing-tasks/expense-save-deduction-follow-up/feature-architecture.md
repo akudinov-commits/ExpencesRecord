@@ -43,6 +43,8 @@ The Options panel presents regular-weight labels and a decorative Settings gear 
 
 Eligible Edit shows Deduct category after the amount controls and before Comment, matching the Add form and lets the owner inspect the selected category's same-day amount before review. Explain an empty or unavailable amount and any custom formula restriction. Preserve exact custom text and use the existing review and version checks.
 
+The Add Date component pairs the native date input with a small Today icon action. The expense draft selects the current local date through the existing guarded date-change flow and refreshes the associated context.
+
 ## 4. Data Stores Summary
 
 | Store | Technology | Purpose |
