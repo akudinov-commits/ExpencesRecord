@@ -1,3 +1,5 @@
+import { registerStatisticsRoute } from '../api/routes/expense-statistics.js';
+import type { StatisticsQuery } from '../application/expense-statistics.js';
 import { registerExpenseRoutes } from '../api/routes/expenses.js';
 import { registerExpenseCellEditRoutes } from '../api/routes/expense-cell-edit.js';
 import type { ExpenseCellEditOperations } from '../application/ports/expense-cell-edit.js';
@@ -19,7 +21,7 @@ function safeRequest(value: unknown) {
   return { method: typeof request.method === 'string' ? request.method : '', path: typeof request.url === 'string' ? request.url.split('?')[0] : '' };
 }
 
-export function createApp(options: FastifyServerOptions, dependencies?: AuthHttpDependencies, expenseContext?: ExpenseContextQuery, expenses?: ExpenseOperations, editing?: ExpenseCellEditOperations) {
+export function createApp(options: FastifyServerOptions, dependencies?: AuthHttpDependencies, expenseContext?: ExpenseContextQuery, expenses?: ExpenseOperations, editing?: ExpenseCellEditOperations, statistics?: StatisticsQuery) {
   const logging = options.logger && typeof options.logger === 'object' ? options.logger : {};
   const app = Fastify({ ...options, logger: options.logger ? { ...logging, serializers: {
     req: safeRequest,
@@ -49,7 +51,7 @@ export function createApp(options: FastifyServerOptions, dependencies?: AuthHttp
     }
   });
   app.addHook('onSend', async (request, reply, payload) => {
-    if (request.routeOptions.url?.startsWith('/api/auth/') || request.routeOptions.url === '/api/expense-context' || request.routeOptions.url?.startsWith('/api/expenses')) reply.header('cache-control', 'no-store').header('referrer-policy', 'no-referrer');
+    if (request.routeOptions.url?.startsWith('/api/auth/') || request.routeOptions.url === '/api/expense-statistics' || request.routeOptions.url === '/api/expense-context' || request.routeOptions.url?.startsWith('/api/expenses')) reply.header('cache-control', 'no-store').header('referrer-policy', 'no-referrer');
     return payload;
   });
   app.setNotFoundHandler((_request, reply) => reply.code(404).header('cache-control', 'no-store').send({ error: { code: 'not_found' } }));
@@ -72,6 +74,7 @@ export function createApp(options: FastifyServerOptions, dependencies?: AuthHttp
     request.log.error({ event: 'request_failed' }, 'request_failed');
     return reply.code(500).send({ error: { code: 'internal_error' } });
   });
+  registerStatisticsRoute(app, statistics);
   registerHealthRoutes(app);
   if (dependencies) registerAuthRoutes(app, dependencies);
   if (expenseContext) registerExpenseContextRoutes(app, expenseContext);

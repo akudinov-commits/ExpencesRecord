@@ -1,3 +1,4 @@
+import { createStatisticsQuery } from './statistics-runtime.js';
 import { createExpenseOperations } from './expense-runtime.js';
 import { createExpenseCellEditOperations } from './edit-runtime.js';
 import type { EditDependencies } from '../application/expense-cell-edit.js';
@@ -22,5 +23,12 @@ export function createConfiguredApp(environment: NodeJS.ProcessEnv = process.env
     sessions: sessionCodec(configuration.sessionKey, configuration.appOrigin),
     transactions: transactionCodec(configuration.flowKey, configuration.appOrigin),
   });
-  return createApp({ logger }, { service, appOrigin: configuration.appOrigin, secureCookies: configuration.secureCookies }, createMappingQuery(environment, configuration, mapping), createExpenseOperations(environment, configuration, { ...(mapping?.reader ? { reader: mapping.reader } : {}), ...(mapping?.credentials ? { readCredentials: mapping.credentials } : {}), ...registration }), createExpenseCellEditOperations(environment, configuration, editing));
+  return createApp(
+    { logger },
+    { service, appOrigin: configuration.appOrigin, secureCookies: configuration.secureCookies },
+    createMappingQuery(environment, configuration, mapping),
+    createExpenseOperations(environment, configuration, { ...(mapping?.reader ? { reader: mapping.reader } : {}), ...(mapping?.credentials ? { readCredentials: mapping.credentials } : {}), ...registration }),
+    createExpenseCellEditOperations(environment, configuration, editing),
+    createStatisticsQuery(environment, configuration, mapping),
+  );
 }

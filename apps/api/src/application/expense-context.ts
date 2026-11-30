@@ -18,7 +18,7 @@ function calendar(value: string): { year: number; month: number } | null {
   const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
   return date.toISOString().slice(0, 10) === value ? { year: Number(match[1]), month: Number(match[2]) } : null;
 }
-function storedDate(value: SheetCell['value'], encoding: MonthMapping['dateEncoding']): string | null {
+export function storedDate(value: SheetCell['value'], encoding: MonthMapping['dateEncoding']): string | null {
   let date: string;
   if (encoding === 'serial') {
     if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1 || value > 2958465) return null;
@@ -32,7 +32,7 @@ function storedDate(value: SheetCell['value'], encoding: MonthMapping['dateEncod
   }
   return calendar(date) ? date : null;
 }
-function index(cells: SheetCell[], rectangle: Rectangle): Map<string, SheetCell> {
+export function indexSheetCells(cells: SheetCell[], rectangle: Rectangle): Map<string, SheetCell> {
   const result = new Map<string, SheetCell>();
   for (const cell of cells) {
     const key = `${cell.row}:${cell.column}`;
@@ -61,7 +61,7 @@ export class GetExpenseContext implements ExpenseContextQuery {
       const sheet = sheets.get(month.sheetTitle);
       if (!sheet || month.range.endRow > sheet.rowCount || month.range.endColumn > sheet.columnCount) return invalid();
       const raw = await this.reader.readCells(year.spreadsheetId, month.sheetTitle, month.range, credential.accessToken);
-      const cells = index(raw, month.range);
+      const cells = indexSheetCells(raw, month.range);
       for (const category of month.categories) {
         const cell = cells.get(`${month.headerRow}:${category.column}`);
         const matches = raw.filter(value => value.row === month.headerRow && typeof value.value === 'string' && value.value.trim() === category.label);
@@ -86,7 +86,7 @@ export class GetExpenseContext implements ExpenseContextQuery {
         else {
           const bounds = { startRow: rate.row, endRow: rate.row, startColumn: rate.column, endColumn: rate.column };
           const raw = await this.reader.readCells(year.spreadsheetId, rate.sheetTitle, bounds, credential.accessToken);
-          cell = index(raw, bounds).get(`${rate.row}:${rate.column}`);
+          cell = indexSheetCells(raw, bounds).get(`${rate.row}:${rate.column}`);
         }
         if (!cell || cell.error || typeof cell.value !== 'number' || !Number.isFinite(cell.value) || cell.value <= 0) return invalid();
       }
