@@ -1,3 +1,4 @@
+import { Statistics } from '../statistics/Statistics.js';
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { Ref, RefObject } from 'react';
 import type { ExpenseClient } from '../../api/expenses.js';
@@ -25,7 +26,7 @@ function ordered<T>(items: T[], favorites: string[], id: (item: T) => string): T
   const rank = new Map(favorites.map((value, index) => [value, index]));
   return [...items].sort((a, b) => (rank.get(id(a)) ?? favorites.length) - (rank.get(id(b)) ?? favorites.length));
 }
-export interface ExpenseNavigation { home: () => void; settings: () => void }
+export interface ExpenseNavigation { home: () => void; settings: () => void; statistics: () => void }
 export interface ExpenseScreenProps { client: ExpenseClient; editClient?:EditClient; csrfToken: string; now?: () => Date; appearanceSetting?: AppearanceSetting; onBusyChange?: (busy:boolean)=>void; externalBlocked?:RefObject<boolean>; logoutPending?:RefObject<boolean>; locked?:boolean; onHomeCurrentChange?:(current:boolean)=>void; ref?:Ref<ExpenseNavigation> }
 export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now=systemNow,appearanceSetting,onBusyChange,externalBlocked,logoutPending,locked=false,onHomeCurrentChange,ref}: ExpenseScreenProps) {
   const [phone] = useState(() => isPhone(navigator.userAgent));
@@ -40,14 +41,15 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
   const workflow = useExpenseRegistration(client, csrfToken, draft, blocked, onBusyChange, navigationBlocked,
     phone ? currency => savePreferences({ ...preferences, lastUsed: currency }) : undefined);
   const {saving,previewing}=workflow;const [options,setOptions]=useState(false);
+  const [statistics,setStatistics]=useState(false);
   const [editing,setEditing]=useState<{date:string;categoryId:string}|null>(null);
   const [setting]=useState(()=>appearanceSetting??browserAppearanceSetting());const [appearance,setAppearance]=useState<Appearance>(()=>setting.read());const [temporaryAppearance,setTemporaryAppearance]=useState(false);
   const optionsHeading=useRef<HTMLHeadingElement>(null);const wasOptions=useRef(false);const editContainer=useRef<HTMLDivElement>(null);const editNavigation=useRef<EditNavigation>(null);
   useEffect(()=>{document.documentElement.dataset.theme=appearance;},[appearance]);
   useEffect(()=>{if(options)optionsHeading.current?.focus();else if(wasOptions.current){const heading=editContainer.current?.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus();}else if(!activeReview)document.getElementById('expense-amount')?.focus();}wasOptions.current=options;},[options]);
   const activeReview=workflow.review?.revision===draft.revision.current?workflow.review:null;
-  useEffect(()=>{onHomeCurrentChange?.(!options&&!editing&&!activeReview);},[onHomeCurrentChange,options,editing,activeReview]);
-  useImperativeHandle(ref,()=>({settings:()=>{if(navigationBlocked.current)return;setOptions(true);},home:()=>{if(navigationBlocked.current)return;if(options)setOptions(false);if(editing){editNavigation.current?.home();return;}if(activeReview)workflow.back();}}));
+  useEffect(()=>{onHomeCurrentChange?.(!options&&!statistics&&!editing&&!activeReview);},[onHomeCurrentChange,options,statistics,editing,activeReview]);
+  useImperativeHandle(ref,()=>({settings:()=>{if(navigationBlocked.current)return;setStatistics(false);setOptions(true);},statistics:()=>{if(navigationBlocked.current)return;setStatistics(true);},home:()=>{if(navigationBlocked.current)return;if(statistics)setStatistics(false);if(options)setOptions(false);if(editing){editNavigation.current?.home();return;}if(activeReview)workflow.back();}}));
   const wasReview=useRef(false);
   useEffect(()=>{if(!activeReview&&wasReview.current&&!options)document.getElementById('expense-amount')?.focus();wasReview.current=!!activeReview;},[activeReview,options]);
   const category=draft.context?.categories.find(category=>category.id===draft.categoryId);const total=category?.monthlyTotal;
@@ -90,5 +92,5 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
       </fieldset>
     </form>
   </section>;
-  return <fieldset disabled={locked} style={{border:0,padding:0,margin:0,minWidth:0}}>{settingsView}{editView}{!editing&&!options&&addView}</fieldset>;
+  return <fieldset disabled={locked} style={{border:0,padding:0,margin:0,minWidth:0}}>{statistics && <Statistics onBack={()=>setStatistics(false)} />}<div hidden={statistics}>{settingsView}{editView}{!editing&&!options&&addView}</div></fieldset>;
 }
