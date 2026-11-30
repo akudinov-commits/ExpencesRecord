@@ -21,7 +21,7 @@ export function AppNavigation({ onHome, homeCurrent = false, disabled = false, a
     <h1>ExpencesRecord</h1>
     <div className="app-navigation__options">
       <IconButton ref={trigger} label="Options" disabled={disabled} aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen(!open)}><span aria-hidden="true">⋯</span></IconButton>
-      {open && <div className="app-navigation__panel" id={panelId} ref={panel}>{actions.map(action => <Button key={action.label} variant="quiet" className={`app-navigation__action${action.separated ? ' app-navigation__action--separated' : ''}`} disabled={disabled || action.disabled} onClick={() => { setOpen(false); trigger.current?.focus(); action.onSelect(); }}>{action.icon && <span aria-hidden="true" className="app-navigation__action-icon">{action.icon === 'settings' ? '⚙︎' : '↪'}</span>}{action.label}</Button>)}</div>}
+      {open && <div className="app-navigation__panel" id={panelId} ref={panel}>{actions.map(action => <Button key={action.label} variant="quiet" className={`app-navigation__action${action.separated ? ' app-navigation__action--separated' : ''}`} disabled={disabled || action.disabled} onClick={() => { setOpen(false); trigger.current?.focus(); action.onSelect(); }}>{action.icon && <span aria-hidden="true" className="app-navigation__action-icon">{action.icon === 'settings' ? '⚙︎' : '→'}</span>}{action.label}</Button>)}</div>}
     </div>
   </nav>;
 }

@@ -15,7 +15,7 @@ Frontend design and navigation. Follows step 01.
 
 ## What to Build
 
-- Use regular-weight text for Settings and Sign out. Add a small decorative gear beside Settings and an exit icon beside Sign out.
+- Use regular-weight text for Settings and Sign out. Add a small decorative gear beside Settings and a small decorative right arrow beside Sign out.
 - Keep Sign out below its divider and use a quieter theme token. Preserve menu labels, navigation, focus return and keyboard closing.
 
 ## Acceptance Criteria

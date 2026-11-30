@@ -37,11 +37,11 @@ Navigation supplies Settings and Sign out actions. App views supply informationa
 
 The feedback surface gives each message occurrence a small × with an accessible label and a comfortable touch area. A close action dismisses that presentation. Validation, busy states, required review, and retry or recovery actions are kept in their owning flows. New occurrences can present the same message again. Only fully confirmed Add success uses the five-second timeout in this feature. Its expiry is bound to that notice.
 
-The Options panel presents regular-weight labels and decorative gear and exit icons. Settings is the first action. Sign out sits below the divider using a quieter readable color.
+The Options panel presents regular-weight labels and a decorative Settings gear and Sign out right arrow. Settings is the first action. Sign out sits below the divider using a quieter readable color.
 
 ### 3.3 Query / Serving
 
-Eligible Edit shows Deduct category near the current total and lets the owner inspect the selected category's same-day amount before review. Explain an empty or unavailable amount and any custom formula restriction. Preserve exact custom text and use the existing review and version checks.
+Eligible Edit shows Deduct category after the amount controls and before Comment, matching the Add form and lets the owner inspect the selected category's same-day amount before review. Explain an empty or unavailable amount and any custom formula restriction. Preserve exact custom text and use the existing review and version checks.
 
 ## 4. Data Stores Summary
 
