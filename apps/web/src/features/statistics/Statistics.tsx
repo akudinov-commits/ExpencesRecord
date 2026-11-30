@@ -52,7 +52,7 @@ export function Statistics({ onBack }: { onBack: () => void }) {
   const annual = period === 'year';
   const data = result?.data && 'points' in result.data ? result.data : null;
   const categoryData = result?.data && 'categories' in result.data ? result.data : null;
-  const palette = ['#168b83', '#3c77b4', '#c37a46', '#9871b1', '#6b9b50', '#cf6877', '#4c99a5', '#b29a4a', '#6685a0', '#a37663', '#888ab5', '#7d9f80', '#bc8b9b', '#678f8b', '#b87a5e', '#8a7795', '#9b9d58', '#6b91b8', '#bc906a', '#729c9f'];
+  const palette = ['#168b83', '#3c77b4', '#c37a46', '#9871b1', '#6b9b50', '#cf6877', '#4c99a5', '#b29a4a', '#6685a0', '#a37663', '#888ab5', '#7d9f80', '#bc8b9b', '#678f8b', '#b87a5e', '#8a7795', '#9b9d58', '#6b91b8', '#bc906a', '#729c9f'] as const;
   const positive = categoryData?.categories.map(item => Math.max(0, item.amount ?? 0)) ?? [];
   const largest = Math.max(0, ...positive);
   const scaled = positive.map(value => largest ? value / largest : 0);
@@ -61,7 +61,7 @@ export function Statistics({ onBack }: { onBack: () => void }) {
   const slices = scaled.flatMap((value, index) => {
     if (!value || !sum) return [];
     const start = position; position += value / sum * 100;
-    return [{ label: categoryData!.categories[index]!.label, start, end: position, color: palette[index % palette.length] }];
+    return [{ label: categoryData!.categories[index]!.label, start, end: position, color: palette[index % palette.length] ?? palette[0] }];
   });
   const points = data?.points ?? [];
   const max = Math.max(0, ...points.map(point => point.amount ?? 0));
