@@ -28,3 +28,7 @@ textarea.u-input { resize: vertical; min-height: 5rem; line-height: 1.5; }
 .u-date { display: inline-block; width: fit-content; max-width: 100%; padding: var(--ui-space-2) var(--ui-space-3); color: var(--ui-accent); background: var(--ui-soft); border-radius: .6rem; font-size: var(--ui-caption); line-height: 1.5; }
 .u-date--past { color: var(--ui-warning); background: var(--ui-warning-surface); }
 .gallery { max-width: 34rem; margin-inline: auto; padding: var(--ui-space-6); display: grid; gap: var(--ui-space-6); }
+
+.u-message { display: flex; align-items: flex-start; gap: .25rem; min-width: 0; }
+.u-message > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.u-message__dismiss.u-button { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; color: inherit; font-size: 1.125rem; }

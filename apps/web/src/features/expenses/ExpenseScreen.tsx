@@ -8,12 +8,13 @@ import type { Preferences } from '../options/preferenceStorage.js';
 import { ExpensePreferences } from '../options/ExpensePreferences.js';
 import type { Appearance } from '../options/appearance.js';
 import { Button, Card, Field, IconButton, Notice, RadioGroup, Select, Status, TextArea, TextInput } from '../../ui/components.js';
-import { inputTotal, localDate, monthLabel, selectedDateLabel, systemNow, useExpenseDraft } from './draft.js';
+import { inputTotal, monthLabel, systemNow, useExpenseDraft } from './draft.js';
 import { ExpenseReview } from './ExpenseReview.js';
 import { expenseMessage } from './messages.js';
 import { useExpenseRegistration } from './registration.js';
 import { RecordedExpenseNote } from './RecordedExpenseNote.js';
 import { DeductionField } from './DeductionField.js';
+import { ExpenseDateField } from './ExpenseDateField.js';
 import { CommentRecovery } from './CommentRecovery.js';
 import { ExpenseEdit } from '../expense-edit/ExpenseEdit.js';
 import type { EditNavigation } from '../expense-edit/ExpenseEdit.js';
@@ -23,10 +24,6 @@ const defaultEditClient=createEditClient();
 function ordered<T>(items: T[], favorites: string[], id: (item: T) => string): T[] {
   const rank = new Map(favorites.map((value, index) => [value, index]));
   return [...items].sort((a, b) => (rank.get(id(a)) ?? favorites.length) - (rank.get(id(b)) ?? favorites.length));
-}
-function openDatePicker(input: HTMLInputElement) {
-  try { if (input.showPicker) input.showPicker(); else input.focus(); }
-  catch { input.focus(); }
 }
 export interface ExpenseNavigation { home: () => void; settings: () => void }
 export interface ExpenseScreenProps { client: ExpenseClient; editClient?:EditClient; csrfToken: string; now?: () => Date; appearanceSetting?: AppearanceSetting; onBusyChange?: (busy:boolean)=>void; externalBlocked?:RefObject<boolean>; logoutPending?:RefObject<boolean>; locked?:boolean; onHomeCurrentChange?:(current:boolean)=>void; ref?:Ref<ExpenseNavigation> }
@@ -57,10 +54,9 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
   const contextFailure=draft.result?.state==='error'?draft.result.code:null;
   const unavailable=!!contextFailure;
   const accessExpired=workflow.authRequired||contextFailure==='unauthenticated'||contextFailure==='access_denied';
-  const dateLabel=selectedDateLabel(draft.date,draft.clock);
   const editView=editing&&<div ref={editContainer} hidden={options}><ExpenseEdit ref={editNavigation} client={editClient} target={editing} csrfToken={csrfToken} now={draft.clock} context={draft.context} externalBlocked={navigationBlocked} {...(onBusyChange?{onBusyChange}:{})} onClose={saved=>{setEditing(null);if(saved)draft.refresh();}}/></div>;
-  const feedback=<>{saving&&<Status busy>Saving…</Status>}{workflow.unknownExpense&&<Notice tone="warning">We could not confirm whether the expense was saved. Check your spreadsheet before trying again.</Notice>}
-    {workflow.feedback&&<div aria-live="polite"><Notice tone={workflow.feedback.tone}>{workflow.feedback.text}</Notice></div>}{accessExpired&&<a className="primary-action" href="/api/auth/login">Sign in again</a>}</>;
+  const feedback=<>{saving&&<Status busy>Saving…</Status>}{workflow.showUnknown&&<Notice onDismiss={workflow.dismissUnknown} tone="warning">We could not confirm whether the expense was saved. Check your spreadsheet before trying again.</Notice>}
+    {workflow.feedback&&<div aria-live="polite"><Notice occurrence={workflow.feedback} onDismiss={workflow.dismissFeedback} tone={workflow.feedback.tone}>{workflow.feedback.text}</Notice></div>}{accessExpired&&<a className="primary-action" href="/api/auth/login">Sign in again</a>}</>;
   const settingsView=options&&<section className="expense-content expense-settings" aria-label="Settings"><Button variant="quiet" disabled={locked} onClick={()=>{if(!blocked.current)setOptions(false);}}><span aria-hidden="true">←</span>Back</Button><h2 ref={optionsHeading} tabIndex={-1}>Settings</h2>
     <RadioGroup label="Appearance" name="appearance" value={appearance} onChange={value=>{if(value==='light'||value==='dark'){setAppearance(value);setTemporaryAppearance(!setting.save(value));}}} options={[{value:'light',label:'Light'},{value:'dark',label:'Dark'}]} />
     {temporaryAppearance?<Notice>This choice is temporary because it could not be saved on this device.</Notice>:<p className="u-help">Remembered on this device.</p>}
@@ -72,27 +68,24 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
   </section>;
   const addView=activeReview?<div className="expense-content">{feedback}<ExpenseReview review={activeReview} now={draft.clock} onBack={workflow.back} onConfirm={workflow.confirm} saving={saving||locked} /></div>:<section className="expense-content" aria-label="Expense entry">
     <header className="expense-heading"><h2>Add an expense</h2></header>
-    <Field id="expense-date" label="Date">{control=><div className={`expense-date-control u-date ${draft.date<localDate(draft.clock)?'u-date--past':''}`} data-disabled={saving}>
-      <span id="expense-date-display">{dateLabel}</span><span aria-hidden="true">▾</span>
-      <TextInput {...control} type="date" aria-describedby="expense-date-display" disabled={saving} value={draft.date} onChange={event=>draft.edit('date',event.target.value)} onClick={event=>openDatePicker(event.currentTarget)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openDatePicker(event.currentTarget);}}} />
-    </div>}</Field>
+    <ExpenseDateField date={draft.date} clock={draft.clock} disabled={saving||locked} onChange={value=>draft.edit('date',value)} onToday={draft.today} />
     {!draft.result?<Status busy>Loading categories and currencies…</Status>:contextFailure?<Notice>{expenseMessage(contextFailure)}</Notice>:null}
     {unavailable&&!accessExpired&&<Button variant="quiet" disabled={saving} onClick={draft.refresh}>Retry loading</Button>}
     {feedback}
     {workflow.comments.map(comment=><CommentRecovery key={comment.id} comment={comment} now={draft.clock} busy={saving||previewing||workflow.authRequired} onReview={()=>{void workflow.reviewComment(comment.id);}} onConfirm={()=>{void workflow.addComment(comment.id);}} />)}
     <form className="expense-form" onSubmit={event=>{event.preventDefault();void workflow.submit();}} noValidate><fieldset className="expense-fields" disabled={saving}>
-      <Field id="expense-category" label="Category" {...(draft.errors.categoryId?{error:draft.errors.categoryId}:{})}>{control=><Select {...control} value={draft.categoryId} disabled={!draft.context} onChange={event=>draft.edit('categoryId',event.target.value)}><option value="">Choose category</option>{ordered(draft.context?.categories??[],preferences.categories,item=>item.id).map(category=><option key={category.id} value={category.id}>{category.label}</option>)}</Select>}</Field>
+      <Field occurrence={draft.errors} id="expense-category" label="Category" {...(draft.errors.categoryId?{error:draft.errors.categoryId}:{})}>{control=><Select {...control} value={draft.categoryId} disabled={!draft.context} onChange={event=>draft.edit('categoryId',event.target.value)}><option value="">Choose category</option>{ordered(draft.context?.categories??[],preferences.categories,item=>item.id).map(category=><option key={category.id} value={category.id}>{category.label}</option>)}</Select>}</Field>
       {category&&<RecordedExpenseNote key={`${draft.date}:${category.id}`} date={draft.date} value={category.recordedExpense} disabled={saving||previewing} onEdit={()=>{draft.invalidate();setEditing({date:draft.date,categoryId:category.id});}}/>}
       {category?.deduction?.state==='linked'&&category.recordedExpense?.status==='recorded'&&category.recordedExpense.amount!==null&&category.recordedExpense.amount<0&&<Notice tone="warning">The current total is negative.</Notice>}
-      <p className="u-help expense-monthly">{!draft.result?'Loading monthly total…':contextFailure?`${monthLabel(draft.date)} · Monthly total unavailable`:!category?'Choose a category to see its monthly total.':total?.status==='available'?`${monthLabel(draft.date)} · ${new Intl.NumberFormat('en-GB',{minimumFractionDigits:2,maximumFractionDigits:6}).format(total.amount)} ${total.currency} already recorded`:`${monthLabel(draft.date)} · Monthly total unavailable`}</p>
-      <div className="expense-amount-row"><Field id="expense-amount" label="Amount" {...(draft.errors.amount?{error:draft.errors.amount}:{})}>{control=><TextInput {...control} inputMode="decimal" autoComplete="off" value={draft.amount} placeholder="0.00" onChange={event=>draft.edit('amount',event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();draft.queue();}}} />}</Field>
-        <Field id="expense-currency" label="Currency" {...(draft.errors.currency?{error:draft.errors.currency}:{})}>{control=><Select {...control} value={draft.context?.currencies.some(item=>item.code===draft.currency)?draft.currency:''} disabled={!draft.context} onChange={event=>draft.edit('currency',event.target.value)}><option value="">Choose</option>{ordered(draft.context?.currencies??[],preferences.currencies,item=>item.code).map(currency=><option key={currency.code}>{currency.code}</option>)}</Select>}</Field></div>
+      {!draft.result?<Status busy>Loading monthly total…</Status>:contextFailure||category&&total?.status!=='available'?<Status>{`${monthLabel(draft.date)} · Monthly total unavailable`}</Status>:<p className="u-help expense-monthly">{!category?'Choose a category to see its monthly total.':total?.status==='available'?`${monthLabel(draft.date)} · ${new Intl.NumberFormat('en-GB',{minimumFractionDigits:2,maximumFractionDigits:6}).format(total.amount)} ${total.currency} already recorded`:''}</p>}
+      <div className="expense-amount-row"><Field occurrence={draft.errors} id="expense-amount" label="Amount" {...(draft.errors.amount?{error:draft.errors.amount}:{})}>{control=><TextInput {...control} inputMode="decimal" autoComplete="off" value={draft.amount} placeholder="0.00" onChange={event=>draft.edit('amount',event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();draft.queue();}}} />}</Field>
+        <Field occurrence={draft.errors} id="expense-currency" label="Currency" {...(draft.errors.currency?{error:draft.errors.currency}:{})}>{control=><Select {...control} value={draft.context?.currencies.some(item=>item.code===draft.currency)?draft.currency:''} disabled={!draft.context} onChange={event=>draft.edit('currency',event.target.value)}><option value="">Choose</option>{ordered(draft.context?.currencies??[],preferences.currencies,item=>item.code).map(currency=><option key={currency.code}>{currency.code}</option>)}</Select>}</Field></div>
       <Button variant="quiet" onClick={draft.queue}><span aria-hidden="true">+</span>Add amount</Button>
       {draft.amounts.length>0&&<Card className="amount-stack"><h3>Amounts in this entry</h3><ul aria-label="Amounts in this entry">{draft.amounts.map((amount,index)=><li key={index}><span>{amount} {draft.currency}</span><IconButton label={`Remove ${amount} ${draft.currency}`} onClick={()=>draft.remove(index)}><span aria-hidden="true">×</span></IconButton></li>)}</ul><p>Entry total: {inputTotal(draft.amounts)} {draft.currency}</p></Card>}
       <DeductionField context={draft.context} primary={draft.categoryId} value={category?.deduction?.state==='linked'?category.deduction.categoryId:draft.deductionCategoryId} locked={category?.deduction?.state==='linked'} disabled={category?.deduction?.state!=='none'} onChange={value=>draft.edit('deductionCategoryId',value)}/>
-      {category&&category.deduction?.state==='custom'&&<p className="u-help">This formula needs custom formula editing to change its deduction.</p>}{category&&!category.deduction&&<p className="u-help">Deduction details are unavailable for this category.</p>}
-      {draft.errors.deduction&&<Notice tone="error">{draft.errors.deduction}</Notice>}
-      <Field id="expense-comment" label="Comment (optional)" {...(draft.errors.comment?{error:draft.errors.comment}:{})}>{control=><TextArea {...control} rows={2} value={draft.comment} onChange={event=>draft.edit('comment',event.target.value)} />}</Field>
+      {category&&category.deduction?.state==='custom'&&<Notice>This formula needs custom formula editing to change its deduction.</Notice>}{category&&!category.deduction&&<Notice>Deduction details are unavailable for this category.</Notice>}
+      {draft.errors.deduction&&<Notice occurrence={draft.errors} tone="error">{draft.errors.deduction}</Notice>}
+      <Field occurrence={draft.errors} id="expense-comment" label="Comment (optional)" {...(draft.errors.comment?{error:draft.errors.comment}:{})}>{control=><TextArea {...control} rows={2} value={draft.comment} onChange={event=>draft.edit('comment',event.target.value)} />}</Field>
       <Button type="submit" loading={previewing||saving} disabled={!draft.context||workflow.authRequired}>Submit</Button>
       </fieldset>
     </form>

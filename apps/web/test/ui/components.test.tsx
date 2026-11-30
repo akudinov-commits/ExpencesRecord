@@ -43,3 +43,20 @@ test('loading status is polite and exposes its busy state', () => {
   expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
   expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
 });
+
+test('feedback and field validation dismiss independently without clearing invalid state or submitting',()=>{
+ const submit=vi.fn((event)=>event.preventDefault());render(<form onSubmit={submit}><Notice tone="error">Problem</Notice><Status busy>Loading</Status><Field id="x" label="Amount" help="Help" error="Required">{control=><TextInput {...control}/>}</Field></form>);
+ const buttons=screen.getAllByRole('button',{name:'Dismiss message'});expect(buttons).toHaveLength(3);fireEvent.click(buttons[0]!);expect(screen.queryByText('Problem')).not.toBeInTheDocument();expect(screen.getByText('Loading')).toBeVisible();fireEvent.click(screen.getAllByRole('button',{name:'Dismiss message'})[1]!);expect(screen.getByLabelText('Amount')).toHaveAttribute('aria-invalid','true');expect(screen.getByLabelText('Amount')).toHaveAccessibleDescription('Help');expect(submit).not.toHaveBeenCalled();
+});
+
+test('a repeated identical validation occurrence reappears after dismissal',async()=>{
+ const {ExpenseScreen}=await import('../../src/features/expenses/ExpenseScreen.js');const {expenseClient,today}=await import('../support/expenses.js');render(<ExpenseScreen client={expenseClient()} csrfToken="csrf" now={today}/>);await screen.findByRole('option',{name:'Supermarket'});fireEvent.click(screen.getByRole('button',{name:'Submit'}));expect(screen.getByText('Enter an amount.')).toBeVisible();fireEvent.click(screen.getByText('Enter an amount.').parentElement!.querySelector('button')!);expect(screen.queryByText('Enter an amount.')).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Submit'}));expect(screen.getByText('Enter an amount.')).toBeVisible();
+});
+
+test('unavailable recorded amount is dismissible while surrounding form remains usable',async()=>{
+ const {ExpenseScreen}=await import('../../src/features/expenses/ExpenseScreen.js');const {expenseClient,today,context}=await import('../support/expenses.js');const client=expenseClient();client.context.mockResolvedValue({state:'ok',value:{...context,categories:[{...context.categories[0]!,recordedExpense:{date:context.date,status:'unavailable'}},context.categories[1]!]}});render(<ExpenseScreen client={client} csrfToken="csrf" now={today}/>);await screen.findByRole('option',{name:'Supermarket'});fireEvent.change(screen.getByLabelText('Category'),{target:{value:'groceries'}});const message=screen.getByText('Recorded amount unavailable.');expect(message.parentElement!.parentElement!.querySelector('button[aria-label="Dismiss message"]')).not.toBeNull();
+});
+
+test('unavailable monthly total feedback can be dismissed',async()=>{
+ const {ExpenseScreen}=await import('../../src/features/expenses/ExpenseScreen.js');const {expenseClient,today,context}=await import('../support/expenses.js');const client=expenseClient();client.context.mockResolvedValue({state:'ok',value:{...context,categories:context.categories.map(category=>({id:category.id,label:category.label}))}});render(<ExpenseScreen client={client} csrfToken="csrf" now={today}/>);await screen.findByRole('option',{name:'Supermarket'});fireEvent.change(screen.getByLabelText('Category'),{target:{value:'groceries'}});const message=screen.getByText(/Monthly total unavailable/);expect(message.closest('.u-message')?.querySelector('button[aria-label="Dismiss message"]')).toBeInTheDocument();
+});

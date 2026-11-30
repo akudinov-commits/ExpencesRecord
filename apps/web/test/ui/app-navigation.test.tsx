@@ -4,7 +4,7 @@ import { AppNavigation } from '../../src/ui/AppNavigation.js';
 
 function setup(disabled = false) {
   const home = vi.fn(); const settings = vi.fn(); const signOut = vi.fn();
-  const view = render(<AppNavigation onHome={home} homeCurrent disabled={disabled} actions={[{ label: 'Settings', onSelect: settings }, { label: 'Sign out', onSelect: signOut, separated: true }]} />);
+  const view = render(<AppNavigation onHome={home} homeCurrent disabled={disabled} actions={[{ label: 'Settings', icon: 'settings', onSelect: settings }, { label: 'Sign out', icon: 'exit', onSelect: signOut, separated: true }]} />);
   return { home, settings, signOut, ...view };
 }
 test('Home exposes the current destination and dispatches its intent', () => {
@@ -28,4 +28,10 @@ test('disabled navigation cannot dispatch intents', () => {
 });
 test('Home dismisses an open options panel', () => {
   const {home}=setup(); const trigger=screen.getByRole('button',{name:'Options'}); fireEvent.click(trigger); fireEvent.click(screen.getByRole('button',{name:'Home'})); expect(home).toHaveBeenCalledOnce(); expect(trigger).toHaveAttribute('aria-expanded','false'); expect(screen.queryByRole('button',{name:'Settings'})).not.toBeInTheDocument();
+});
+
+test('Sign out uses a decorative straight arrow while keeping its accessible name', () => {
+  setup(); fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+  const button = screen.getByRole('button', { name: 'Sign out' }); const icon = button.querySelector('[aria-hidden="true"]');
+  expect(icon).toHaveTextContent('→'); expect(button).toHaveAccessibleName('Sign out');
 });

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import App from '../../../src/app/App.js';
 import { ExpenseScreen } from '../../../src/features/expenses/ExpenseScreen.js';
 import { context, deferred, expenseClient, preview, today } from '../../support/expenses.js';
@@ -87,6 +87,26 @@ test('later expenses cannot silently discard an earlier pending comment',async()
 });
 test('a pending direct save blocks amount edits and Options, and repeated Enter cannot dispatch twice',async()=>{
  const client=expenseClient();const pending=deferred<ApiResult<ExpenseOutcome>>();client.save.mockReturnValueOnce(pending.promise);open(client);await fill();
- await waitFor(()=>expect(client.save).toHaveBeenCalledOnce());expect(screen.getByLabelText('Amount')).toBeDisabled();expect(screen.getByLabelText('Date')).toBeDisabled();
+ await waitFor(()=>expect(client.save).toHaveBeenCalledOnce());expect(screen.getByLabelText('Amount')).toBeDisabled();expect(screen.getByLabelText('Date')).toBeDisabled();expect(screen.getByRole('button',{name:'Go to today'})).toBeDisabled();
  fireEvent.keyDown(screen.getByLabelText('Amount'),{key:'Enter'});expect(client.save).toHaveBeenCalledOnce();await act(async()=>{pending.resolve({state:'ok',value:{expense:'saved',comment:'not_requested'}});});
+});
+
+test('confirmed Add success expires after five seconds',async()=>{
+ const client=expenseClient();const pending=deferred<ApiResult<ExpenseOutcome>>();client.save.mockReturnValueOnce(pending.promise);open(client);await fill();await waitFor(()=>expect(client.save).toHaveBeenCalledOnce());
+ vi.useFakeTimers();try { await act(async()=>{pending.resolve({state:'ok',value:{expense:'saved',comment:'not_requested'}});});expect(screen.getByText('Expense saved.')).toBeVisible();act(()=>vi.advanceTimersByTime(5000));expect(screen.queryByText('Expense saved.')).not.toBeInTheDocument(); } finally { vi.useRealTimers(); }
+});
+
+test('a new uncertain save restores its warning after dismissal without automatic retry',async()=>{
+ const client=expenseClient();client.save.mockResolvedValue({state:'uncertain'});open(client);await fill();const warning=await screen.findByText(/could not confirm whether the expense was saved/i);fireEvent.click(warning.parentElement!.querySelector('button')!);expect(screen.queryByText(/could not confirm whether the expense was saved/i)).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Submit'}));fireEvent.click(await screen.findByRole('button',{name:'Confirm amounts'}));expect(await screen.findByText(/could not confirm whether the expense was saved/i)).toBeVisible();expect(client.save).toHaveBeenCalledTimes(2);
+});
+
+test('partial comment outcome remains after five seconds and preserves recovery',async()=>{
+ const client=expenseClient();const pending=deferred<ApiResult<ExpenseOutcome>>();client.save.mockReturnValueOnce(pending.promise);open(client);await fill();await waitFor(()=>expect(client.save).toHaveBeenCalledOnce());vi.useFakeTimers();try{await act(async()=>{pending.resolve({state:'ok',value:{expense:'saved',comment:'failed'}});});act(()=>vi.advanceTimersByTime(6000));expect(screen.getByText('Expense saved. Comment was not added.')).toBeVisible();expect(screen.getByRole('button',{name:'Review comment only'})).toBeVisible();}finally{vi.useRealTimers();}
+});
+test('dismissing a saved message preserves the next draft and selections',async()=>{
+ const client=expenseClient();open(client);await fill();const message=await screen.findByText('Expense saved.');fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'12'}});fireEvent.click(message.parentElement!.parentElement!.querySelector('button')!);expect(screen.queryByText('Expense saved.')).not.toBeInTheDocument();expect(screen.getByLabelText('Amount')).toHaveValue('12');expect(screen.getByLabelText('Category')).toHaveValue('groceries');expect(screen.getByLabelText('Currency')).toHaveValue('AED');
+});
+
+test('an older success timer cannot remove a later confirmed success',async()=>{
+ const client=expenseClient();const first=deferred<ApiResult<ExpenseOutcome>>(),second=deferred<ApiResult<ExpenseOutcome>>();client.save.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);open(client);await fill();await waitFor(()=>expect(client.save).toHaveBeenCalledTimes(1));vi.useFakeTimers();try{await act(async()=>{first.resolve({state:'ok',value:{expense:'saved',comment:'not_requested'}});});act(()=>vi.advanceTimersByTime(4000));fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'7'}});fireEvent.change(screen.getByLabelText('Comment (optional)'),{target:{value:'New receipt'}});await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Submit'}));});expect(client.save).toHaveBeenCalledTimes(2);await act(async()=>{second.resolve({state:'ok',value:{expense:'saved',comment:'saved'}});});expect(screen.getByText('Expense saved. Comment added.')).toBeVisible();act(()=>vi.advanceTimersByTime(1000));expect(screen.getByText('Expense saved. Comment added.')).toBeVisible();expect(screen.getByLabelText('Category')).toHaveValue('groceries');expect(screen.getByLabelText('Currency')).toHaveValue('AED');act(()=>vi.advanceTimersByTime(4000));expect(screen.queryByText('Expense saved. Comment added.')).not.toBeInTheDocument();}finally{vi.useRealTimers();}
 });

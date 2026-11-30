@@ -18,3 +18,18 @@ test('unavailable new reference cannot be reviewed and stale context is not disp
 test('changing a link labels it as a change on review',async()=>{
  const client=editClient();client.snapshot.mockResolvedValue({state:'ok',value:{...editSnapshot,deduction:{state:'linked',categoryId:'old'}}});client.preview.mockResolvedValue({state:'ok',value:{...editPreview,snapshot:{...editSnapshot,deduction:{state:'linked',categoryId:'old'}},deduction:{state:'linked',categoryId:'electronics',label:'Electronics',date:context.date,currency:'KZT',observation:{status:'empty'}}}});const choices={...context,categories:[...context.categories,{id:'old',label:'Old',recordedExpense:{date:context.date,status:'empty' as const}}]};choices.categories[1]={...choices.categories[1]!,recordedExpense:{date:context.date,status:'empty'}};render(<ExpenseEdit client={client} target={{date:context.date,categoryId:'groceries'}} csrfToken="csrf" now={today()} onClose={()=>{}} context={choices}/>);await screen.findByLabelText('Amount 1');fireEvent.change(screen.getByLabelText('Deduct category (optional)'),{target:{value:'electronics'}});fireEvent.click(screen.getByRole('button',{name:'Review changes'}));await screen.findByRole('heading',{name:'Review changes'});expect(screen.getByRole('heading',{name:'Change deduction to Electronics'})).toBeVisible();
 });
+
+test.each(['missing','stale'] as const)('Edit %s context disables the picker',async state=>{
+ const client=editClient();client.snapshot.mockResolvedValue({state:'ok',value:{...editSnapshot,deduction:{state:'none'}}});
+ render(<ExpenseEdit client={client} target={{date:context.date,categoryId:'groceries'}} csrfToken="csrf" now={today()} onClose={()=>{}} context={state==='missing'?null:{...context,date:'2020-01-01'}}/>);
+ await screen.findByLabelText('Amount 1');expect(screen.getByLabelText('Deduct category (optional)')).toBeDisabled();
+});
+test('Edit custom formula hides managed picker and retains exact source',async()=>{
+ const client=editClient();client.snapshot.mockResolvedValue({state:'ok',value:{...editSnapshot,editor:{mode:'custom',source:'=(5)+SUM(2,3)'},deduction:{state:'custom'}}});
+ render(<ExpenseEdit client={client} target={{date:context.date,categoryId:'groceries'}} csrfToken="csrf" now={today()} onClose={()=>{}} context={context}/>);
+ expect(await screen.findByLabelText('Formula')).toHaveValue('=(5)+SUM(2,3)');expect(screen.queryByLabelText('Deduct category (optional)')).not.toBeInTheDocument();expect(screen.getByText('Deduction changes require custom formula editing.')).toBeVisible();
+});
+
+test('structured Edit places deduction after amounts and before comment and explains missing context',async()=>{
+ const client=editClient();client.snapshot.mockResolvedValue({state:'ok',value:{...editSnapshot,deduction:{state:'none'}}});render(<ExpenseEdit client={client} target={{date:context.date,categoryId:'groceries'}} csrfToken="csrf" now={today()} onClose={()=>{}} context={null}/>);await screen.findByLabelText('Amount 1');const picker=screen.getByLabelText('Deduct category (optional)');for(const preceding of [screen.getByLabelText('Amount 1'),screen.getByLabelText('Currency 1'),screen.getByRole('button',{name:'Add amount'}),screen.getByRole('button',{name:'Edit formula'})])expect(preceding.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();expect(picker.compareDocumentPosition(screen.getByLabelText('Comment (optional)')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();expect(screen.getByText(/same-date category context is unavailable/i)).toBeVisible();
+});

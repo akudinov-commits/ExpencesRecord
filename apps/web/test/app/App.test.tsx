@@ -7,5 +7,5 @@ test('presents an accessible daily-expense application shell', () => {
   expect(screen.getByRole('main')).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 1, name: 'ExpencesRecord' })).toBeVisible();
   expect(screen.getByText('Keep track of everyday spending.')).toBeVisible();
-  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', {name:'Dismiss message'})).toBeVisible();
 });
