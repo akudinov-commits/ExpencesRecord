@@ -1,85 +1,68 @@
 # ExpencesRecord
 
-A private iPhone PWA for entering daily expenses into an existing annual Google spreadsheet.
+ExpencesRecord is a private iPhone app for recording everyday expenses in an existing Google Sheets workbook. Open it from the Home Screen, sign in with the owner's Google account, and pick a date, category and currency. For example, you can add several amounts in AED to Supermarket for the same day, attach a comment, and deduct that day’s Alcohol category through a live spreadsheet formula. You can also review and edit an existing cell.
 
-The initial product will let you select date, amount, category and currency, add to an existing day/category expression and remember category/currency preferences on mobile. Google Sheets retains currency conversion and totals; its structure, formulas and formatting are preserved. The user's new annual workbook, including 2027, will be configured explicitly.
+Google Sheets stores the expenses and calculates FX conversions and totals. On mobile, Settings remembers favorite categories, favorite currencies and how the Currency field should start. Those choices stay in the current app’s browser storage on the phone. Separate browser or Home Screen installations can have separate settings.
 
-## Current state
-The foundation is verified. The completed Google authentication feature is merged into main: Google login/logout, seven-day encrypted sessions, default-protected Fastify routes and the mobile sign-in shell are implemented and tested locally. The separate local operator helper establishes owner identity and read-only Sheets credentials; its probe requests only isolated-workbook ID metadata. Real Google owner verification, private credential storage, read-only refresh and the authorized blank-workbook ID-only probe have passed. Checked authentication Preview delivery and hosted anonymous/security checks have passed at https://expences-record-auth-preview.vercel.app. The hosted callback is registered, and real owner sign-in/logout succeeded: Preview request history confirms authorized session 200 and logout 204. All seven authentication feature steps are complete and the user approved their merge into main on 2026-11-25. See the [authentication feature checklist](ongoing-tasks/google-login-private-access-checklist.md) and [Google setup guide](docs/google-setup.md).
+[Open Production](https://expences-record.vercel.app) · [Open test Preview](https://expences-record-auth-preview.vercel.app) · [iPhone setup](docs/production-and-iphone.md)
 
-The completed foundation had 35 tests and an isolated clean-checkout install/build. Authentication test counts and RED/GREEN evidence are recorded in its active checklist. GitHub CI checks and build-artifact upload pass on feature/application-foundation. The free Vercel project runs Node 24, and checked preview deployment plus protected health verification pass. The [verified foundation preview](https://expences-record-4mdx1sfxq-akudinov-7567.vercel.app) renders the expected shell; Vercel sign-in may be required. Do not treat a local build as a verified deployment. Track current verification/blockers in the [foundation checklist](ongoing-tasks/application-foundation-checklist.md).
+## Tech stack
 
-Spreadsheet mapping/configuration is merged into main after explicit user approval on 2026-11-26; all seven steps are complete and verified: private annual/currency configuration, bounded read-only Sheets reader, application mapping and protected GET /api/expense-context. The real six-month read-only review is recorded with its formula/total limitations. Controlled Google integration and the approved Preview Secret uploads have passed. Only five approved synthetic test cells were added, preserving the original four cells; the real workbook is unchanged. Feature commit 7fb78b6 is published; GitHub checks and checked Node 24 Vercel Preview delivery passed. Hosted health, anonymous/invalid-cookie context denial, OAuth protection and client/log privacy passed. The real signed-in owner context request passed after correcting Vercel rewrite query pollution; all 400 tests passed, and checked GitHub/Vercel delivery passed for fix 270b469. Merge dca8987 preserves the verified feature history; no Production release occurred. See the [feature checklist](ongoing-tasks/spreadsheet-mapping-configuration-checklist.md) and [operator guide](docs/spreadsheet-mapping.md).
+| Area | Technology |
+| --- | --- |
+| Web app | React, strict TypeScript, Vite, shared UI components and design tokens |
+| Backend | Node.js 24 and Fastify, with separate HTTP, application and infrastructure layers |
+| Sign-in | Google OAuth and a seven-day encrypted session cookie |
+| Expense storage | Google Sheets API with separately authorized owner access |
+| Hosting and delivery | Vercel for the web app and Node API, GitHub Actions for repository checks and Preview delivery |
+| Quality checks | Vitest, Testing Library, TypeScript, ESLint and dependency-cruiser |
 
-Safe expense registration is implemented, locally/Preview verified and merged into main under explicit user approval on 2026-11-26. Application owns bounded formula/FX planning, selected-cell preview, configured past dates, advisory duplicate warnings, acknowledgment and final-read comparison under Accepted ADR 007. Protected POST /api/expenses/preview, /api/expenses and /api/expenses/comments use existing owner/Origin/CSRF protection. Separate owner write consent and controlled synthetic N17/O17 tests passed locally; actual cell comments are visible in Google Sheets. Writes default disabled. The user approved Preview-only writer settings and feature publication on 2026-11-26. The three private Preview settings are stored for the isolated 2020-01-15 N17/O17 fixture. Feature commit a94277f is pushed; actual GitHub checks and checked Node 24 Preview delivery passed. Hosted synthetic-session writes/comments/security/privacy checks and the real signed-in owner browser save/read-back are verified. All five expense-backend steps are complete; records remain in place for human review. The user explicitly approved merging this feature into main on 2026-11-26 (merge 367d72d), with the final real-browser verification subsequently completed. Real-workbook activation and Production release remain separate. See the [expense operator guide](docs/expense-registration.md).
+## Repo map
 
-The [daily expense entry and reusable design system](ongoing-tasks/daily-expense-entry-ui-checklist.md) is complete on feature/daily-expense-entry-ui and available at the protected [Preview](https://expences-record-auth-preview.vercel.app). It uses the user-selected Apple-inspired/teal design, reusable components, same-cell amount stacks, optional comments, past-date weekdays, conditional review, appearance Options and a small monthly category total. All 705 local tests passed; actual GitHub checks/Preview and both approved real-owner UI submissions passed. Controlled read-back verified separate FX terms, one new cell comment, the empty-cell shortcut and preservation of unrelated test data. Physical iPhone/Safari verification, real-workbook activation, main merge and Production release remain separate.
+| Path | What to look for |
+| --- | --- |
+| `apps/web/src` | React app, expense and Settings features, shared controls, and typed HTTP clients |
+| `apps/web/test` | Frontend interaction and API-client tests |
+| `apps/api/src/api` | Fastify routes and controllers that validate HTTP input and call application use cases |
+| `apps/api/src/application` | Owner authorization, workbook mapping, expense and formula rules, and application-owned ports |
+| `apps/api/src/infrastructure` | Google identity, Sheets I/O and session adapters |
+| `apps/api/src/bootstrap` | Validated configuration and wiring for the API |
+| `apps/api/test`, `tests/architecture`, `tests/delivery` | Backend tests, layer-boundary tests and delivery checks |
+| `api/index.ts`, `vercel.json`, `.github/workflows/foundation.yml` | Vercel entry point, hosting configuration and GitHub workflow |
+| `adr/`, `docs/`, `ongoing-tasks/` | Architecture decisions, operator guides and feature checklists with verification evidence |
 
-## Code and tests
-| Path | Responsibility |
-|---|---|
-| `apps/web/src` / `apps/web/test` | React UI and frontend tests |
-| `apps/api/src/api` / `apps/api/test/api` | HTTP routes/controllers and transport tests |
-| `apps/api/src/application` | Authentication/owner policy, Sheets access verification and inward ports; expense preview/registration/comment planning and formula rules are implemented locally |
-| `apps/api/src/infrastructure` | Google identity/session cryptography, delegated credentials, bounded Sheets reads, exact write/comment execution, metadata probe and local secret-file I/O; no business policy |
-| `apps/api/src/bootstrap` / `apps/api/test/bootstrap` | Composition, validated configuration and tests |
-| `apps/api/src/server.ts` | Local Node startup |
-| `api/index.ts` | Thin Vercel Node handler, delegates to the same Fastify app |
-| `tests/architecture` | Allowed/forbidden import fixtures and actual failing-exit checks |
-| `tests/delivery` | Hosting adapter, deployment gates and bootstrap scan regression checks |
-
-Negative architecture fixtures deliberately contain forbidden/unresolved imports; they are test data excluded from production compilation. See [architecture](docs/architecture/overview.md), [ADRs](adr/readme.md) and the [agreed roadmap](ongoing-tasks/readme.md).
+[System architecture](docs/architecture/overview.md) · [Architecture decisions](adr/readme.md) · [Design system](docs/design-system.md) · [Feature checklists](ongoing-tasks/readme.md)
 
 ## Run locally
-Use Node **24.22.3** and npm **11.19.1** (see `.node-version` and `packageManager`). The system Node installation is not modified. PowerShell 7 (`pwsh`) is required for the bootstrap-verifier regression tests and is available on the GitHub Ubuntu runner.
+
+Use Node **24.22.3**, npm **11.19.1** and PowerShell 7 for the bootstrap-verifier regression tests. Run the commands from the repository root.
 
 ```sh
 npm ci
 npm run check
-npm run dev:web
 ```
 
-Follow [Google setup](docs/google-setup.md) first: a web OAuth client and explicit local owner confirmation are required. The operator helper writes ignored `.env` directly and creates independent cookie keys. Then run `npm run dev:api` and `npm run dev:web` from the repository root. Authentication settings plus `HOST`/`PORT` are required; invalid/missing values fail explicitly. Vite proxies /api while preserving localhost:5173. No credentials belong in client variables, chat or source. `npm run build` produces `apps/web/dist` and `apps/api/dist`; `npm run start --workspace @expences/api` runs the compiled local backend using the root `.env`.
+Set up the local Google OAuth client and owner authorization to use the signed-in app, then run `npm run dev:api` and `npm run dev:web` in separate terminals. Vite serves the app at `http://localhost:5173` and forwards API requests to the local Fastify server. Keep credentials in the ignored server-side `.env`. [Google setup](docs/google-setup.md) · [Spreadsheet mapping](docs/spreadsheet-mapping.md) · [Expense registration](docs/expense-registration.md)
 
-Individual checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run check:boundaries`, `npm run build`. Every behavior change follows observed RED → GREEN → refactor, with evidence in its feature checklist. Import checks enforce source dependencies; code review still checks where business policy lives.
+`npm run check` runs type checking, lint, tests, import-boundary checks and both builds. `npm run build` writes the web and backend output to `apps/web/dist` and `apps/api/dist`.
 
-## Delivery setup
-GitHub's Foundation workflow checks pushes to `main`/`feature/**` and pull requests. Required checks run before preview delivery; forks do not get deployment credentials. Vercel's Git-based automatic deployments are disabled in `vercel.json` so GitHub Actions is the single deployment owner. Normal delivery targets Preview only; product production rollout belongs to feature 7. Vercel required one explicitly approved foundation initialization marked Production with domain assignment skipped. That initialization is complete; no recurring production-deployment path was added.
+## Deployment
 
-The user's personal Vercel Hobby account and expences-record project are configured. For a new machine, sign in with the pinned Vercel CLI (`npm exec --yes --package=vercel@66.6.0 -- vercel login`), then link the repository root to the intended project. Its static output is `apps/web/dist`; root `api/index.ts` serves `/api/*`. Configure Google/cookie secrets only as encrypted backend Preview settings for the auth feature; never include them or financial data in source, logs or client bundles. Existing foundation Preview URLs retain the earlier shell. The active authentication feature now has a checked stable Preview with verified owner sign-in/logout and anonymous access denial.
+```mermaid
+flowchart LR
+    Feature["Feature branch"] --> FeatureChecks["GitHub checks"]
+    FeatureChecks --> Preview["Vercel Preview"]
+    Preview --> TestWorkbook["Test workbook"]
+    Preview --> Merge["Reviewed and approved merge"]
+    Merge --> Main["main"]
+    Main --> MainChecks["GitHub checks"]
+    MainChecks --> Release["Approved manual release"]
+    Release --> Production["Vercel Production"]
+    Production --> RealWorkbook["Real expense workbook"]
+```
 
-Configure GitHub Actions secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` through secure account tooling, then set repository variable `VERCEL_PREVIEW_ENABLED=true`. Never paste tokens into commits or chat. Feature-branch pushes or a manually requested preview run check/build/deploy the same commit and verify its health through authenticated Vercel CLI access. Missing credentials fail the enabled preview job explicitly; the disabled flag means no deployment was attempted. In the mapping feature code, repository variable VERCEL_AUTH_PREVIEW_ALIAS names the existing expences-record-auth-preview.vercel.app alias, and the locally prepared tested guard permits only feature/safe-expense-registration-backend after this feature is published. The guarded scripts/assign-auth-preview.ts assigns it only after checked deployment health succeeds; main, PRs and other feature branches cannot move it. Availability and real Google callback registration must be verified before claiming hosted login works.
+When Preview delivery is enabled, the Foundation workflow deploys a checked feature commit and verifies health. A branch guard controls which checked deployment can move the stable Preview link. Production uses a separate, deliberate Vercel CLI release from checked `main`. Pushing to `main` runs checks. [Foundation workflow](.github/workflows/foundation.yml) · [Production release guide](docs/production-and-iphone.md)
 
-## Development workflow
-Read [CLAUDE.md](CLAUDE.md) and [ai-workflow.md](ai-workflow.md). Changes beyond a simple 2–3-line mechanical edit require a feature; behavior/security/architecture/dependency/formula/deployment changes always do regardless of size. For scaffold provenance, see [template-readme.md](template-readme.md).
+## Contribute
 
-Bootstrap structure check: `pwsh -NoProfile -File scripts/verify-bootstrap.ps1 -RepoRoot .` (on Windows, use a process-scoped execution-policy option if unsigned local scripts are restricted). This is not an application or TDD-chronology check. Bootstrap inputs remain for review; their cleanup reminder is intentional.
-
-The requested [single Date control follow-up](ongoing-tasks/expense-date-control-checklist.md) combines date display/selection in one native field. Preview uses the isolated test workbook with November 2026 configured, retaining 15–16 January 2020. Real-workbook activation remains separate.
-
-Completed [recorded-expense context/playground follow-up](ongoing-tasks/recorded-expense-context-checklist.md): compact existing daily amount and expandable formula before the monthly note. The isolated test mapping now includes all November 2026 dates and six categories, retaining January 2020. All 734 tests, checked Preview and real-owner read-only amount/formula/month/category verification passed; existing test data was preserved. Records remain for review.
-
-The requested [realistic test workbook mock](ongoing-tasks/realistic-workbook-mock-checklist.md) adds synthetic Sep/Oct/Nov month tabs and a linked Totals tab. Private local/Preview mappings now cover all 91 dates, 25 named categories and eight currencies, with native UAH storage and KZT monthly aggregates where configured. Original Sheet1 fixtures/comments remain intact and January still works. Google formula/preservation and FX change/revert checks passed; checked Preview delivery and hosted read-only context/formula/security checks passed (734 tests). The real workbook was inspected read-only and no real financial values were copied.
-
-User-approved Production release and real-workbook activation are in progress after UI/follow-up merge 210d806 into main. See [release checklist](ongoing-tasks/production-release-iphone-setup-checklist.md) and [iPhone setup](docs/production-and-iphone.md). Production delivery and physical-device confirmation are tracked separately; mobile preferences remain later.
-
-Production is live at https://expences-record.vercel.app, serving checked main application commit 7b29595 and the real January-November 2026 workbook (334 dates, 25 categories/eight currencies). All 736 local tests and actual main CI passed; production auth/default denial, read-only context/preview, Home Screen assets, Preview separation and privacy checks passed. The user confirmed iPhone Home Screen installation and Google sign-in from the production icon; automated hosted checks remain separately identified as synthetic-session verification. No real financial test writes occurred. December needs its owner-created tab and verified mapping. See the release checklist and docs/production-and-iphone.md.
-
-Next requested feature, before mobile preferences: [expense cell Edit](ongoing-tasks/expense-cell-edit-checklist.md). Six steps are scaffolded only; no implementation is authorized. Recognized lossless amount/FX content uses an Add-like structured editor; unparseable formulas remain exact custom text, and only the latest cell comment is editable. Design/validation/comment contracts are settled before code. Existing Production is unchanged.
-
-
-Current execution (2026-11-28): the user requested implementing [expense cell Edit](ongoing-tasks/expense-cell-edit-checklist.md). Work is on feature/expense-cell-edit; step-01 design/source-test proposal is prepared for approval. Continue the six ordered steps using the explicit design/contract gates. No source, tests, provider data/settings or deployments changed during design preparation; all steps remain unchecked.
-
-Edit progress (2026-11-28): step-01 design is approved, amended to allow an optional first comment when none exists; step-02 read-only discovery/contracts are next. The earlier design-pending/all-unchecked statements are historical. No application code or deployment changed.
-
-Current Edit state (2026-11-28): steps 01–04 are locally complete under Accepted ADR 008 (879 tests, builds, types/lint/boundaries, synthetic actual-UI layouts and real-test read-only snapshot/preview). Controlled step-05 Sep S12/Y12 setup awaits the exact approval recorded in the checklist. No live Edit writes, publication, merge, Production update or archive.
-
-Edit integration complete (2026-11-28): steps 01–05 passed, including the explicitly approved isolated Sep S12/Y12 native Google tests and preservation/recalculation/conflict checks. Step 06 Preview-only branch/alias publication is prepared for approval. Hosted Edit, owner phone review, main merge and Production remain unperformed. See the active checklist; do not rerun the completed mutation harness.
-
-Edit Preview publication is approved (2026-11-28) for feature/expense-cell-edit and the existing stable test alias only. Guard RED/GREEN and all 880 local tests/checks passed; actual remote CI/Preview verification is now in progress. No main merge or Production release.
-
-Edit is live on the checked test Preview at https://expences-record-auth-preview.vercel.app (implementation 8b35ae8; GitHub run 46148471155 succeeded). Hosted read-only/security/privacy checks passed and Production is unchanged. Phone review: 11 September 2026 -> Electronics or Kiev UAH -> Edit. Owner review and main/Production release remain pending; keep step 06 unchecked.
-
-Edit Production release (2026-11-28): the user explicitly approved publishing Edit. Main merge a684505 passed GitHub run 46161003844 and is live at https://expences-record.vercel.app. Exact READY Production metadata, Edit assets, owner read-only snapshot/unchanged preview, login/default-denial/Origin/CSRF and client/log privacy passed with zero spreadsheet writes. Preview and existing private settings are unchanged. Detailed physical-phone results are unreported; release signoff is recorded separately and the feature remains visible for that review. Local Codex-only instruction work was excluded from this release.
-
-App navigation Production release (2026-11-29): [app navigation](ongoing-tasks/app-navigation-checklist.md) is live at https://expences-record.vercel.app from checked main c65f7d7; GitHub run 46223670451 passed. Automated Production verification confirmed the checked navigation assets, preserved Preview alias, health/login/install and access controls, read-only owner context/Edit preview and privacy checks with zero spreadsheet writes. These checks used a manufactured owner session; physical-phone acceptance remains unreported.
+Use one short-lived branch per feature and record the plan and verification in its checklist. Behavior changes use observed RED, GREEN and refactor checks. See the project rules and workflow for the review, release and branch cleanup steps. [Project rules](CLAUDE.md) · [AI workflow](ai-workflow.md) · [Branch lifecycle](docs/methodology/task-workflow.md#branch-lifecycle)

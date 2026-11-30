@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ApiResult, ExpenseClient, ExpenseContext, ExpenseDraft } from '../../api/expenses.js';
+import type { Preferences } from '../options/preferenceStorage.js';
 export const systemNow = () => new Date();
 export function localDate(value: Date): string { return `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`; }
 function calendar(value: string): Date | null { const result = new Date(value+'T12:00:00Z'); return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(result.getTime()) && result.toISOString().slice(0,10) === value ? result : null; }
@@ -14,9 +15,11 @@ export function inputTotal(values: string[]): string {
   const sum=values.reduce((sum,value)=>{const [whole='0',fraction='']=value.split('.');return sum+BigInt(whole)*1000000n+BigInt(fraction.padEnd(6,'0'));},0n);
   const decimal=(sum%1000000n).toString().padStart(6,'0').replace(/0+$/,'');return (sum/1000000n).toString()+(decimal?'.'+decimal:'');
 }
-export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked: {current:boolean}) {
+export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked: {current:boolean}, preferences: Preferences|null = null) {
   const [date,setDate]=useState(()=>localDate(now()));const [clock,setClock]=useState(now);
-  const [categoryId,setCategory]=useState('');const [currency,setCurrency]=useState('');const [amount,setAmount]=useState('');const [amounts,setAmounts]=useState<string[]>([]);const [comment,setComment]=useState('');
+  const [categoryId,setCategory]=useState('');
+  const [heldCurrency, setHeldCurrency] = useState<string | null>(() => preferences ? null : '');
+  const [amount,setAmount]=useState('');const [amounts,setAmounts]=useState<string[]>([]);const [comment,setComment]=useState('');
   const [deductionCategoryId,setDeduction]=useState('');
   const [errors,setErrors]=useState<Record<string,string>>({});const [refreshId,setRefresh]=useState(0);
   const [catalog,setCatalog]=useState<{date:string;result:ApiResult<ExpenseContext>|null}>({date,result:null});
@@ -28,7 +31,9 @@ export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked:
       if(!active)return;setCatalog({date,result});
       if(result.state==='ok'){
         setCategory(value=>result.value.categories.some(category=>category.id===value)?value:'');
-        setCurrency(value=>result.value.currencies.some(currency=>currency.code===value)?value:'');
+        if (!preferences) {
+          setHeldCurrency(value => result.value.currencies.some(currency => currency.code === value) ? value : '');
+        }
       }
     });
     return()=>{active=false;revision.current++;};
@@ -39,7 +44,19 @@ export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked:
     return()=>{window.removeEventListener('focus',wake);document.removeEventListener('visibilitychange',wake);};
   },[now,blocked]);
   const context=catalog.date===date && catalog.result?.state==='ok' ? catalog.result.value : null;
-  function edit(name:'date'|'categoryId'|'currency'|'amount'|'comment'|'deductionCategoryId',value:string){if(blocked.current)return;invalidate();setErrors({});if(name==='date'||name==='categoryId')setDeduction('');({date:setDate,categoryId:setCategory,currency:setCurrency,amount:setAmount,comment:setComment,deductionCategoryId:setDeduction})[name](value);}
+  const preferredCurrency = preferences?.mode === 'fixed' ? preferences.fixed
+    : preferences?.mode === 'remember' ? preferences.lastUsed : undefined;
+  const currency = heldCurrency ?? (preferredCurrency && context?.currencies.some(item => item.code === preferredCurrency) ? preferredCurrency : '');
+  function edit(name: 'date' | 'categoryId' | 'currency' | 'amount' | 'comment' | 'deductionCategoryId', value: string) {
+    if (blocked.current) return;
+    invalidate();
+    setErrors({});
+    if (name === 'date' || name === 'categoryId') setDeduction('');
+    if (preferences && name !== 'date' && name !== 'categoryId' && heldCurrency === null) {
+      setHeldCurrency(context ? currency : preferredCurrency ?? '');
+    }
+    ({ date: setDate, categoryId: setCategory, currency: setHeldCurrency, amount: setAmount, comment: setComment, deductionCategoryId: setDeduction })[name](value);
+  }
   function queue(){if(blocked.current)return;const normalized=inputAmount(amount);if(!normalized || amounts.length>=20){setErrors({amount:amounts.length>=20?'You can add up to 20 amounts.':'Enter a positive amount, with up to 6 decimal places.'});return;}invalidate();setAmounts(values=>[...values,normalized]);setAmount('');setErrors({});}
   function remove(index:number){if(blocked.current)return;invalidate();setAmounts(values=>values.filter((_value,position)=>index!==position));setErrors({});}
   function prepare():ExpenseDraft|null{
@@ -55,7 +72,11 @@ export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked:
     setErrors(problems);if(Object.keys(problems).length)return null;
     invalidate();setAmounts(list);setAmount('');return {date,categoryId,currency,amounts:list,...(text?{comment:text}:{}),...(deductionCategoryId?{deductionCategoryId}:{})};
   }
-  function clear(){invalidate();setAmounts([]);setAmount('');setComment('');setDeduction('');setErrors({});}
+  function clear() {
+    if (preferences) setHeldCurrency(null);
+    invalidate();
+    setAmounts([]); setAmount(''); setComment(''); setDeduction(''); setErrors({});
+  }
   const result=catalog.date===date?catalog.result:null;
   return {date,clock,categoryId,currency,amount,amounts,comment,deductionCategoryId,errors,context,result,revision,edit,queue,remove,prepare,clear,invalidate,refresh:()=>setRefresh(value=>value+1)};
 }
