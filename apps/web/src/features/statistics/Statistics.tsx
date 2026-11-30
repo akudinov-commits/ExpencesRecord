@@ -1,3 +1,4 @@
+import { LabeledPie } from './LabeledPie.js';
 import { useEffect, useRef, useState } from 'react';
 import { readStatistics } from '../../api/statistics.js';
 import type { StatisticsResponse } from '../../api/statistics.js';
@@ -60,7 +61,7 @@ export function Statistics({ onBack }: { onBack: () => void }) {
   const slices = scaled.flatMap((value, index) => {
     if (!value || !sum) return [];
     const start = position; position += value / sum * 100;
-    return [`${palette[index % palette.length]} ${start}% ${position}%`];
+    return [{ label: categoryData!.categories[index]!.label, start, end: position, color: palette[index % palette.length] }];
   });
   const points = data?.points ?? [];
   const max = Math.max(0, ...points.map(point => point.amount ?? 0));
@@ -99,7 +100,7 @@ export function Statistics({ onBack }: { onBack: () => void }) {
         <Notice tone="error" occurrence={attempt}>Could not load categories. Try again.</Notice>
         <Button variant="quiet" onClick={() => setAttempt(value => value + 1)}>Retry</Button>
       </> : !categoryData ? <Notice occurrence={`${year}:${period}:${view}`}>No categories available</Notice> : <>
-        {slices.length ? <div className="statistics-pie" aria-hidden="true" style={{ background: `conic-gradient(${slices.join(', ')})` }} /> : <Notice occurrence={`${year}:${period}:${view}:empty`}>No positive category amounts</Notice>}
+        {slices.length ? <LabeledPie slices={slices} background={`conic-gradient(${slices.map(slice => `${slice.color} ${slice.start}% ${slice.end}%`).join(', ')})`} /> : <Notice occurrence={`${year}:${period}:${view}:empty`}>No positive category amounts</Notice>}
         <ul className="statistics-category-list">{categoryData.categories.map((item, index) => <li key={index}>
           <span className="statistics-category-label"><span aria-hidden="true" className="statistics-category-swatch" style={{ backgroundColor: palette[index % palette.length] }} />{item.label}</span>
           <span>{money(item.amount, categoryData.currency)}</span>

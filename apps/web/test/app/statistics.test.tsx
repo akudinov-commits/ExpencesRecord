@@ -80,10 +80,129 @@ test('category view preserves period and shows exact positive, zero, negative an
   await screen.findByText('99.25 KZT');
   fireEvent.change(screen.getByLabelText('Period'),{target:{value:'year'}});
   fireEvent.change(screen.getByLabelText('View'),{target:{value:'category'}});
-  expect(await screen.findByText('Food')).toBeVisible();
+  expect((await screen.findByText('12.00 KZT')).closest('li')).toHaveTextContent('Food');
   expect(screen.getByText('0.00 KZT')).toBeVisible();
   expect(screen.getByText('-5.00 KZT')).toBeVisible();
   expect(screen.getByText('Unavailable')).toBeVisible();
   expect(screen.getByLabelText('Period')).toHaveValue('year');
   expect(fetcher).toHaveBeenCalledWith('/api/expense-statistics?year=2026&period=year&view=category',expect.anything());
+});
+
+test('pie labels every positive category and connects small and long labels to their own slices', async () => {
+  vi.setSystemTime(new Date(2026, 10, 27, 12));
+  const categories = [
+    { label: 'Food', amount: 100 },
+    { label: 'Очень длинная категория продуктов', amount: 1 },
+    { label: '交通費 and travel', amount: 1 },
+    { label: 'Zero', amount: 0 },
+    { label: 'Missing', amount: null },
+  ];
+  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+    const query = new URL(String(url), 'http://localhost').searchParams;
+    return query.get('view') === 'category'
+      ? json({ availableYears: [2026], year: 2026, period: '11', data: { currency: 'KZT', categories } })
+      : json(response(2026, '11'));
+  }));
+  await open();
+  fireEvent.change(screen.getByLabelText('View'), { target: { value: 'category' } });
+  await screen.findByText('100.00 KZT');
+  const chart = document.querySelector('.statistics-pie-labeled');
+  expect(chart).toHaveAttribute('aria-hidden', 'true');
+  const labels = chart!.querySelectorAll('[data-slice-label]');
+  expect(Array.from(labels, label => label.textContent).sort()).toEqual(categories.slice(0, 3).map(item => item.label).sort());
+  expect(chart!.querySelectorAll('[data-slice-leader]')).toHaveLength(2);
+  expect(screen.getByText('Zero')).toBeVisible();
+  expect(screen.getByText('Missing')).toBeVisible();
+});
+
+test('crowded pie keeps all positive names in separate rows with a leader for each', async () => {
+  vi.setSystemTime(new Date(2026, 10, 27, 12));
+  const categories = Array.from({ length: 18 }, (_, index) => ({ label: `Категория ${index + 1} — extended name`, amount: 1 }));
+  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+    const query = new URL(String(url), 'http://localhost').searchParams;
+    return query.get('view') === 'category'
+      ? json({ availableYears: [2026], year: 2026, period: '11', data: { currency: 'KZT', categories } })
+      : json(response(2026, '11'));
+  }));
+  await open();
+  fireEvent.change(screen.getByLabelText('View'), { target: { value: 'category' } });
+  await screen.findAllByText('1.00 KZT');
+  const chart = document.querySelector('.statistics-pie-labeled')!;
+  const labels = Array.from(chart.querySelectorAll('[data-slice-label]'));
+  expect(labels.map(label => label.textContent).sort()).toEqual(categories.map(category => category.label).sort());
+  expect(chart.querySelectorAll('[data-slice-leader]')).toHaveLength(categories.length);
+  for (const side of ['left', 'right']) {
+    const rows = Array.from(chart.querySelectorAll('[data-slice-lane=' + side + '] text'), label => Number(label.getAttribute('y')));
+    expect(rows.every((row, index) => index === 0 || row - rows[index - 1]! >= 18)).toBe(true);
+  }
+});
+
+test('crowded pie routes labels in separate side lanes without a shared leader trunk', async () => {
+  vi.setSystemTime(new Date(2026, 10, 27, 12));
+  const categories = Array.from({ length: 12 }, (_, index) => ({ label: `Category ${index + 1}`, amount: 1 }));
+  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+    const query = new URL(String(url), 'http://localhost').searchParams;
+    return query.get('view') === 'category'
+      ? json({ availableYears: [2026], year: 2026, period: '11', data: { currency: 'KZT', categories } })
+      : json(response(2026, '11'));
+  }));
+  await open();
+  fireEvent.change(screen.getByLabelText('View'), { target: { value: 'category' } });
+  await screen.findAllByText('1.00 KZT');
+  const chart = document.querySelector('.statistics-pie-labeled')!;
+  const left = chart.querySelectorAll('[data-slice-lane="left"]');
+  const right = chart.querySelectorAll('[data-slice-lane="right"]');
+  expect(left.length).toBeGreaterThan(0);
+  expect(right.length).toBeGreaterThan(0);
+  for (const lane of [left, right]) {
+    const rows = Array.from(lane, item => Number(item.querySelector('text')!.getAttribute('y')));
+    expect(rows.every((row, index) => index === 0 || row > rows[index - 1]!)).toBe(true);
+    for (const item of lane) expect(item.querySelector('polyline')!.getAttribute('points')!.trim().split(/\s+/)).toHaveLength(3);
+  }
+});
+
+test('balances clustered callouts around a dominant directly labeled category', async () => {
+  vi.setSystemTime(new Date(2026, 10, 27, 12));
+  const categories = [{ label: 'Supermarket', amount: 900 }, ...Array.from({ length: 19 }, (_, index) => ({ label: `Other ${index + 1}`, amount: 5 }))];
+  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+    const query = new URL(String(url), 'http://localhost').searchParams;
+    return query.get('view') === 'category'
+      ? json({ availableYears: [2026], year: 2026, period: '11', data: { currency: 'KZT', categories } })
+      : json(response(2026, '11'));
+  }));
+  await open();
+  fireEvent.change(screen.getByLabelText('View'), { target: { value: 'category' } });
+  await screen.findByText('900.00 KZT');
+  const chart = document.querySelector('.statistics-pie-labeled')!;
+  const left = chart.querySelectorAll('[data-slice-lane="left"]').length;
+  const right = chart.querySelectorAll('[data-slice-lane="right"]').length;
+  expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
+  expect(chart.querySelector('.statistics-pie-inline')).toHaveTextContent('Supermarket');
+  expect(left + right).toBe(19);
+});
+
+test('keeps fitting Cyrillic words whole and associates each leader with its slice color', async () => {
+  vi.setSystemTime(new Date(2026, 10, 27, 12));
+  const categories = [{ label: 'Семейные книги', amount: 1 }, { label: 'Книги', amount: 1 }, { label: 'Food', amount: 1 }];
+  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+    const query = new URL(String(url), 'http://localhost').searchParams;
+    return query.get('view') === 'category'
+      ? json({ availableYears: [2026], year: 2026, period: '11', data: { currency: 'KZT', categories } })
+      : json(response(2026, '11'));
+  }));
+  await open();
+  fireEvent.change(screen.getByLabelText('View'), { target: { value: 'category' } });
+  await screen.findAllByText('1.00 KZT');
+  const chart = document.querySelector('.statistics-pie-labeled')!;
+  const family = Array.from(chart.querySelectorAll('[data-slice-lane]')).find(item => item.textContent === 'Семейные книги')!;
+  expect(Array.from(family.querySelectorAll('tspan'), item => item.textContent)).toContain('Семейные ');
+  const book = Array.from(chart.querySelectorAll('[data-slice-lane]')).find(item => item.textContent === 'Книги')!;
+  expect(book.querySelectorAll('tspan')).toHaveLength(1);
+  const list = document.querySelectorAll('.statistics-category-list li');
+  for (const [index, category] of categories.entries()) {
+    const lane = Array.from(chart.querySelectorAll('[data-slice-lane]')).find(item => item.textContent === category.label)!;
+    const swatch = list[index]!.querySelector<HTMLElement>('.statistics-category-swatch')!;
+    expect(lane.querySelector<SVGElement>('polyline')!.style.stroke).toBe(swatch.style.backgroundColor);
+    expect(lane.querySelector<SVGElement>('circle')!.style.fill).toBe(swatch.style.backgroundColor);
+  }
 });
