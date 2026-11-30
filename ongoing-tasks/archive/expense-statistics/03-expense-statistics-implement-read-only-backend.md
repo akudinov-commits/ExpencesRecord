@@ -27,5 +27,5 @@ Backend.
 ## References
 
 - [Feature architecture](feature-architecture.md)
-- [Layer boundaries](../../adr/001-layer-boundaries.md)
+- [Layer boundaries](../../../adr/001-layer-boundaries.md)
 - Depends on [step 02](02-expense-statistics-design-statistics-screen.md)

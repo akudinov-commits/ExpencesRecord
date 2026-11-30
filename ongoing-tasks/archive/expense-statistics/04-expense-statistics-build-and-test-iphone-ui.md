@@ -27,5 +27,5 @@ Frontend.
 ## References
 
 - [Feature architecture](feature-architecture.md)
-- [Frontend recipe](../../docs/methodology/react-ui.md)
+- [Frontend recipe](../../../docs/methodology/react-ui.md)
 - Depends on [step 03](03-expense-statistics-implement-read-only-backend.md)

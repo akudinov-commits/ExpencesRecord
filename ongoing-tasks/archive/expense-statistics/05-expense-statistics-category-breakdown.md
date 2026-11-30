@@ -30,6 +30,6 @@ Protected backend read and iPhone UI.
 ## References
 
 - [Feature architecture](feature-architecture.md)
-- [Read contract decision](../../adr/010-read-existing-expense-statistics.md)
-- [Execution protocol](../../prompts/execution.md)
+- [Read contract decision](../../../adr/010-read-existing-expense-statistics.md)
+- [Execution protocol](../../../prompts/execution.md)
 - Depends on [step 04](04-expense-statistics-build-and-test-iphone-ui.md)

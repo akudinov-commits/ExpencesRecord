@@ -8,11 +8,11 @@ Give the signed-in owner a brief Statistics view of spending by day for a select
 
 - **In scope** — Statistics alongside Settings in the signed-in menu, the current month as the default, a month picker and Year total, exact amounts on bar selection, switching between configured years when available, and a category pie chart for either period.
 - **Out of scope** — Transaction history, workbook edits, app-side expense or FX calculations, and new data storage.
-- **Dependencies** — [Workbook mapping](spreadsheet-mapping-configuration-checklist.md), [app navigation](app-navigation-checklist.md), and the [design system](../docs/design-system.md).
+- **Dependencies** — [Workbook mapping](../spreadsheet-mapping-configuration-checklist.md), [app navigation](../app-navigation-checklist.md), and the [design system](../../docs/design-system.md).
 
 ## Architecture
 
-See the [feature architecture](./expense-statistics/feature-architecture.md) for the verified sources, proposed integration and screen. See [Accepted ADR 010](../adr/010-read-existing-expense-statistics.md) for the read contract decision.
+See the [feature architecture](./expense-statistics/feature-architecture.md) for the verified sources, proposed integration and screen. See [Accepted ADR 010](../../adr/010-read-existing-expense-statistics.md) for the read contract decision.
 
 ## Steps
 
@@ -22,7 +22,7 @@ See the [feature architecture](./expense-statistics/feature-architecture.md) for
 - [x] [04 — Build and test the iPhone UI](./expense-statistics/04-expense-statistics-build-and-test-iphone-ui.md) — Build and verify the Statistics screen, its interactions and small-screen layouts.
 - [x] [05 — Add the category breakdown](./expense-statistics/05-expense-statistics-category-breakdown.md) — Match the workbook pie charts with a separate Statistics view.
 - [x] [06 — Publish to Preview for review](./expense-statistics/06-expense-statistics-publish-preview.md) — Compare isolated test totals on checked Preview and collect owner review.
-- [ ] [07 — Release and close the feature](./expense-statistics/07-expense-statistics-release-and-close.md) — Deploy with approval, verify read-only Production results, archive and clean up the branch.
+- [x] [07 — Release and close the feature](./expense-statistics/07-expense-statistics-release-and-close.md) — Deploy with approval, verify read-only Production results, archive and clean up the branch.
 
 ## Notes
 
@@ -55,3 +55,6 @@ See the [feature architecture](./expense-statistics/feature-architecture.md) for
 - The labeled pie is live on the [stable Preview](https://expences-record-auth-preview.vercel.app). [Foundation run 46454003475](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/46454003475) passed checks and Preview for `71d0071573145f6b8af8a5c5ef907b36b81b9ff5`. Vercel confirmed the stable alias and checked deployment resolve to `dpl_4H2k6PbtqMtt5YmpaU2haxVadrvn`. The deployed bundle includes the labels and leaders. The November and annual category reads each returned 27 test-workbook categories with owner access, anonymous access returned 401, and health passed. Phone sign-off remains open.
 - The owner approved releasing the labeled Statistics Preview to Production with “Ok, let’s push to prod.” This closes the Preview review gate for revision `71d0071`. The automated checks and this release decision do not assert a fresh sign-in or physical-device test.
 - Production preflight confirmed the checked feature and stable Preview, GitHub main `169bc45`, the existing Production deployment, and the absence of the Statistics setting in the Production environment. A read-only comparison verified the existing real 2026 workspace has 12 monthly sources, 365 true calendar dates, 20 category labels for each period, and the correct annual time and category cells in KZT. The actual signed-in Production context confirmed December is configured, while the older ignored local mapping snapshot predates its activation. No write to either workbook was needed.
+- Step 07 Production release. The feature was merged into main as `b795e0e9363c09c320ff0ac7cfcb2e0f07eab9ac`. [Foundation run 46455977599](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/46455977599) checked that exact revision and skipped Preview. The clean release export contained 400 tracked files and passed the private-value scan. The Production-only Statistics mapping uses the real 2026 workbook, with separate Preview configuration.
+- The [Production alias](https://expences-record.vercel.app) serves READY deployment `dpl_5wMR91YVN8zyAvMvKNzNiA7BQoWg`. Vercel reported the exact checked merge SHA and run in deployment metadata. The stable Preview remains on its checked labeled-pie revision and isolated test workbook.
+- Read-only hosted verification matched both chart modes to the existing November, December, and annual sources, including all 31 December daily values, all 12 annual monthly values, and 20 category labels per checked period. December expense entry still returned 25 categories and eight currencies. Health, default denial, strict query handling, Google callback and PKCE, the standalone manifest, the labeled pie bundle, and the public asset privacy scan passed. Verification used a short-lived synthetic owner session and no spreadsheet writes.

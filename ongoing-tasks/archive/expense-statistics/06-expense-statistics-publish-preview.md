@@ -29,5 +29,5 @@ Preview delivery and owner review.
 ## References
 
 - [Feature architecture](feature-architecture.md)
-- [Execution protocol](../../prompts/execution.md)
+- [Execution protocol](../../../prompts/execution.md)
 - Depends on [step 05](05-expense-statistics-category-breakdown.md)

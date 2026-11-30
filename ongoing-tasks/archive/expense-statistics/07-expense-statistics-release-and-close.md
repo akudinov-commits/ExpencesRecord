@@ -27,5 +27,5 @@ Production delivery and feature closure.
 ## References
 
 - [Feature architecture](feature-architecture.md)
-- [Branch lifecycle](../../docs/methodology/task-workflow.md#branch-lifecycle)
+- [Branch lifecycle](../../../docs/methodology/task-workflow.md#branch-lifecycle)
 - Depends on [step 06](06-expense-statistics-publish-preview.md)

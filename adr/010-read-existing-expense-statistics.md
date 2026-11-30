@@ -18,4 +18,4 @@ The owner also approved a category breakdown based on the workbook's existing pi
 
 ## Consequences
 
-The workbook retains authority over FX and period totals. Both views use the same monthly source, and adding a new year requires verifying and mapping its existing total cells. The application can identify an unavailable monthly total directly even when the workbook's summary links would substitute zero. See the [feature architecture](../ongoing-tasks/expense-statistics/feature-architecture.md) for the wire contract and screen proposal.
+The workbook retains authority over FX and period totals. Both views use the same monthly source, and adding a new year requires verifying and mapping its existing total cells. The application can identify an unavailable monthly total directly even when the workbook's summary links would substitute zero. See the [feature architecture](../ongoing-tasks/archive/expense-statistics/feature-architecture.md) for the wire contract and screen proposal.

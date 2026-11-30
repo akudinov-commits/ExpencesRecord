@@ -28,5 +28,5 @@ Product design and architecture.
 ## References
 
 - [Feature architecture](feature-architecture.md)
-- [Design system](../../docs/design-system.md)
+- [Design system](../../../docs/design-system.md)
 - Depends on [step 01](01-expense-statistics-verify-workbook-totals.md)

@@ -28,4 +28,4 @@ Discovery and source verification.
 ## References
 
 - [Feature architecture](feature-architecture.md)
-- [Annual workbook routing](../../adr/002-sheets-authority-and-year-routing.md)
+- [Annual workbook routing](../../../adr/002-sheets-authority-and-year-routing.md)
