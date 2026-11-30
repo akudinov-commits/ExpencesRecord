@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ExpenseContext } from '../../api/expenses.js';
-import { Button, Field, Notice, RadioGroup, Select } from '../../ui/components.js';
+import { Button, Field, IconButton, Notice, Select } from '../../ui/components.js';
+import './expensePreferences.css';
 import type { Preferences } from './preferenceStorage.js';
 
 interface Props {
@@ -24,49 +25,54 @@ export function ExpensePreferences({ value, context, temporary, onChange, onRese
     onChange({ ...value, [field]: list });
   }
   function favorites(field: 'categories' | 'currencies') {
-    return <ol className="u-stack">{value[field].map((id, index) => {
+    return <ol className="preference-favorites" role="list">{value[field].map((id, index) => {
       const label = field === 'categories'
         ? context?.categories.find(item => item.id === id)?.label
         : context?.currencies.find(item => item.code === id)?.code;
       const name = label ?? `${id} (unavailable)`;
-      return <li key={id}><span>{name}</span><div className="u-actions">
-        <Button variant="quiet" disabled={index === 0} onClick={() => reorder(field, index, -1)} aria-label={`Move up ${name}`}>Move up</Button>
-        <Button variant="quiet" disabled={index === value[field].length - 1} onClick={() => reorder(field, index, 1)} aria-label={`Move down ${name}`}>Move down</Button>
-        <Button variant="quiet" onClick={() => onChange({ ...value, [field]: value[field].filter(item => item !== id) })} aria-label={`Remove ${name}`}>Remove</Button>
+      return <li key={id} className="preference-favorite"><span className="preference-favorite__name">{name}</span><div className="preference-favorite__actions">
+        <IconButton disabled={index === 0} onClick={() => reorder(field, index, -1)} label={`Move up ${name}`}><span aria-hidden="true">↑</span></IconButton>
+        <IconButton disabled={index === value[field].length - 1} onClick={() => reorder(field, index, 1)} label={`Move down ${name}`}><span aria-hidden="true">↓</span></IconButton>
+        <IconButton onClick={() => onChange({ ...value, [field]: value[field].filter(item => item !== id) })} label={`Remove ${name}`}><span aria-hidden="true">⊖</span></IconButton>
       </div></li>;
     })}</ol>;
   }
   const fixedAvailable = context?.currencies.some(item => item.code === value.fixed);
-  return <div className="u-stack"><h3>Expense preferences</h3>
+  return <div className="u-stack expense-preferences"><h3>Expense preferences</h3>
     <div><h4>Favorite categories</h4>{favorites('categories')}
-      <Field id="favorite-category" label="Add favorite category">{control => <Select {...control} value={category} onChange={event => setCategory(event.target.value)}>
+      <div className="preference-picker"><Select id="favorite-category" aria-label="Add favorite category" value={category} onChange={event => setCategory(event.target.value)}>
         <option value="">Choose category</option>{context?.categories.filter(item => !value.categories.includes(item.id)).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-      </Select>}</Field>
-      <Button disabled={!category || value.categories.length >= 128} onClick={() => {
+      </Select>
+      <Button aria-label="Add category" disabled={!category || value.categories.length >= 128} onClick={() => {
         if (context?.categories.some(item => item.id === category) && !value.categories.includes(category)) {
           onChange({ ...value, categories: [...value.categories, category] }); setCategory('');
         }
-      }}>Add category</Button>
+      }}>Add</Button></div>
     </div>
     <div><h4>Favorite currencies</h4>{favorites('currencies')}
-      <Field id="favorite-currency" label="Add favorite currency">{control => <Select {...control} value={currency} onChange={event => setCurrency(event.target.value)}>
+      <div className="preference-picker"><Select id="favorite-currency" aria-label="Add favorite currency" value={currency} onChange={event => setCurrency(event.target.value)}>
         <option value="">Choose currency</option>{context?.currencies.filter(item => !value.currencies.includes(item.code)).map(item => <option key={item.code}>{item.code}</option>)}
-      </Select>}</Field>
-      <Button disabled={!currency || value.currencies.length >= 128} onClick={() => {
+      </Select>
+      <Button aria-label="Add currency" disabled={!currency || value.currencies.length >= 128} onClick={() => {
         if (context?.currencies.some(item => item.code === currency) && !value.currencies.includes(currency)) {
           onChange({ ...value, currencies: [...value.currencies, currency] }); setCurrency('');
         }
-      }}>Add currency</Button>
+      }}>Add</Button></div>
     </div>
-    <RadioGroup label="Expense currency" name="currency-mode" value={value.mode} onChange={mode => {
-      if (mode === 'remember' || mode === 'fixed' || mode === 'ask') onChange({ ...value, mode });
-    }} options={[{ value: 'remember', label: 'Remember last used' }, { value: 'fixed', label: 'Always start with' }, { value: 'ask', label: 'Ask each time' }]} />
-    {value.mode === 'fixed' && value.fixed && !fixedAvailable && <p className="u-help">{value.fixed} (unavailable)</p>}
-    {value.mode === 'fixed' && <Field id="fixed-currency" label="Fixed currency">{control => <Select {...control} value={fixedAvailable ? value.fixed : ''} onChange={event => {
-      const next = { ...value };
-      if (event.target.value) next.fixed = event.target.value; else delete next.fixed;
-      onChange(next);
-    }}><option value="">Choose currency</option>{context?.currencies.map(item => <option key={item.code}>{item.code}</option>)}</Select>}</Field>}
+    <fieldset className="u-radio-group preference-currency">
+      <legend>Expense currency</legend>
+      <label><input type="radio" name="currency-mode" value="remember" checked={value.mode === 'remember'} onChange={() => onChange({ ...value, mode: 'remember' })} />Remember last used</label>
+      <label><input type="radio" name="currency-mode" value="fixed" checked={value.mode === 'fixed'} onChange={() => onChange({ ...value, mode: 'fixed' })} />Always start with</label>
+      {value.mode === 'fixed' && <div className="preference-currency__fixed">
+        {value.fixed && !fixedAvailable && <p className="u-help">{value.fixed} (unavailable)</p>}
+        <Field id="fixed-currency" label="Fixed currency">{control => <Select {...control} value={fixedAvailable ? value.fixed : ''} onChange={event => {
+          const next = { ...value };
+          if (event.target.value) next.fixed = event.target.value; else delete next.fixed;
+          onChange(next);
+        }}><option value="">Choose currency</option>{context?.currencies.map(item => <option key={item.code}>{item.code}</option>)}</Select>}</Field>
+      </div>}
+      <label><input type="radio" name="currency-mode" value="ask" checked={value.mode === 'ask'} onChange={() => onChange({ ...value, mode: 'ask' })} />Ask each time</label>
+    </fieldset>
     {temporary && <Notice>Expense preferences are temporary because they could not be saved on this device.</Notice>}
     <Button variant="secondary" onClick={onReset}>Reset expense preferences</Button>
   </div>;
