@@ -1,3 +1,4 @@
+import { AmountInput } from '../../ui/AmountInput.js';
 import { Statistics } from '../statistics/Statistics.js';
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { Ref, RefObject } from 'react';
@@ -8,7 +9,7 @@ import { browserPreferences, defaults, isPhone } from '../options/preferenceStor
 import type { Preferences } from '../options/preferenceStorage.js';
 import { ExpensePreferences } from '../options/ExpensePreferences.js';
 import type { Appearance } from '../options/appearance.js';
-import { Button, Card, Field, IconButton, Notice, RadioGroup, Select, Status, TextArea, TextInput } from '../../ui/components.js';
+import { Button, Card, Field, IconButton, Notice, RadioGroup, Select, Status, TextArea } from '../../ui/components.js';
 import { inputTotal, monthLabel, systemNow, useExpenseDraft } from './draft.js';
 import { ExpenseReview } from './ExpenseReview.js';
 import { expenseMessage } from './messages.js';
@@ -80,7 +81,7 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
       {category&&<RecordedExpenseNote key={`${draft.date}:${category.id}`} date={draft.date} value={category.recordedExpense} disabled={saving||previewing} onEdit={()=>{draft.invalidate();setEditing({date:draft.date,categoryId:category.id});}}/>}
       {category?.deduction?.state==='linked'&&category.recordedExpense?.status==='recorded'&&category.recordedExpense.amount!==null&&category.recordedExpense.amount<0&&<Notice tone="warning">The current total is negative.</Notice>}
       {!draft.result?<Status busy>Loading monthly total…</Status>:contextFailure||category&&total?.status!=='available'?<Status>{`${monthLabel(draft.date)} · Monthly total unavailable`}</Status>:<p className="u-help expense-monthly">{!category?'Choose a category to see its monthly total.':total?.status==='available'?`${monthLabel(draft.date)} · ${new Intl.NumberFormat('en-GB',{minimumFractionDigits:2,maximumFractionDigits:6}).format(total.amount)} ${total.currency} already recorded`:''}</p>}
-      <div className="expense-amount-row"><Field occurrence={draft.errors} id="expense-amount" label="Amount" {...(draft.errors.amount?{error:draft.errors.amount}:{})}>{control=><TextInput {...control} inputMode="decimal" autoComplete="off" value={draft.amount} placeholder="0.00" onChange={event=>draft.edit('amount',event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();draft.queue();}}} />}</Field>
+      <div className="expense-amount-row"><Field occurrence={draft.errors} id="expense-amount" label="Amount" {...(draft.errors.amount?{error:draft.errors.amount}:{})}>{control=><AmountInput {...control} autoComplete="off" value={draft.amount} placeholder="0.00" onChange={value=>draft.edit('amount',value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();draft.queue();}}} />}</Field>
         <Field occurrence={draft.errors} id="expense-currency" label="Currency" {...(draft.errors.currency?{error:draft.errors.currency}:{})}>{control=><Select {...control} value={draft.context?.currencies.some(item=>item.code===draft.currency)?draft.currency:''} disabled={!draft.context} onChange={event=>draft.edit('currency',event.target.value)}><option value="">Choose</option>{ordered(draft.context?.currencies??[],preferences.currencies,item=>item.code).map(currency=><option key={currency.code}>{currency.code}</option>)}</Select>}</Field></div>
       <Button variant="quiet" onClick={draft.queue}><span aria-hidden="true">+</span>Add amount</Button>
       {draft.amounts.length>0&&<Card className="amount-stack"><h3>Amounts in this entry</h3><ul aria-label="Amounts in this entry">{draft.amounts.map((amount,index)=><li key={index}><span>{amount} {draft.currency}</span><IconButton label={`Remove ${amount} ${draft.currency}`} onClick={()=>draft.remove(index)}><span aria-hidden="true">×</span></IconButton></li>)}</ul><p>Entry total: {inputTotal(draft.amounts)} {draft.currency}</p></Card>}

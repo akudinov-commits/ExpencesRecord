@@ -25,3 +25,7 @@ Notice, Status and field validation show a small close icon with a 44 px touch t
 ### Expense date field
 
 Use `ExpenseDateField` for the native expense date selector and its adjacent icon-only Today shortcut. The date retains the native picker and weekday label; the labeled shortcut uses the current local day when activated. Both controls follow the owning save lock.
+
+### Amount input
+
+`AmountInput` reuses `TextInput` and its field semantics with a decimal keyboard. It groups integer digits with spaces while preserving the typed decimal separator and precision. Its change handler receives ungrouped text, including when pasted grouping spaces are nonbreaking. Use it for expense amounts; formula and currency inputs retain their existing controls.
