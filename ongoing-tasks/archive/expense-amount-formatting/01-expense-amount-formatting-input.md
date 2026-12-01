@@ -27,6 +27,6 @@ Frontend
 
 ## References
 
-- [React PWA recipe](../../docs/methodology/react-ui.md)
-- [Design system](../../docs/design-system.md)
-- [Execution protocol](../../prompts/execution.md)
+- [React PWA recipe](../../../docs/methodology/react-ui.md)
+- [Design system](../../../docs/design-system.md)
+- [Execution protocol](../../../prompts/execution.md)

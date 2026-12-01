@@ -26,5 +26,5 @@ Production release and branch lifecycle
 
 ## References
 
-- [Branch lifecycle](../../docs/methodology/task-workflow.md#branch-lifecycle)
-- [Production release guide](../../docs/production-and-iphone.md)
+- [Branch lifecycle](../../../docs/methodology/task-workflow.md#branch-lifecycle)
+- [Production release guide](../../../docs/production-and-iphone.md)

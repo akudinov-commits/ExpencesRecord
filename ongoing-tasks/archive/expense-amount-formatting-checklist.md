@@ -8,7 +8,7 @@ Make large amounts readable while the user enters them, using spaces between gro
 
 - In scope: Amount on Add and the amount rows on structured Edit, with live grouping, paste and cursor handling, using the existing decimal keyboard. Checked delivery to the stable Preview and Production.
 - Out of scope: Changing numeric limits, currency and FX behavior, custom formulas, API contracts, persistence or workbook configuration.
-- Dependencies: [Design system](../docs/design-system.md), [ADR 007](../adr/007-expense-preview-and-write-limits.md), [ADR 008](../adr/008-expense-cell-edit.md).
+- Dependencies: [Design system](../../docs/design-system.md), [ADR 007](../../adr/007-expense-preview-and-write-limits.md), [ADR 008](../../adr/008-expense-cell-edit.md).
 
 ## Architecture
 
@@ -18,7 +18,7 @@ See [feature-architecture.md](./expense-amount-formatting/feature-architecture.m
 
 - [x] [01 — Implement and verify grouped amount input](./expense-amount-formatting/01-expense-amount-formatting-input.md)
 - [x] [02 — Publish checked Preview](./expense-amount-formatting/02-expense-amount-formatting-preview.md)
-- [ ] [03 — Release to Production](./expense-amount-formatting/03-expense-amount-formatting-release.md)
+- [x] [03 — Release to Production](./expense-amount-formatting/03-expense-amount-formatting-release.md)
 
 ## Notes
 
@@ -35,3 +35,6 @@ See [feature-architecture.md](./expense-amount-formatting/feature-architecture.m
 - [Foundation run 46686559761](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/46686559761) succeeded for checked commit `fc3de5f53167fed0f1f5bb0835925bb9a9a07e52`. The initial attempt hit an assertion while the save test refreshed its category options. The second attempt passed checks and failed in the Vercel build before deploy with a content-range mismatch. The Preview retry passed with the same source.
 - The [stable Preview](https://expences-record-auth-preview.vercel.app) points to READY deployment `dpl_H3NZHu6qvWe1nUJNSDvZH4RTAB4k`. Deployment metadata matches the exact branch and commit. Health returned OK, the hosted frontend asset matched the locally checked build byte for byte, and anonymous expense context returned 401. Owner and physical iPhone verification remain open.
 - The owner approved the verified Preview for Production. The approved runtime is the checked feature revision. Physical iPhone verification was not performed in this release session.
+- Production: [Foundation run 46695986121](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/46695986121) passed on the exact main merge `6b3eb282056805e47990947b45629757f577076a`. The clean source export contained 411 tracked files and excluded local secrets and private workbook identifiers. Vercel built the export in the existing Production project.
+- [Production](https://expences-record.vercel.app) is READY on `dpl_4R9MNzzPR8SyMeTgfE5hXQ53uWGU`. Its metadata matches the checked main commit and run. The live frontend asset matched the checked build byte for byte. Health returned 200, anonymous expense context returned 401, and the sign-in redirect used the expected callback and PKCE. A short-lived synthetic owner session verified December 1 expense context with 25 categories and eight currencies, no-store and no-referrer. No spreadsheet writes or interactive iPhone verification were performed.
+- Verified the local and GitHub feature branch tips were ancestors of main and had no open pull request. Removed `feature/expense-amount-formatting` in both locations after delivery. The Preview alias retained its independently verified test deployment before branch cleanup. Removed the temporary Production source export and ZIP.
