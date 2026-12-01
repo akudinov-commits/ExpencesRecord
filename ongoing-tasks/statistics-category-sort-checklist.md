@@ -17,7 +17,7 @@ See [feature architecture](./statistics-category-sort/feature-architecture.md).
 ## Steps
 
 - [x] [01 — Implement and verify sorting](./statistics-category-sort/01-statistics-category-sort-implement.md)
-- [ ] [02 — Verify approved Preview](./statistics-category-sort/02-statistics-category-sort-preview.md)
+- [x] [02 — Verify approved Preview](./statistics-category-sort/02-statistics-category-sort-preview.md)
 - [ ] [03 — Release and close after approval](./statistics-category-sort/03-statistics-category-sort-release.md)
 
 ## Notes
@@ -28,3 +28,7 @@ See [feature architecture](./statistics-category-sort/feature-architecture.md).
 - The category sort is ready for a separately approved Preview.
 - Step 02 authorized. The owner requested publication to the stable Preview. The existing isolated Statistics mapping is present in Vercel Preview. GitHub Preview delivery is enabled, and the previous Preview and Production deployments were both READY.
 - Alias guard TDD. `npx vitest run tests/delivery/auth-preview-alias.test.ts --pool=threads --maxWorkers=2` first failed because the new ref was denied and the retired Statistics ref was allowed. The same command passed 25 tests after changing the one permitted ref. The pipeline regression passed six tests. The pinned alias, hostname rules, and checked deployment gate continue to apply.
+- Checked Preview publication passed. [Foundation run 46574553776](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/46574553776) passed checks and Preview for `636cf55261a33bc9a0df6acf47a0ed4a3fd8e098`. The [stable Preview](https://expences-record-auth-preview.vercel.app) and checked deployment URL resolve to READY deployment `dpl_7sTLqpKrwzY6K4rTN998F68C9jbz`.
+- Hosted read-only smoke verified the sort control and both options in the deployed bundle. November and Year total each returned 27 categories from the isolated test workbook, anonymous access returned 401, and health passed. The test workbook's December period is unconfigured. Owner phone review remains open.
+- The owner approved Production release with “Ok, push to prod.” This closes Preview review for the checked sorter revision `636cf55`. The release approval does not assert a fresh physical-device test.
+- Production preflight verified the expected feature and main refs, successful checked Preview, no open pull requests depending on this feature branch, and the existing READY Production and Preview deployments. The sorter uses the existing application and workbook configuration.
