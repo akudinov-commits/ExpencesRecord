@@ -18,7 +18,7 @@ See [feature architecture](./statistics-category-sort/feature-architecture.md).
 
 - [x] [01 — Implement and verify sorting](./statistics-category-sort/01-statistics-category-sort-implement.md)
 - [x] [02 — Verify approved Preview](./statistics-category-sort/02-statistics-category-sort-preview.md)
-- [ ] [03 — Release and close after approval](./statistics-category-sort/03-statistics-category-sort-release.md)
+- [x] [03 — Release and close after approval](./statistics-category-sort/03-statistics-category-sort-release.md)
 
 ## Notes
 
@@ -32,3 +32,6 @@ See [feature architecture](./statistics-category-sort/feature-architecture.md).
 - Hosted read-only smoke verified the sort control and both options in the deployed bundle. November and Year total each returned 27 categories from the isolated test workbook, anonymous access returned 401, and health passed. The test workbook's December period is unconfigured. Owner phone review remains open.
 - The owner approved Production release with “Ok, push to prod.” This closes Preview review for the checked sorter revision `636cf55`. The release approval does not assert a fresh physical-device test.
 - Production preflight verified the expected feature and main refs, successful checked Preview, no open pull requests depending on this feature branch, and the existing READY Production and Preview deployments. The sorter uses the existing application and workbook configuration.
+- Step 03 complete. Main merge `a887b7a4e8d6d684cd4d412313c5bf6fa63cac3a` passed [Foundation run 46575423128](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/46575423128). Vercel built the audited exact export with 405 tracked files and zero private-value matches, using the existing Production configuration. [Production](https://expences-record.vercel.app) serves READY deployment `dpl_5R1g32TLXALjwdPrYbTLA5JykN1c` with the exact checked merge and run recorded in deployment metadata.
+- Hosted read-only checks verified both sorting choices in the Production bundle and owner-only category data for December and Year total, each with 20 real workbook categories. December expense entry, health, anonymous denial, the exact Google callback and public asset privacy checks passed. The stable Preview still serves its checked sorter deployment with the separate test workbook.
+- The verified sorter and its Production approval commit are reachable from main. The merged feature branch was deleted locally and on GitHub after checks and deployment verification.

@@ -33,8 +33,9 @@ Foundation interview/tooling choices were reconciled in feature 1 step 01. Featu
 
 [Expense Statistics](archive/expense-statistics-checklist.md) is complete and live in Production. Its archived record contains the release and workbook verification.
 
+[Statistics category sorting](archive/statistics-category-sort-checklist.md) is complete and live in Production.
+
 ## Current features
-- [Sort Statistics category amounts](statistics-category-sort-checklist.md) — reversible amount order is live on the [stable Preview](https://expences-record-auth-preview.vercel.app) for review.
 - [Expense cell Edit](expense-cell-edit-checklist.md) — scaffold only, before preferences; six unchecked steps, structured/custom modes and latest-cell-comment-only policy recorded; design/discovery before implementation.
 - [Production release and iPhone setup](production-release-iphone-setup-checklist.md) — main merge and real-workbook Production are verified with 736 tests and actual deployment/security/read-only checks; all four steps complete after user-confirmed iPhone installation and Google sign-in.
 - [Realistic test workbook mock](realistic-workbook-mock-checklist.md) — all three steps complete: synthetic Sep/Oct/Nov/Totals, 25 categories/eight currencies, exact old-sheet preservation, FX change/revert, 734 tests and checked Preview/read-only hosted verification passed. Retained for review on the UI branch.

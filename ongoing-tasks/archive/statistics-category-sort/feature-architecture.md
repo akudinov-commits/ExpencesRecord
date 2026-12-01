@@ -4,4 +4,4 @@ The existing Statistics screen receives an ordered list of labels and numeric am
 
 Sort finite amounts numerically. Keep missing amounts at the end in either direction and retain input order among equal amounts. Preserve the existing amount formatting and color associations. Reuse the existing Field and native Select for the Sort by amount control above the list.
 
-See [ADR 010](../../adr/010-read-existing-expense-statistics.md) and the [archived Statistics feature](../archive/expense-statistics-checklist.md).
+See [ADR 010](../../../adr/010-read-existing-expense-statistics.md) and the [archived Statistics feature](../expense-statistics-checklist.md).

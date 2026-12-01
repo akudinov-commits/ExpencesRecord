@@ -27,4 +27,4 @@ Frontend and verification.
 ## References
 
 - [Feature architecture](feature-architecture.md)
-- [Execution protocol](../../prompts/execution.md)
+- [Execution protocol](../../../prompts/execution.md)

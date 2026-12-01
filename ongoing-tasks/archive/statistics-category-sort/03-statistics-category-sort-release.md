@@ -22,4 +22,4 @@ Production release and branch lifecycle.
 
 ## References
 
-- [Branch lifecycle](../../docs/methodology/task-workflow.md#branch-lifecycle)
+- [Branch lifecycle](../../../docs/methodology/task-workflow.md#branch-lifecycle)
