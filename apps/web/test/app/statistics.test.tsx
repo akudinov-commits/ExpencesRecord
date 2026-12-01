@@ -199,10 +199,46 @@ test('keeps fitting Cyrillic words whole and associates each leader with its sli
   const book = Array.from(chart.querySelectorAll('[data-slice-lane]')).find(item => item.textContent === 'Книги')!;
   expect(book.querySelectorAll('tspan')).toHaveLength(1);
   const list = document.querySelectorAll('.statistics-category-list li');
-  for (const [index, category] of categories.entries()) {
+  for (const category of categories) {
     const lane = Array.from(chart.querySelectorAll('[data-slice-lane]')).find(item => item.textContent === category.label)!;
-    const swatch = list[index]!.querySelector<HTMLElement>('.statistics-category-swatch')!;
+    const row = Array.from(list).find(item => item.querySelector('.statistics-category-label')?.textContent === category.label)!;
+    const swatch = row.querySelector<HTMLElement>('.statistics-category-swatch')!;
     expect(lane.querySelector<SVGElement>('polyline')!.style.stroke).toBe(swatch.style.backgroundColor);
     expect(lane.querySelector<SVGElement>('circle')!.style.fill).toBe(swatch.style.backgroundColor);
   }
+});
+
+test('sorts category amounts stably in either direction and retains the choice across periods', async () => {
+  vi.setSystemTime(new Date(2026, 10, 27, 12));
+  const categories = [
+    { label: 'Zero', amount: 0 }, { label: 'First tie', amount: 10 },
+    { label: 'Missing', amount: null }, { label: 'Negative', amount: -5 },
+    { label: 'Second tie', amount: 10 }, { label: 'Largest', amount: 50 },
+  ];
+  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+    const query = new URL(String(url), 'http://localhost').searchParams;
+    return query.get('view') === 'category'
+      ? json({ availableYears: [2026], year: 2026, period: query.get('period'), data: { currency: 'KZT', categories } })
+      : json(response(2026, '11'));
+  }));
+  await open();
+  fireEvent.change(screen.getByLabelText('View'), { target: { value: 'category' } });
+  await screen.findByText('50.00 KZT');
+  const rowNames = () => Array.from(document.querySelectorAll('.statistics-category-list li .statistics-category-label'), row => row.textContent);
+  const swatch = (name: string) => Array.from(document.querySelectorAll('.statistics-category-list li')).find(row => row.querySelector('.statistics-category-label')?.textContent === name)!.querySelector<HTMLElement>('.statistics-category-swatch')!.style.backgroundColor;
+  expect(screen.getByLabelText('Sort by amount')).toHaveValue('highest');
+  expect(rowNames()).toEqual(['Largest', 'First tie', 'Second tie', 'Zero', 'Negative', 'Missing']);
+  const chart = document.querySelector('.statistics-pie')!.getAttribute('style');
+  const largestColor = swatch('Largest');
+  const tieColor = swatch('First tie');
+  fireEvent.change(screen.getByLabelText('Sort by amount'), { target: { value: 'lowest' } });
+  expect(rowNames()).toEqual(['Negative', 'Zero', 'First tie', 'Second tie', 'Largest', 'Missing']);
+  expect(swatch('Largest')).toBe(largestColor);
+  expect(swatch('First tie')).toBe(tieColor);
+  expect(document.querySelector('.statistics-pie')!.getAttribute('style')).toBe(chart);
+  fireEvent.change(screen.getByLabelText('Period'), { target: { value: 'year' } });
+  await waitFor(() => expect(screen.getByLabelText('Sort by amount')).toHaveValue('lowest'));
+  expect(rowNames()).toEqual(['Negative', 'Zero', 'First tie', 'Second tie', 'Largest', 'Missing']);
+  fireEvent.change(screen.getByLabelText('Sort by amount'), { target: { value: 'highest' } });
+  expect(rowNames()).toEqual(['Largest', 'First tie', 'Second tie', 'Zero', 'Negative', 'Missing']);
 });
