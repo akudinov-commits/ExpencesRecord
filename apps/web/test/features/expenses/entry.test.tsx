@@ -89,3 +89,21 @@ test('Today uses tap-time local date after rollover and preserves the draft with
 test('Today on the selected date preserves the same-day deduction and avoids reload',async()=>{
  const client=expenseClient();client.context.mockImplementation(async date=>({state:'ok',value:{...context,date,categories:[{...context.categories[0]!,deduction:{state:'none'}},{...context.categories[1]!,recordedExpense:{date,status:'empty'}}]}}));open(client);await choose();fireEvent.change(screen.getByLabelText('Deduct category (optional)'),{target:{value:'electronics'}});const calls=client.context.mock.calls.length;fireEvent.click(screen.getByRole('button',{name:'Go to today'}));expect(screen.getByLabelText('Deduct category (optional)')).toHaveValue('electronics');expect(client.context).toHaveBeenCalledTimes(calls);expect(client.preview).not.toHaveBeenCalled();
 });
+
+test('groups pasted amount while sending plain value to preview',async()=>{
+ const {client}=open();await choose();const input=screen.getByLabelText('Amount');fireEvent.change(input,{target:{value:'1\u00a0234\u202f567.00'}});expect(input).toHaveValue('1 234 567.00');fireEvent.click(screen.getByRole('button',{name:'Submit'}));await waitFor(()=>expect(client.preview).toHaveBeenCalledWith(expect.objectContaining({amounts:['1234567']}),'memory-csrf'));
+});
+
+test('keeps caret around grouping spaces for insertion, replacement and deletion',async()=>{
+ open();await choose();const input=screen.getByLabelText('Amount') as HTMLInputElement;input.focus();
+ fireEvent.change(input,{target:{value:'1234567,00',selectionStart:7,selectionEnd:7}});expect(input).toHaveValue('1 234 567,00');expect(input.selectionStart).toBe(9);
+ input.setSelectionRange(3,3);fireEvent.change(input,{target:{value:'1 2934 567,00',selectionStart:4,selectionEnd:4}});expect(input).toHaveValue('12 934 567,00');expect(input.selectionStart).toBe(4);
+ input.setSelectionRange(0,3);fireEvent.change(input,{target:{value:'8 934 567,00',selectionStart:1,selectionEnd:1}});expect(input).toHaveValue('8 934 567,00');expect(input.selectionStart).toBe(1);
+ input.setSelectionRange(2,2);fireEvent.keyDown(input,{key:'Backspace'});expect(input).toHaveValue('934 567,00');expect(input.selectionStart).toBe(0);
+ input.setSelectionRange(3,3);fireEvent.keyDown(input,{key:'Delete'});expect(input).toHaveValue('93 467,00');expect(input.selectionStart).toBe(4);
+});
+
+test('fraction spaces remain invalid and modifier deletion is left to the browser',async()=>{
+ const {client}=open();await choose();const input=screen.getByLabelText('Amount') as HTMLInputElement;fireEvent.change(input,{target:{value:'1.2 3'}});expect(input).toHaveValue('1.2 3');fireEvent.click(screen.getByRole('button',{name:'Submit'}));expect(input).toHaveAttribute('aria-invalid','true');expect(client.preview).not.toHaveBeenCalled();input.setSelectionRange(4,4);expect(fireEvent.keyDown(input,{key:'Backspace'})).toBe(true);expect(input).toHaveValue('1.2 3');
+ fireEvent.change(input,{target:{value:'1234'}});input.setSelectionRange(2,2);expect(fireEvent.keyDown(input,{key:'Backspace',ctrlKey:true})).toBe(true);expect(input).toHaveValue('1 234');
+});

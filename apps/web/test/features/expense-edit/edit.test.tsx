@@ -76,3 +76,7 @@ test('formula/comment markup is rendered as plain text without executable elemen
 test('known failed comment-only save keeps the draft for a newly reviewed retry',async()=>{
  const f=open();f.client.save.mockResolvedValue({state:'ok',value:{expense:'unchanged',comment:'failed'}});await screen.findByLabelText('Comment (optional)');fireEvent.change(screen.getByLabelText('Comment (optional)'),{target:{value:'Retained failed comment'}});await review();fireEvent.click(screen.getByRole('button',{name:'Save changes'}));await screen.findByText(/Changes were not saved/);fireEvent.click(screen.getByRole('button',{name:'Load current cell'}));await waitFor(()=>expect(f.client.snapshot).toHaveBeenCalledTimes(2));expect(screen.getByLabelText('Comment (optional)')).toHaveValue('Retained failed comment');expect(f.client.save).toHaveBeenCalledOnce();
 });
+
+test('groups structured amount and sends ungrouped decimal text',async()=>{
+ const f=open();await changeAmount('1234567.00');expect(screen.getByLabelText('Amount 1')).toHaveValue('1 234 567.00');await review();expect(f.client.preview.mock.calls[0]![0].replacement).toMatchObject({mode:'structured',rows:[{amount:'1234567.00',currency:'KZT'},{amount:'10',currency:'AED'}]});
+});
