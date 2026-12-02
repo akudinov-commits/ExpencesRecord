@@ -6,7 +6,7 @@ export interface StatisticsResponse {
   availableYears: number[];
   year: number;
   period: string;
-  data: null | { currency: string; total: number | null; points: StatisticsPoint[] } | { currency: string; categories: { label: string; amount: number | null }[] };
+  data: null | { currency: string; total: number | null; chf?: { total: number | null; core?: number | null; ticketsAndHotels?: number | null }; points: StatisticsPoint[] } | { currency: string; categories: { label: string; amount: number | null; chfAmount?: number | null }[] };
 }
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -34,16 +34,23 @@ export async function readStatistics(year: number, period: string, view: 'time' 
     const data = record(raw.data);
     if (view === 'category') {
       if (!data || typeof data.currency !== 'string' || !/^[A-Z]{3}$/.test(data.currency) || !Array.isArray(data.categories) || data.categories.length > 200) return null;
-      const categories: { label: string; amount: number | null }[] = [];
+      const categories: { label: string; amount: number | null; chfAmount?: number | null }[] = [];
       for (const value of data.categories) {
         const category = record(value);
         if (!category || typeof category.label !== 'string' || !category.label.trim() || !amount(category.amount)) return null;
-        categories.push({ label: category.label, amount: category.amount });
+        categories.push({ label: category.label, amount: category.amount, ...(period === 'year' && category.chfAmount !== undefined && amount(category.chfAmount) ? { chfAmount: category.chfAmount } : {}) });
       }
       return { availableYears, year, period, data: { currency: data.currency, categories } };
     }
     if (!data || typeof data.currency !== 'string' || !/^[A-Z]{3}$/.test(data.currency)
       || !amount(data.total) || !Array.isArray(data.points) || data.points.length > 31) return null;
+    let chf: { total: number | null; core?: number | null; ticketsAndHotels?: number | null } | undefined;
+    if (data.chf !== undefined) {
+      const rawChf = record(data.chf);
+      if (rawChf && amount(rawChf.total) && (rawChf.core === undefined || amount(rawChf.core)) && (rawChf.ticketsAndHotels === undefined || amount(rawChf.ticketsAndHotels))) {
+        chf = { total: rawChf.total, ...(rawChf.core === undefined ? {} : { core: rawChf.core }), ...(rawChf.ticketsAndHotels === undefined ? {} : { ticketsAndHotels: rawChf.ticketsAndHotels }) };
+      }
+    }
     const prefix = period === 'year' ? `${year}-` : `${year}-${period}-`;
     const limit = period === 'year' ? 12 : new Date(year, Number(period), 0).getDate();
     const points: StatisticsPoint[] = [];
@@ -54,7 +61,7 @@ export async function readStatistics(year: number, period: string, view: 'time' 
       if (!point || point.key !== expectedKey || position > limit || !amount(point.amount)) return null;
       points.push({ key: expectedKey, amount: point.amount });
     }
-    return { availableYears, year, period, data: { currency: data.currency, total: data.total, points } };
+    return { availableYears, year, period, data: { currency: data.currency, total: data.total, points, ...(chf ? { chf } : {}) } };
   } catch {
     return null;
   }

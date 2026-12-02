@@ -28,10 +28,13 @@ export function statisticsController(query?: StatisticsQuery) {
         period: result.period,
         data: result.data && 'categories' in result.data ? {
           currency: result.data.currency,
-          categories: result.data.categories.map(({ label, amount }) => ({ label, amount })),
+          categories: result.data.categories.map(({ label, amount, chfAmount }) => ({
+            label, amount, ...(chfAmount === undefined ? {} : { chfAmount }),
+          })),
         } : result.data ? {
           currency: result.data.currency,
           total: result.data.total,
+          ...(result.data.chf ? { chf: { total: result.data.chf.total, ...(result.data.chf.core === undefined ? {} : { core: result.data.chf.core }), ...(result.data.chf.ticketsAndHotels === undefined ? {} : { ticketsAndHotels: result.data.chf.ticketsAndHotels }) } } : {}),
           points: result.data.points.map(({ key, amount }) => ({ key, amount })),
         } : null,
       });

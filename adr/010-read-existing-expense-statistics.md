@@ -16,6 +16,10 @@ Use the existing allowed-owner and read-only Sheets infrastructure. Add one prot
 
 The owner also approved a category breakdown based on the workbook's existing pie chart sources. Use verified label and value ranges for each configured month and year. Accept optional `view=category` on the protected Statistics query, preserve the time-mode contract, and return existing category figures in source order. The application remains read-only and Sheets retains ownership of the calculations.
 
+### Annual category equivalents in CHF
+
+The owner approved displaying annual categories in CHF while keeping the workbook untouched. The application reads the existing annual rate from the summary tab (Totals!J2 in the real 2026 workbook) and divides each annual category total by that rate for display. Google Sheets supplies the category totals and the FX rate. Chart proportions and sorting still use the original series. The rate and its cell binding stay private.
+
 ## Consequences
 
 The workbook retains authority over FX and period totals. Both views use the same monthly source, and adding a new year requires verifying and mapping its existing total cells. The application can identify an unavailable monthly total directly even when the workbook's summary links would substitute zero. See the [feature architecture](../ongoing-tasks/archive/expense-statistics/feature-architecture.md) for the wire contract and screen proposal.

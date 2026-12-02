@@ -56,3 +56,31 @@ test('category mode returns bounded month and year sources through the protected
     expect((await app.inject({url:'/api/expense-statistics?year=2099&period=01&view=category&view=category',headers:{cookie}})).statusCode).toBe(400);
   } finally { await app.close(); }
 });
+
+test('protected route projects configured CHF amounts without addresses', async () => {
+  const config = parseAuthConfiguration(authEnvironment);
+  const now = Math.floor(Date.now() / 1000);
+  const cookie = `__Host-expences_session=${await sessionCodec(config.sessionKey, config.appOrigin).seal({ subject: config.allowedSubject, version: config.sessionVersion, csrf: 'synthetic', issuedAt: now, expiresAt: now + 604800 })}`;
+  const reader = { listSheets: vi.fn<SheetReader['listSheets']>().mockResolvedValue([{title:'Synthetic January',rowCount:65,columnCount:30},{title:'Totals',rowCount:30,columnCount:30}]), readCells: vi.fn<SheetReader['readCells']>().mockImplementation(async (_id,title,b) => (title === 'Totals' ? [{row:17,column:11,value:12},{row:16,column:11,value:0}] : [{row:37,column:5,value:0}]).filter(c=>c.row>=b.startRow&&c.row<=b.endRow&&c.column>=b.startColumn&&c.column<=b.endColumn)) };
+  const credentials = { get: vi.fn(async () => ({ subject: config.allowedSubject, accessToken: 'synthetic' })) };
+  const stats = JSON.stringify({years:[{year:2099,annualTotal:{sheetTitle:'Totals',cell:'E17'},annualChfTotals:{total:'K17',core:'K16',ticketsAndHotels:'L16'},months:[{month:1,dailyTotalColumn:'B',monthlyTotalCell:'B38',monthlyChfTotalCell:'E37'}]}]});
+  const app = createConfiguredApp({...authEnvironment,...mappingEnvironment(),EXPENSE_STATISTICS_JSON:stats},false,{reader,credentials});
+  try {
+    expect((await app.inject('/api/expense-statistics?year=2099&period=01')).statusCode).toBe(401);
+    const month = await app.inject({url:'/api/expense-statistics?year=2099&period=01',headers:{cookie}});
+    expect(month.json().data.chf).toEqual({total:0});
+    const annual = await app.inject({url:'/api/expense-statistics?year=2099&period=year',headers:{cookie}});
+    expect(annual.json().data.chf).toEqual({total:12,core:0,ticketsAndHotels:null});
+    expect(annual.body).not.toMatch(/K17|K16|L16|sheetTitle/);
+  } finally { await app.close(); }
+});
+
+test('protected annual category route projects CHF equivalents without the private rate', async () => {
+  const config = parseAuthConfiguration(authEnvironment); const now = Math.floor(Date.now()/1000);
+  const cookie = `__Host-expences_session=${await sessionCodec(config.sessionKey,config.appOrigin).seal({subject:config.allowedSubject,version:config.sessionVersion,csrf:'synthetic',issuedAt:now,expiresAt:now+604800})}`;
+  const reader = {listSheets:vi.fn<SheetReader['listSheets']>().mockResolvedValue([{title:'Totals',rowCount:65,columnCount:30}]),readCells:vi.fn<SheetReader['readCells']>().mockImplementation(async (_id,_title,b)=>[{row:21,column:1,value:'Food'},{row:21,column:2,value:20},{row:2,column:10,value:4}].filter(c=>c.row>=b.startRow&&c.row<=b.endRow&&c.column>=b.startColumn&&c.column<=b.endColumn))};
+  const credentials={get:vi.fn(async()=>({subject:config.allowedSubject,accessToken:'synthetic'}))};
+  const stats=JSON.stringify({years:[{year:2099,annualTotal:{sheetTitle:'Totals',cell:'E17'},annualCategories:{labels:'A21:A21',amounts:'B21:B21'},annualCategoriesChfRateCell:'J2',months:[]}]});
+  const app=createConfiguredApp({...authEnvironment,...mappingEnvironment(),EXPENSE_STATISTICS_JSON:stats},false,{reader,credentials});
+  try { const r=await app.inject({url:'/api/expense-statistics?year=2099&period=year&view=category',headers:{cookie}}); expect(r.statusCode).toBe(200); expect(r.json().data.categories).toEqual([{label:'Food',amount:20,chfAmount:5}]); expect(r.body).not.toMatch(/J2|rate|sheetTitle/i); } finally {await app.close();}
+});

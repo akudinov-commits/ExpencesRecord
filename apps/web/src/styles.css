@@ -20,7 +20,7 @@ p { margin: 0; line-height: 1.6; }
 .shell { min-height: 100svh; display: grid; place-items: center; padding: max(1.5rem,env(safe-area-inset-top)) max(1.5rem,env(safe-area-inset-right)) max(1.5rem,env(safe-area-inset-bottom)) max(1.5rem,env(safe-area-inset-left)); }
 .intro { width: 100%; max-width: 30rem; }
 .intro > p { color: var(--ui-secondary); }
-.brand-mark { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: .9rem; background: var(--ui-accent); color: var(--ui-on-accent); font-size: 1.5rem; font-weight: 700; }
+.brand-mark { display: block; width: 3rem; height: 3rem; border-radius: .9rem; }
 .auth-panel { display: grid; gap: 1rem; margin-top: 2rem; }
 .auth-panel > button { min-height: 3rem; border: 0; padding: .8rem 1.25rem; border-radius: var(--ui-radius); background: var(--ui-accent); color: var(--ui-on-accent); font: inherit; font-weight: 600; }
 .auth-panel > button:disabled { opacity: .65; }
@@ -84,7 +84,7 @@ p { margin: 0; line-height: 1.6; }
 .statistics { gap: 1rem; }
 .statistics-total { min-height: 7rem; display: grid; align-content: start; gap: .5rem; }
 .statistics-total h3 { color: var(--ui-secondary); }
-.statistics-total > p { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.statistics-total > .statistics-headline { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .statistics-chart { min-width: 0; display: grid; gap: .75rem; }
 .statistics-plot { position: relative; display: flex; height: 9.25rem; margin-top: .5rem; }
 .statistics-baseline { position: absolute; left: 0; right: 0; height: 1px; background: var(--ui-secondary); }
