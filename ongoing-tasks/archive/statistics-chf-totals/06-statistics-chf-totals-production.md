@@ -28,5 +28,5 @@ The combined feature passed the checked Preview and read-only hosted verificatio
 ## References
 
 - [Feature architecture](feature-architecture.md)
-- [Production guide](../../docs/production-and-iphone.md)
-- [Trunk workflow](../../docs/methodology/task-workflow.md#branch-lifecycle)
+- [Production guide](../../../docs/production-and-iphone.md)
+- [Trunk workflow](../../../docs/methodology/task-workflow.md#branch-lifecycle)

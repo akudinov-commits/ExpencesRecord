@@ -26,5 +26,5 @@ Extend the existing private Statistics mapping, query result, UI client and tota
 ## References
 
 - [Feature architecture](feature-architecture.md)
-- [ADR 010](../../adr/010-read-existing-expense-statistics.md)
-- [Execution protocol](../../prompts/execution.md)
+- [ADR 010](../../../adr/010-read-existing-expense-statistics.md)
+- [Execution protocol](../../../prompts/execution.md)

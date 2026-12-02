@@ -14,7 +14,7 @@ Show the workbook's existing CHF spending totals alongside KZT in Statistics.
 
 ## Architecture
 
-See [feature architecture](./statistics-chf-totals/feature-architecture.md) and [ADR 010](../adr/010-read-existing-expense-statistics.md).
+See [feature architecture](./statistics-chf-totals/feature-architecture.md) and [ADR 010](../../adr/010-read-existing-expense-statistics.md).
 
 ## Steps
 
@@ -23,7 +23,7 @@ See [feature architecture](./statistics-chf-totals/feature-architecture.md) and 
 - [x] [03 — Implement CHF for annual categories](./statistics-chf-totals/03-statistics-chf-totals-annual-categories.md)
 - [x] [04 — Package the approved app icon](./statistics-chf-totals/04-statistics-chf-totals-app-icon.md)
 - [x] [05 — Publish category CHF and the icon to Preview](./statistics-chf-totals/05-statistics-chf-totals-preview-with-icon.md)
-- [ ] [06 — Release to Production and close](./statistics-chf-totals/06-statistics-chf-totals-production.md)
+- [x] [06 — Release to Production and close](./statistics-chf-totals/06-statistics-chf-totals-production.md)
 
 ## Notes
 
@@ -53,3 +53,7 @@ See [feature architecture](./statistics-chf-totals/feature-architecture.md) and 
 - Read-only hosted verification matched all 27 annual category CHF equivalents to the App Testing workbook's existing category totals and annual rate. Monthly categories and the annual Over time chart remain KZT. The app denied anonymous Statistics access.
 - Hosted health, HTML, standalone manifest and sign-in bundle passed inspection. All three deployed icon PNGs matched the checked 180, 192 and 512 pixel assets byte for byte. Physical iPhone review was not performed. The deployable revision was pushed and this verification record is retained locally until the next branch update.
 - The owner approved promoting the combined CHF and three-line receipt icon release to Production after the checked Preview.
+- [Main Foundation run 46873411095](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/46873411095) passed for exact merge f3abb3618a4fb3dfbe435378417995cb906b059a. Only the existing Production Statistics Secret was updated. The verified bindings use E37 on Jan–Dec, Totals K17/K16/L16 for yearly CHF totals, and Totals J2 for the annual category rate. Both workbooks remained read-only.
+- Vercel built a clean 418-file export of checked main. Production serves READY deployment dpl_2ews9zDqbfay2pP6GEkCgjB4xzrV with the covered source and checks run recorded in its metadata. Stable Preview remained on its separate checked deployment.
+- Hosted verification matched all 20 annual category equivalents, November and December CHF totals, and the annual headline and breakdown with the real workbook. Daily and annual chart values and monthly categories still use KZT. December expense context, health, Google callback, anonymous denial and client privacy passed. All three hosted receipt PNGs matched the checked files byte for byte. Authenticated probes used a short-lived operator test session. Physical iPhone icon refresh was not checked.
+- The local and remote feature tips were verified ancestors of checked main and had no open PR or feature checkout. The merged branch was removed locally and on GitHub. The feature is archived with its complete step records.

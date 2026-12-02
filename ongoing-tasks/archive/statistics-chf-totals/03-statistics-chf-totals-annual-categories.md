@@ -26,5 +26,5 @@ Use an optional private annualCategoriesChfRateCell binding on the existing annu
 ## References
 
 - [Feature architecture](feature-architecture.md)
-- [ADR 010](../../adr/010-read-existing-expense-statistics.md)
-- [Execution protocol](../../prompts/execution.md)
+- [ADR 010](../../../adr/010-read-existing-expense-statistics.md)
+- [Execution protocol](../../../prompts/execution.md)

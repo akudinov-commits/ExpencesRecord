@@ -27,5 +27,5 @@ The Foundation pipeline checks and deploys feature branches. The stable Preview 
 ## References
 
 - [Feature architecture](feature-architecture.md)
-- [Execution protocol](../../prompts/execution.md)
-- [Foundation workflow](../../.github/workflows/foundation.yml)
+- [Execution protocol](../../../prompts/execution.md)
+- [Foundation workflow](../../../.github/workflows/foundation.yml)

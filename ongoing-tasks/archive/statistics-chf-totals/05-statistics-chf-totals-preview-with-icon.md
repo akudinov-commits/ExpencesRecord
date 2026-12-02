@@ -25,5 +25,5 @@ Use the existing Preview-only Statistics Secret to bind the annual category rate
 ## References
 
 - [Feature architecture](feature-architecture.md)
-- [Foundation workflow](../../.github/workflows/foundation.yml)
-- [Execution protocol](../../prompts/execution.md)
+- [Foundation workflow](../../../.github/workflows/foundation.yml)
+- [Execution protocol](../../../prompts/execution.md)

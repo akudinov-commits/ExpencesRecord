@@ -25,4 +25,4 @@ Package the approved artwork as opaque square PNGs at 180, 192 and 512 pixels. E
 ## References
 
 - [Feature architecture](feature-architecture.md)
-- [Execution protocol](../../prompts/execution.md)
+- [Execution protocol](../../../prompts/execution.md)
