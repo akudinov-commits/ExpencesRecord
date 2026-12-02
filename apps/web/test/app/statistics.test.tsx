@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import App from '../../src/app/App.js';
 import { deferred, expenseClient } from '../support/expenses.js';
@@ -265,4 +265,17 @@ test('malformed optional CHF leaves the KZT total usable', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({...response(2026,'11'),data:{...response(2026,'11').data,chf:{total:'invalid'}}})));
   await open();
   expect(await screen.findByText('99.25 KZT')).toBeVisible();
+});
+
+test('annual category currency selector preserves chart and sort order', async () => {
+  vi.setSystemTime(new Date(2026,10,27,12));
+  vi.stubGlobal('fetch',vi.fn(async (url:string|URL|Request)=>{const q=new URL(String(url),'http://localhost').searchParams; const period=q.get('period')!; return q.get('view')==='category' ? json({availableYears:[2026],year:2026,period,data:{currency:'KZT',categories:[{label:'Food',amount:20,chfAmount:5},{label:'Zero',amount:0,chfAmount:0},{label:'Bad',amount:-4,chfAmount:'invalid'},{label:'Missing',amount:null,chfAmount:null}]}}) : json(response(2026,period));}));
+  await open(); fireEvent.change(screen.getByLabelText('Period'),{target:{value:'year'}}); fireEvent.change(screen.getByLabelText('View'),{target:{value:'category'}});
+  await screen.findByText('20.00 KZT'); const chart=document.querySelector('.statistics-pie')!.getAttribute('style'); const rows=()=>Array.from(document.querySelectorAll('.statistics-category-list .statistics-category-label'),x=>x.textContent);
+  const before=rows();
+  const section = within(screen.getByRole('region',{name:'Statistics'}));
+  expect(section.getByLabelText('Currency')).toHaveValue('KZT'); fireEvent.change(section.getByLabelText('Currency'),{target:{value:'CHF'}});
+  expect(screen.getByText('5.00 CHF')).toBeVisible(); expect(screen.getByText('0.00 CHF')).toBeVisible(); expect(screen.getByText(/annual.*rate/i)).toBeVisible();
+  expect(document.querySelector('.statistics-pie')!.getAttribute('style')).toBe(chart); expect(rows()).toEqual(before);
+  fireEvent.change(screen.getByLabelText('Period'),{target:{value:'11'}}); await screen.findByText('20.00 KZT'); expect(section.queryByLabelText('Currency')).toBeNull();
 });

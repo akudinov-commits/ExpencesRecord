@@ -6,7 +6,7 @@ export interface StatisticsResponse {
   availableYears: number[];
   year: number;
   period: string;
-  data: null | { currency: string; total: number | null; chf?: { total: number | null; core?: number | null; ticketsAndHotels?: number | null }; points: StatisticsPoint[] } | { currency: string; categories: { label: string; amount: number | null }[] };
+  data: null | { currency: string; total: number | null; chf?: { total: number | null; core?: number | null; ticketsAndHotels?: number | null }; points: StatisticsPoint[] } | { currency: string; categories: { label: string; amount: number | null; chfAmount?: number | null }[] };
 }
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -34,11 +34,11 @@ export async function readStatistics(year: number, period: string, view: 'time' 
     const data = record(raw.data);
     if (view === 'category') {
       if (!data || typeof data.currency !== 'string' || !/^[A-Z]{3}$/.test(data.currency) || !Array.isArray(data.categories) || data.categories.length > 200) return null;
-      const categories: { label: string; amount: number | null }[] = [];
+      const categories: { label: string; amount: number | null; chfAmount?: number | null }[] = [];
       for (const value of data.categories) {
         const category = record(value);
         if (!category || typeof category.label !== 'string' || !category.label.trim() || !amount(category.amount)) return null;
-        categories.push({ label: category.label, amount: category.amount });
+        categories.push({ label: category.label, amount: category.amount, ...(period === 'year' && category.chfAmount !== undefined && amount(category.chfAmount) ? { chfAmount: category.chfAmount } : {}) });
       }
       return { availableYears, year, period, data: { currency: data.currency, categories } };
     }

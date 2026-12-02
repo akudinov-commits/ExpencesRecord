@@ -28,7 +28,9 @@ export function statisticsController(query?: StatisticsQuery) {
         period: result.period,
         data: result.data && 'categories' in result.data ? {
           currency: result.data.currency,
-          categories: result.data.categories.map(({ label, amount }) => ({ label, amount })),
+          categories: result.data.categories.map(({ label, amount, chfAmount }) => ({
+            label, amount, ...(chfAmount === undefined ? {} : { chfAmount }),
+          })),
         } : result.data ? {
           currency: result.data.currency,
           total: result.data.total,

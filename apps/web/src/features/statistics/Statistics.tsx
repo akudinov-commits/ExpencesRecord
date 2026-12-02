@@ -22,6 +22,7 @@ function pointLabel(key: string, annual: boolean) {
 export function Statistics({ onBack }: { onBack: () => void }) {
   const [today] = useState(() => new Date());
   const [view, setView] = useState<'time' | 'category'>('time');
+  const [categoryCurrency, setCategoryCurrency] = useState<'base' | 'CHF'>('base');
   const [sortOrder, setSortOrder] = useState<'highest' | 'lowest'>('highest');
   const [year, setYear] = useState(today.getFullYear());
   const [period, setPeriod] = useState(String(today.getMonth() + 1).padStart(2, '0'));
@@ -50,9 +51,13 @@ export function Statistics({ onBack }: { onBack: () => void }) {
     return () => { active = false; };
   }, [year, period, view, attempt]);
 
+  useEffect(() => { setCategoryCurrency('base'); }, [year, period, view]);
+
   const annual = period === 'year';
   const data = result?.data && 'points' in result.data ? result.data : null;
   const categoryData = result?.data && 'categories' in result.data ? result.data : null;
+  const hasCategoryChf = annual && categoryData?.currency !== 'CHF' && (categoryData?.categories.some(item => typeof item.chfAmount === 'number') ?? false);
+  const showCategoryChf = hasCategoryChf && categoryCurrency === 'CHF';
   const palette = ['#168b83', '#3c77b4', '#c37a46', '#9871b1', '#6b9b50', '#cf6877', '#4c99a5', '#b29a4a', '#6685a0', '#a37663', '#888ab5', '#7d9f80', '#bc8b9b', '#678f8b', '#b87a5e', '#8a7795', '#9b9d58', '#6b91b8', '#bc906a', '#729c9f'] as const;
   const sortedCategories = (categoryData?.categories ?? []).map((item, index) => ({ item, index }))
     .sort((a, b) => {
@@ -110,6 +115,11 @@ export function Statistics({ onBack }: { onBack: () => void }) {
         <Button variant="quiet" onClick={() => setAttempt(value => value + 1)}>Retry</Button>
       </> : !categoryData ? <Notice occurrence={`${year}:${period}:${view}`}>No categories available</Notice> : <>
         {slices.length ? <LabeledPie slices={slices} background={`conic-gradient(${slices.map(slice => `${slice.color} ${slice.start}% ${slice.end}%`).join(', ')})`} /> : <Notice occurrence={`${year}:${period}:${view}:empty`}>No positive category amounts</Notice>}
+        {hasCategoryChf && <><Field id="statistics-currency" label="Currency">{control =>
+          <Select {...control} value={showCategoryChf ? 'CHF' : categoryData.currency} onChange={event => setCategoryCurrency(event.target.value === 'CHF' ? 'CHF' : 'base')}>
+            <option value={categoryData.currency}>{categoryData.currency}</option><option value="CHF">CHF</option>
+          </Select>
+        }</Field><p className="u-help">CHF equivalents use the annual summary rate.</p></>}
         <Field id="statistics-sort" label="Sort by amount">{control =>
           <Select {...control} value={sortOrder} onChange={event => setSortOrder(event.target.value === 'lowest' ? 'lowest' : 'highest')}>
             <option value="highest">Highest first</option>
@@ -118,7 +128,7 @@ export function Statistics({ onBack }: { onBack: () => void }) {
         }</Field>
         <ul className="statistics-category-list">{sortedCategories.map(({ item, index }) => <li key={index}>
           <span className="statistics-category-label"><span aria-hidden="true" className="statistics-category-swatch" style={{ backgroundColor: palette[index % palette.length] }} />{item.label}</span>
-          <span>{money(item.amount, categoryData.currency)}</span>
+          <span>{money(showCategoryChf ? item.chfAmount ?? null : item.amount, showCategoryChf ? 'CHF' : categoryData.currency)}</span>
         </li>)}</ul>
       </>}
     </section> : <><Card className="statistics-total">

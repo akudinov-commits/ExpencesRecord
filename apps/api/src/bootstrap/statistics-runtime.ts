@@ -59,7 +59,7 @@ export function parseStatisticsConfiguration(raw: string | undefined, mapping: M
     throw new StatisticsConfigurationError();
   }
   const years = root.years.map((value: unknown) => {
-    const y = record(value, ['year', 'annualTotal', 'months'], ['annualCategories', 'annualChfTotals']);
+    const y = record(value, ['year', 'annualTotal', 'months'], ['annualCategories', 'annualChfTotals', 'annualCategoriesChfRateCell']);
     const mapped = mapping.years.find(x => x.year === y.year);
     if (!mapped) {
       throw new StatisticsConfigurationError();
@@ -87,7 +87,8 @@ export function parseStatisticsConfiguration(raw: string | undefined, mapping: M
       throw new StatisticsConfigurationError();
     }
     const chf = y.annualChfTotals === undefined ? undefined : record(y.annualChfTotals, ['total'], ['core', 'ticketsAndHotels']);
-    return { ...(chf === undefined ? {} : { annualChfTotals: { total: cell(chf.total), ...(chf.core === undefined ? {} : { core: cell(chf.core) }), ...(chf.ticketsAndHotels === undefined ? {} : { ticketsAndHotels: cell(chf.ticketsAndHotels) }) } }), year: mapped.year, annualTotal: { sheetTitle: annual.sheetTitle, ...cell(annual.cell) }, months, ...(y.annualCategories === undefined ? {} : { annualCategories: categoryRanges(y.annualCategories) }) };
+    return {
+      ...(y.annualCategoriesChfRateCell === undefined ? {} : { annualCategoriesChfRateCell: cell(y.annualCategoriesChfRateCell) }), ...(chf === undefined ? {} : { annualChfTotals: { total: cell(chf.total), ...(chf.core === undefined ? {} : { core: cell(chf.core) }), ...(chf.ticketsAndHotels === undefined ? {} : { ticketsAndHotels: cell(chf.ticketsAndHotels) }) } }), year: mapped.year, annualTotal: { sheetTitle: annual.sheetTitle, ...cell(annual.cell) }, months, ...(y.annualCategories === undefined ? {} : { annualCategories: categoryRanges(y.annualCategories) }) };
   });
   if (new Set(years.map(y => y.year)).size !== years.length) {
     throw new StatisticsConfigurationError();

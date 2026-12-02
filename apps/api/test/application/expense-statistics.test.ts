@@ -161,3 +161,35 @@ test('CHF bindings read selected month and annual values including zero and miss
   expect((await query.execute('owner',2099,'01')).data).toMatchObject({chf:{total:0}});
   expect((await query.execute('owner',2099,'year')).data).toMatchObject({chf:{total:42,core:0,ticketsAndHotels:null}});
 });
+
+test('annual category CHF rate maps finite signed values without affecting monthly reads', async () => {
+  const f = fixture();
+  const input = {years:[{year:2099,annualTotal:{sheetTitle:'Totals',cell:'E17'},annualCategories:{labels:'A21:A24',amounts:'B21:B24'},annualCategoriesChfRateCell:'J2',months:[{month:1,dailyTotalColumn:'B',monthlyTotalCell:'B38',categories:{labels:'A21:A24',amounts:'B21:B24'}}]}]};
+  const stats = parseStatisticsConfiguration(JSON.stringify(input),mapping);
+  let rate: unknown = 2;
+  f.reader.readCells.mockImplementation(async (_id,_title,b) => [{row:21,column:1,value:'Positive'},{row:22,column:1,value:'Zero'},{row:23,column:1,value:'Negative'},{row:24,column:1,value:'Missing'},{row:21,column:2,value:8},{row:22,column:2,value:0},{row:23,column:2,value:-4},{row:2,column:10,value:rate}].filter(c=>c.row>=b.startRow&&c.row<=b.endRow&&c.column>=b.startColumn&&c.column<=b.endColumn) as never);
+  const query = new GetExpenseStatistics('owner',()=>({mapping,statistics:stats}),f.credentials,f.reader);
+  expect((await query.execute('owner',2099,'year','category')).data).toEqual({currency:'KZT',categories:[{label:'Positive',amount:8,chfAmount:4},{label:'Zero',amount:0,chfAmount:0},{label:'Negative',amount:-4,chfAmount:-2},{label:'Missing',amount:null,chfAmount:null}]});
+  for (const invalid of [0,-1,'bad',null,Infinity]) { rate=invalid; expect((await query.execute('owner',2099,'year','category')).data).toEqual({currency:'KZT',categories:[{label:'Positive',amount:8},{label:'Zero',amount:0},{label:'Negative',amount:-4},{label:'Missing',amount:null}]}); }
+  rate = Number.MIN_VALUE;
+  const overflow = await query.execute('owner',2099,'year','category');
+  expect(overflow.data).toMatchObject({ categories: [{ chfAmount: null }, { chfAmount: 0 }, { chfAmount: null }, { chfAmount: null }] });
+  f.reader.readCells.mockClear();
+  await query.execute('owner',2099,'01','category');
+  expect(f.reader.readCells.mock.calls.every(call => call[2].startColumn !== 10)).toBe(true);
+  f.reader.readCells.mockClear();
+  await query.execute('owner',2099,'year');
+  expect(f.reader.readCells.mock.calls.every(call => call[2].startColumn !== 10)).toBe(true);
+});
+
+test('annual CHF-base categories do not read a redundant CHF rate', async () => {
+  const f = fixture();
+  const stats = parseStatisticsConfiguration(JSON.stringify({ years: [{ year: 2099,
+    annualTotal: { sheetTitle: 'Totals', cell: 'E17' }, annualCategories: { labels: 'A21:A21', amounts: 'B21:B21' },
+    annualCategoriesChfRateCell: 'J2', months: [],
+  }] }), mapping);
+  const chfMapping = { years: [{ ...mapping.years[0]!, baseCurrency: 'CHF' }] };
+  const query = new GetExpenseStatistics('owner', () => ({ mapping: chfMapping, statistics: stats }), f.credentials, f.reader);
+  await query.execute('owner', 2099, 'year', 'category');
+  expect(f.reader.readCells.mock.calls.every(call => call[2].startColumn !== 10)).toBe(true);
+});

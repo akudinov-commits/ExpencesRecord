@@ -58,7 +58,7 @@ export default function App({ client = defaultClient, expenseClient = defaultExp
   return (
     <main className="shell">
       <section className="intro" aria-labelledby="app-title">
-        <span className="brand-mark" aria-hidden="true">E</span>
+        <img className="brand-mark" src="/icons/receipt-192.png" alt="" />
         <h1 id="app-title">ExpencesRecord</h1>
         <p>Keep track of everyday spending.</p>
         <div className="auth-panel">

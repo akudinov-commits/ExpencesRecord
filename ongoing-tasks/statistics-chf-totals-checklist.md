@@ -8,7 +8,8 @@ Show the workbook's existing CHF spending totals alongside KZT in Statistics.
 
 - Add a CHF amount under the KZT headline in the month and year Over time views.
 - Show annual core spending and tickets and hotels in CHF where the workbook provides them.
-- Keep chart values and By category in KZT. Read existing formulas through the protected Statistics route with optional private year and month bindings.
+- Keep Over time charts and monthly categories in KZT. Add CHF in the annual By category view using the existing workbook rate and category totals.
+- Package the approved receipt icon for the favicon, Home Screen, manifest and sign-in mark in the same Preview delivery.
 - Verify using synthetic data and the existing read-only 2026 source evidence. Hosted settings and delivery require the corresponding release authorization.
 
 ## Architecture
@@ -18,8 +19,11 @@ See [feature architecture](./statistics-chf-totals/feature-architecture.md) and 
 ## Steps
 
 - [x] [01 — Implement and verify CHF totals](./statistics-chf-totals/01-statistics-chf-totals-implement.md)
-- [ ] [02 — Publish and verify Preview](./statistics-chf-totals/02-statistics-chf-totals-preview.md)
-- [ ] 03 — Release to Production and close (planned · detail written before execution)
+- [x] [02 — Publish and verify Preview](./statistics-chf-totals/02-statistics-chf-totals-preview.md)
+- [x] [03 — Implement CHF for annual categories](./statistics-chf-totals/03-statistics-chf-totals-annual-categories.md)
+- [x] [04 — Package the approved app icon](./statistics-chf-totals/04-statistics-chf-totals-app-icon.md)
+- [ ] [05 — Publish category CHF and the icon to Preview](./statistics-chf-totals/05-statistics-chf-totals-preview-with-icon.md)
+- [ ] 06 — Release to Production and close (planned · detail written before execution)
 
 ## Notes
 
@@ -33,3 +37,15 @@ See [feature architecture](./statistics-chf-totals/feature-architecture.md) and 
 - The owner authorized publishing the CHF feature to the stable Preview on 2026-12-02.
 - Preview guard RED and GREEN under Node 24 and VITEST_MAX_WORKERS=2. The focused Vitest command for tests/delivery/auth-preview-alias.test.ts first returned 13 failures and 14 passes because the old ref was accepted and the CHF feature ref was denied. After rotating the exact ref, all 27 tests passed.
 - Added and read back 14 labeled CHF test cells in the existing App Testing workbook (Sep–Nov D44:E44 and Totals A48:B51). CHF configuration uses those formulas. Vercel confirmed EXPENSE_STATISTICS_JSON remains a Preview-only Secret. No real workbook fitting or Production setting changes were made.
+- [Foundation run 46864926731](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/46864926731) passed checks and Preview for exact commit 735875e3bb81fe8d2ecc24de87cc4ef4844af550. Vercel confirmed the stable Preview resolves to READY deployment dpl_CjuASmJeL4J7QCGMXMVog4NNbnLN from the same commit and feature branch.
+- Hosted read-only verification matched September, October and November CHF headlines, KZT totals and representative daily chart points to the App Testing workbook. Year total and both annual CHF breakdown amounts matched the existing test formulas. The year chart and both category views remained KZT. Health, anonymous app denial and the deployed CHF asset passed using authorized Vercel Preview access and a short-lived test app session.
+- The stable Preview is ready for owner review in Over time → November 2026 or Year total. Physical iPhone review remains unperformed. The checked feature is pushed and the verification record is retained locally for the next reviewed branch update.
+- The owner extended the active feature to display annual categories in CHF while preserving the workbook. The previous Preview remains available for review of the CHF totals.
+- Step 03 was assigned to Terra and reviewed by Sol on the existing CHF feature branch. Workbook accounting and formulas stay unchanged. The app computes display-only annual CHF equivalents from the existing rate and category totals.
+- RED under Node 24 with VITEST_MAX_WORKERS=2. The command `node node_modules/vitest/vitest.mjs run apps/api/test/application/expense-statistics.test.ts apps/api/test/bootstrap/statistics-runtime.test.ts apps/web/test/app/statistics.test.tsx -t 'annual categor'` showed the missing binding, protected response 503 and absent Currency selector. The command `node node_modules/vitest/vitest.mjs run apps/api/test/api/expense-statistics.test.ts apps/web/test/app/statistics.test.tsx -t 'protected category projection|annual category currency'` independently showed the omitted CHF projection and absent selector. The focused application test filtered by CHF-base categories then caught a redundant CHF rate read.
+- GREEN after refactoring. All 52 focused tests passed across the four affected suites. Cases covered missing or invalid rates, explicit zero, negative values, overflow, malformed optional display data, protected field projection, and unchanged pie, ordering and monthly behavior.
+- Final `npm run check` passed 1,055 tests across 77 files, typecheck, lint, dependency boundaries and both builds. No workbook or hosting changes were part of step 03. Hosted and physical iPhone checks remain for delivery.
+- The owner approved the final three-line receipt icon and asked for the combined annual category CHF and icon Preview delivery. Production is outside this approval.
+- Step 04 packaging by Terra and visual review by Sol reused the approved three-line bitmap. The icon files use navy to the edges and include dedicated 180, 192 and 512 pixel PNGs. Browser, Home Screen, manifest and sign-in references point to the new assets.
+- RED under Node 24 with VITEST_MAX_WORKERS=2. The command `node node_modules/vitest/vitest.mjs run tests/delivery/home-screen.test.ts apps/web/test/app/auth.test.tsx` failed three assertions on the old metadata and sign-in mark, with 10 passing. GREEN with the same command passed all 13. Scoped diff checks passed.
+- The private Preview Statistics Secret now adds the existing App Testing annual rate cell B48. Read-only verification confirmed that source and the 27 category labels. This release did not change either spreadsheet.

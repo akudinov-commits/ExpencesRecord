@@ -70,3 +70,12 @@ test.each([['denied', 'This Google account does not have access.'], ['failed', '
   expect(await screen.findByRole('alert')).toHaveTextContent(message);
   expect(screen.queryByText(/private-provider-detail/)).not.toBeInTheDocument();
 });
+
+test('sign-in uses the decorative receipt icon', async () => {
+  const client = { session: vi.fn().mockResolvedValue({ state: 'signed-out' }), logout: vi.fn() };
+  render(<App client={client} />);
+  await screen.findByRole('link', { name: 'Sign in with Google' });
+  const mark = document.querySelector<HTMLImageElement>('.brand-mark');
+  expect(mark?.getAttribute('src')).toBe('/icons/receipt-192.png');
+  expect(mark?.getAttribute('alt')).toBe('');
+});

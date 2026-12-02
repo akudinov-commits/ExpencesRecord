@@ -44,3 +44,19 @@ test('denies anonymous and wrong-owner sessions', async () => {
     await f.app.close();
   }
 });
+
+test('protected category projection includes CHF and strips private fields', async () => {
+  const f = fixture();
+  const category = { label: 'Food', amount: 20, chfAmount: 5, privateRate: 4 };
+  f.query.execute.mockResolvedValue({
+    availableYears: [2099], year: 2099, period: 'year',
+    data: { currency: 'KZT', categories: [category] },
+  });
+  try {
+    const response = await f.app.inject({
+      url: '/api/expense-statistics?year=2099&period=year&view=category', headers: browser,
+    });
+    expect(response.json().data.categories).toEqual([{ label: 'Food', amount: 20, chfAmount: 5 }]);
+    expect(response.body).not.toContain('privateRate');
+  } finally { await f.app.close(); }
+});
