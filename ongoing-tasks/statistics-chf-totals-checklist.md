@@ -22,8 +22,8 @@ See [feature architecture](./statistics-chf-totals/feature-architecture.md) and 
 - [x] [02 — Publish and verify Preview](./statistics-chf-totals/02-statistics-chf-totals-preview.md)
 - [x] [03 — Implement CHF for annual categories](./statistics-chf-totals/03-statistics-chf-totals-annual-categories.md)
 - [x] [04 — Package the approved app icon](./statistics-chf-totals/04-statistics-chf-totals-app-icon.md)
-- [ ] [05 — Publish category CHF and the icon to Preview](./statistics-chf-totals/05-statistics-chf-totals-preview-with-icon.md)
-- [ ] 06 — Release to Production and close (planned · detail written before execution)
+- [x] [05 — Publish category CHF and the icon to Preview](./statistics-chf-totals/05-statistics-chf-totals-preview-with-icon.md)
+- [ ] [06 — Release to Production and close](./statistics-chf-totals/06-statistics-chf-totals-production.md)
 
 ## Notes
 
@@ -49,3 +49,7 @@ See [feature architecture](./statistics-chf-totals/feature-architecture.md) and 
 - Step 04 packaging by Terra and visual review by Sol reused the approved three-line bitmap. The icon files use navy to the edges and include dedicated 180, 192 and 512 pixel PNGs. Browser, Home Screen, manifest and sign-in references point to the new assets.
 - RED under Node 24 with VITEST_MAX_WORKERS=2. The command `node node_modules/vitest/vitest.mjs run tests/delivery/home-screen.test.ts apps/web/test/app/auth.test.tsx` failed three assertions on the old metadata and sign-in mark, with 10 passing. GREEN with the same command passed all 13. Scoped diff checks passed.
 - The private Preview Statistics Secret now adds the existing App Testing annual rate cell B48. Read-only verification confirmed that source and the 27 category labels. This release did not change either spreadsheet.
+- [Foundation run 46871557810](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/46871557810) completed successfully for ee830edaabadeb72f65740f8f1dbcadf9e15b02b. The stable Preview resolves to READY deployment dpl_EU5nvNooYkq6EqQJCY4TZ8tTfYud from that exact revision and feature ref.
+- Read-only hosted verification matched all 27 annual category CHF equivalents to the App Testing workbook's existing category totals and annual rate. Monthly categories and the annual Over time chart remain KZT. The app denied anonymous Statistics access.
+- Hosted health, HTML, standalone manifest and sign-in bundle passed inspection. All three deployed icon PNGs matched the checked 180, 192 and 512 pixel assets byte for byte. Physical iPhone review was not performed. The deployable revision was pushed and this verification record is retained locally until the next branch update.
+- The owner approved promoting the combined CHF and three-line receipt icon release to Production after the checked Preview.
