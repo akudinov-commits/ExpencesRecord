@@ -242,3 +242,27 @@ test('sorts category amounts stably in either direction and retains the choice a
   fireEvent.change(screen.getByLabelText('Sort by amount'), { target: { value: 'highest' } });
   expect(rowNames()).toEqual(['Largest', 'First tie', 'Second tie', 'Zero', 'Negative', 'Missing']);
 });
+
+test('shows CHF totals and rate explanations for month and year', async () => {
+  vi.setSystemTime(new Date(2026, 10, 27, 12));
+  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+    const q = new URL(String(url), 'http://localhost').searchParams;
+    const period = q.get('period')!;
+    return json({...response(2026,period),data:{...response(2026,period).data,chf:period === 'year' ? {total:42,core:0,ticketsAndHotels:3} : {total:0}}});
+  }));
+  await open();
+  expect(await screen.findByText('0.00 CHF')).toBeVisible();
+  expect(screen.getByText(/monthly rate.*excludes.*adjustment/i)).toBeVisible();
+  fireEvent.change(screen.getByLabelText('Period'),{target:{value:'year'}});
+  expect(await screen.findByText('42.00 CHF')).toBeVisible();
+  expect(screen.getByText(/core spending/i)).toHaveTextContent('0.00 CHF');
+  expect(screen.getByText(/tickets and hotels/i)).toHaveTextContent('3.00 CHF');
+  expect(screen.getByText(/year-summary rate.*differ.*monthly/i)).toBeVisible();
+});
+
+test('malformed optional CHF leaves the KZT total usable', async () => {
+  vi.setSystemTime(new Date(2026, 10, 27, 12));
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({...response(2026,'11'),data:{...response(2026,'11').data,chf:{total:'invalid'}}})));
+  await open();
+  expect(await screen.findByText('99.25 KZT')).toBeVisible();
+});

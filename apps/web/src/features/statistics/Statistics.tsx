@@ -127,7 +127,12 @@ export function Statistics({ onBack }: { onBack: () => void }) {
         <Notice tone="error" occurrence={attempt}>Could not load totals. Try again.</Notice>
         <Button variant="quiet" onClick={() => setAttempt(value => value + 1)}>Retry</Button>
       </> : !data ? <Notice occurrence={`${year}:${period}`}>No totals available</Notice> :
-        <p>{money(data.total, data.currency)}</p>}
+        <><p className="statistics-headline">{money(data.total, data.currency)}</p>{data.chf && <>
+          <p className="u-help">{data.chf.total === null ? 'CHF unavailable' : money(data.chf.total, 'CHF')}</p>
+          {annual && data.chf.core !== undefined && <p className="u-help">Core spending: {money(data.chf.core, 'CHF')}</p>}
+          {annual && data.chf.ticketsAndHotels !== undefined && <p className="u-help">Tickets and hotels: {money(data.chf.ticketsAndHotels, 'CHF')}</p>}
+          <p className="u-help">{annual ? 'Uses the year-summary rate, so the annual amount can differ from the sum of monthly CHF amounts.' : 'Uses the monthly rate and excludes any adjustment.'}</p>
+        </>}</>}
     </Card>
     {data && <>
       <section className="statistics-chart" aria-label={chartTitle}>

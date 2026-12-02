@@ -6,7 +6,7 @@ export interface StatisticsResponse {
   availableYears: number[];
   year: number;
   period: string;
-  data: null | { currency: string; total: number | null; points: StatisticsPoint[] } | { currency: string; categories: { label: string; amount: number | null }[] };
+  data: null | { currency: string; total: number | null; chf?: { total: number | null; core?: number | null; ticketsAndHotels?: number | null }; points: StatisticsPoint[] } | { currency: string; categories: { label: string; amount: number | null }[] };
 }
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -44,6 +44,13 @@ export async function readStatistics(year: number, period: string, view: 'time' 
     }
     if (!data || typeof data.currency !== 'string' || !/^[A-Z]{3}$/.test(data.currency)
       || !amount(data.total) || !Array.isArray(data.points) || data.points.length > 31) return null;
+    let chf: { total: number | null; core?: number | null; ticketsAndHotels?: number | null } | undefined;
+    if (data.chf !== undefined) {
+      const rawChf = record(data.chf);
+      if (rawChf && amount(rawChf.total) && (rawChf.core === undefined || amount(rawChf.core)) && (rawChf.ticketsAndHotels === undefined || amount(rawChf.ticketsAndHotels))) {
+        chf = { total: rawChf.total, ...(rawChf.core === undefined ? {} : { core: rawChf.core }), ...(rawChf.ticketsAndHotels === undefined ? {} : { ticketsAndHotels: rawChf.ticketsAndHotels }) };
+      }
+    }
     const prefix = period === 'year' ? `${year}-` : `${year}-${period}-`;
     const limit = period === 'year' ? 12 : new Date(year, Number(period), 0).getDate();
     const points: StatisticsPoint[] = [];
@@ -54,7 +61,7 @@ export async function readStatistics(year: number, period: string, view: 'time' 
       if (!point || point.key !== expectedKey || position > limit || !amount(point.amount)) return null;
       points.push({ key: expectedKey, amount: point.amount });
     }
-    return { availableYears, year, period, data: { currency: data.currency, total: data.total, points } };
+    return { availableYears, year, period, data: { currency: data.currency, total: data.total, points, ...(chf ? { chf } : {}) } };
   } catch {
     return null;
   }

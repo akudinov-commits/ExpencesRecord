@@ -84,7 +84,7 @@ p { margin: 0; line-height: 1.6; }
 .statistics { gap: 1rem; }
 .statistics-total { min-height: 7rem; display: grid; align-content: start; gap: .5rem; }
 .statistics-total h3 { color: var(--ui-secondary); }
-.statistics-total > p { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.statistics-total > .statistics-headline { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .statistics-chart { min-width: 0; display: grid; gap: .75rem; }
 .statistics-plot { position: relative; display: flex; height: 9.25rem; margin-top: .5rem; }
 .statistics-baseline { position: absolute; left: 0; right: 0; height: 1px; background: var(--ui-secondary); }

@@ -32,6 +32,7 @@ export function statisticsController(query?: StatisticsQuery) {
         } : result.data ? {
           currency: result.data.currency,
           total: result.data.total,
+          ...(result.data.chf ? { chf: { total: result.data.chf.total, ...(result.data.chf.core === undefined ? {} : { core: result.data.chf.core }), ...(result.data.chf.ticketsAndHotels === undefined ? {} : { ticketsAndHotels: result.data.chf.ticketsAndHotels }) } } : {}),
           points: result.data.points.map(({ key, amount }) => ({ key, amount })),
         } : null,
       });

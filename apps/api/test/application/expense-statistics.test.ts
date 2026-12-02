@@ -150,3 +150,14 @@ test('missing category mapping returns no data without provider reads', async ()
   expect((await f.query.execute('owner', 2099, '01', 'category')).data).toBeNull();
   expect(f.credentials.get).not.toHaveBeenCalled();
 });
+
+test('CHF bindings read selected month and annual values including zero and missing', async () => {
+  const f = fixture();
+  const input = {years:[{year:2099,annualTotal:{sheetTitle:'Totals',cell:'E17'},annualChfTotals:{total:'K17',core:'K16',ticketsAndHotels:'L16'},months:[{month:1,dailyTotalColumn:'B',monthlyTotalCell:'B38',monthlyChfTotalCell:'E37'}]}]};
+  const stats = parseStatisticsConfiguration(JSON.stringify(input), mapping);
+  f.reader.listSheets.mockResolvedValue([{title:'Synthetic January',rowCount:65,columnCount:30},{title:'Totals',rowCount:30,columnCount:30}]);
+  f.reader.readCells.mockImplementation(async (_id,title,b) => (title === 'Totals' ? [{row:17,column:11,value:42},{row:16,column:11,value:0}] : [{row:37,column:5,value:0}]).filter(c=>c.row>=b.startRow&&c.row<=b.endRow&&c.column>=b.startColumn&&c.column<=b.endColumn));
+  const query = new GetExpenseStatistics('owner',()=>({mapping,statistics:stats}),f.credentials,f.reader);
+  expect((await query.execute('owner',2099,'01')).data).toMatchObject({chf:{total:0}});
+  expect((await query.execute('owner',2099,'year')).data).toMatchObject({chf:{total:42,core:0,ticketsAndHotels:null}});
+});
