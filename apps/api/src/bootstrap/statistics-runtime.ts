@@ -95,7 +95,7 @@ export function parseStatisticsConfiguration(raw: string | undefined, mapping: M
   }
   return { years };
 }
-export function createStatisticsQuery(environment: NodeJS.ProcessEnv, auth: Pick<AuthRuntimeConfiguration, 'allowedSubject' | 'clientId' | 'clientSecret'>, dependencies: MappingDependencies = {}) {
+export function createStatisticsQuery(environment: NodeJS.ProcessEnv, auth: Pick<AuthRuntimeConfiguration, 'allowedSubject' | 'secondAllowedSubject' | 'clientId' | 'clientSecret'>, dependencies: MappingDependencies = {}) {
   let loaded = false;
   let config: { mapping: MappingConfiguration; statistics: StatisticsConfiguration } | null = null;
   const raw = environment.EXPENSE_STATISTICS_JSON;
@@ -130,5 +130,5 @@ export function createStatisticsQuery(environment: NodeJS.ProcessEnv, auth: Pick
       return adapter.get();
     },
   };
-  return new GetExpenseStatistics(auth.allowedSubject, source, credentials, dependencies.reader ?? new GoogleSheetReader());
+  return new GetExpenseStatistics(auth.allowedSubject, source, credentials, dependencies.reader ?? new GoogleSheetReader(), auth.secondAllowedSubject);
 }

@@ -84,3 +84,17 @@ test('write setup rejects another owner and cannot silently accept a grant witho
   const missing = fixture('sheets-write'); missing.consent.exchange.mockResolvedValue({ subject: owner }); missing.service.begin();
   await expect(missing.service.complete({ code: 'code', state: 'random-1' })).rejects.toThrow('reconnect_required');
 });
+
+test('member discovery requests identity only and rejects the owner', async () => {
+  const f = fixture();
+  const member = new GoogleSetupService({ mode: 'member', allowedSubject: owner }, f.consent, f.clock, f.secrets);
+  member.begin();
+  expect(f.consent.authorizationUrl).toHaveBeenCalledWith(expect.any(Object), false);
+  f.consent.exchange.mockResolvedValue({ subject: 'member', refreshToken: 'must-not-escape' });
+  await expect(member.complete({ code: 'code', state: 'random-1' })).resolves.toEqual({ subject: 'member' });
+  const other = fixture();
+  const duplicate = new GoogleSetupService({ mode: 'member', allowedSubject: owner }, other.consent, other.clock, other.secrets);
+  duplicate.begin();
+  await expect(duplicate.complete({ code: 'code', state: 'random-1' })).rejects.toMatchObject({ code: 'access_denied' });
+  expect(() => new GoogleSetupService({ mode: 'member' }, f.consent, f.clock, f.secrets)).toThrow('Google owner configuration is required');
+});

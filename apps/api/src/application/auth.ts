@@ -1,3 +1,4 @@
+import { isAllowedSubject } from './allowed-subject.js';
 import type { AppSession, AuthConfiguration, AuthPorts } from './ports/auth.js';
 import { IdentityRejected, IdentityUnavailable } from './ports/auth.js';
 
@@ -45,7 +46,7 @@ export class AuthService {
       if (error instanceof IdentityUnavailable) throw new AuthError('identity_unavailable');
       throw error;
     }
-    if (identity.subject !== this.configuration.allowedSubject) throw new AuthError('access_denied');
+    if (!isAllowedSubject(identity.subject, this.configuration)) throw new AuthError('access_denied');
     const issuedAt = this.ports.clock.now();
     const session: AppSession = { subject: identity.subject, version: this.configuration.sessionVersion, csrf: this.ports.secrets.token(), issuedAt, expiresAt: issuedAt + SESSION_SECONDS };
     return { sessionToken: await this.ports.sessions.seal(session) };
@@ -58,7 +59,7 @@ export class AuthService {
     if (!session || !validLifetime(session, now, SESSION_SECONDS) || !session.csrf || session.version !== this.configuration.sessionVersion) {
       throw new AuthError('unauthenticated');
     }
-    if (session.subject !== this.configuration.allowedSubject) throw new AuthError('access_denied');
+    if (!isAllowedSubject(session.subject, this.configuration)) throw new AuthError('access_denied');
     return session;
   }
 

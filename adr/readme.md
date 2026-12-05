@@ -14,5 +14,6 @@ Accepted records capture decisions already approved by the user. Proposed detail
 | [008 — Reviewed expense-cell replacement and latest native comment editing](008-expense-cell-edit.md) | Accepted |
 | [009 — Same-day category deductions](009-same-day-category-deductions.md) | Accepted |
 | [010 — Read existing expense statistics from annual workbooks](010-read-existing-expense-statistics.md) | Accepted |
+| [011 — Two-person expense entry](011-two-person-expense-entry.md) | Accepted |
 
 Use [_template.md](_template.md) for future records.

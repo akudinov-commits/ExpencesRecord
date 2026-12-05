@@ -1,3 +1,4 @@
+import { isAllowedSubject } from './allowed-subject.js';
 import type { MappingConfigurationSource, SheetCell, SheetReader } from './ports/workbook.js';
 import type { SheetsCredentials } from './ports/sheets-access.js';
 import type { ExpenseFingerprint, ExpenseWriter, ExpenseOutcome, ExpenseWritePlan } from './ports/expenses.js';
@@ -36,19 +37,19 @@ function canonicalComments(comments:Awaited<ReturnType<ExpenseCommentReader['rea
   return comments.map(c=>({...c,replies:[...c.replies].sort((a,b)=>a.id.localeCompare(b.id))})).sort((a,b)=>a.id.localeCompare(b.id));
 }
 export class ExpenseCellEdit implements ExpenseCellEditOperations {
-  constructor(private readonly configuration:{allowedSubject:string;writesEnabled:boolean},private readonly dependencies:EditDependencies) {}
-  private authorize(subject:string){if(!subject||subject!==this.configuration.allowedSubject)throw new EditError('access_denied');}
+  constructor(private readonly configuration:{allowedSubject:string;secondAllowedSubject?:string|undefined;writesEnabled:boolean},private readonly dependencies:EditDependencies) {}
+  private authorize(subject:string){if(!isAllowedSubject(subject,this.configuration))throw new EditError('access_denied');}
   private async load(subject:string,input:{date:string;categoryId:string},mutation:boolean) {
     const selection={date:input.date,categoryId:input.categoryId};
     const credential=await (mutation?this.dependencies.writeCredentials:this.dependencies.readCredentials).get();
-    if(credential.subject!==subject)throw new EditError('access_denied');
+    if(credential.subject!==this.configuration.allowedSubject)throw new EditError('access_denied');
     let budget=20000;const observed=new Map<string,SheetCell>();let metadata:Awaited<ReturnType<SheetReader['listSheets']>>=[];
     const reader:SheetReader={listSheets:async(id,token)=>{metadata=await this.dependencies.reader.listSheets(id,token);return metadata;},readCells:async(id,title,bounds,token)=>{
       const size=(bounds.endRow-bounds.startRow+1)*(bounds.endColumn-bounds.startColumn+1);if(!Number.isSafeInteger(size)||size<1||size>budget)throw new MappingError('mapping_invalid');budget-=size;
       const cells=await this.dependencies.reader.readCells(id,title,bounds,token),seen=new Set<string>();
       for(const cell of cells){const key=referenceKey(title,cell.row,cell.column);if(!Number.isSafeInteger(cell.row)||!Number.isSafeInteger(cell.column)||cell.row<bounds.startRow||cell.row>bounds.endRow||cell.column<bounds.startColumn||cell.column>bounds.endColumn||seen.has(key))throw new MappingError('mapping_invalid');seen.add(key);observed.set(key,cell);}return cells;
     }};
-    const context=await new GetExpenseContext(subject,this.dependencies.mapping,{get:async()=>credential},reader).execute(subject,input.date);
+    const context=await new GetExpenseContext(this.configuration.allowedSubject,this.dependencies.mapping,{get:async()=>credential},reader,this.configuration.secondAllowedSubject).execute(subject,input.date);
     const category=context.categories.find(c=>c.id===input.categoryId);
     if(!category)throw new EditError('invalid_request');
     if(!category.storageCurrency||context.target.sheetId===undefined)throw new EditError('writes_unavailable');

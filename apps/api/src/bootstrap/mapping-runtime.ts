@@ -10,7 +10,7 @@ import { systemClock } from '../infrastructure/auth-crypto.js';
 import { MappingConfigurationError, parseMappingConfiguration } from './mapping-config.js';
 import type { AuthRuntimeConfiguration } from './auth-config.js';
 export interface MappingDependencies { reader?: SheetReader; credentials?: SheetsCredentials }
-export function createMappingQuery(environment: NodeJS.ProcessEnv, auth: Pick<AuthRuntimeConfiguration, 'allowedSubject' | 'clientId' | 'clientSecret'>, dependencies: MappingDependencies = {}) {
+export function createMappingQuery(environment: NodeJS.ProcessEnv, auth: Pick<AuthRuntimeConfiguration, 'allowedSubject' | 'secondAllowedSubject' | 'clientId' | 'clientSecret'>, dependencies: MappingDependencies = {}) {
   let loaded = false; let configuration: MappingConfiguration | null = null;
   const raw = environment.EXPENSE_WORKBOOKS_JSON; const refreshToken = environment.GOOGLE_SHEETS_REFRESH_TOKEN?.trim();
   const source = { get: () => {
@@ -28,5 +28,5 @@ export function createMappingQuery(environment: NodeJS.ProcessEnv, auth: Pick<Au
     return adapter.get();
   } };
   const reader = dependencies.reader ?? new GoogleSheetReader();
-  return new GetExpenseEntryContext(new GetExpenseContext(auth.allowedSubject, source, credentials, reader), credentials, reader);
+  return new GetExpenseEntryContext(new GetExpenseContext(auth.allowedSubject, source, credentials, reader, auth.secondAllowedSubject), credentials, reader, auth.allowedSubject);
 }

@@ -68,6 +68,11 @@ export default function App({ client = defaultClient, expenseClient = defaultExp
               : <><p>Sign in with your Google account to continue.</p><a className="primary-action" href="/api/auth/login">Sign in with Google</a></>}
           </>}
         </div>
+        <nav className="public-links" aria-label="Information">
+          <a href="/about.html">About</a>
+          <a href="/privacy.html">Privacy Policy</a>
+          <a href="/terms.html">Terms of Use</a>
+        </nav>
       </section>
     </main>
   );

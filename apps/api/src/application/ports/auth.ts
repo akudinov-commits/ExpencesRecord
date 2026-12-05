@@ -41,4 +41,4 @@ export interface AuthPorts {
   sessions: TokenCodec<AppSession>;
 }
 
-export interface AuthConfiguration { allowedSubject: string; sessionVersion: string }
+export interface AuthConfiguration { allowedSubject: string; secondAllowedSubject?: string; sessionVersion: string }

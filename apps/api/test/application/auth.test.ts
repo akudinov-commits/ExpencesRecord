@@ -104,3 +104,14 @@ test('an absent CSRF value is rejected even if a faulty caller passes an empty e
   session.csrf = '';
   expect(() => service.assertCsrf(session, '')).toThrow(AuthError);
 });
+
+test('allows the configured second subject to log in and use a session while denying a third', async () => {
+  const { ports, transaction, session } = authFixture();
+  const service = new AuthService({ allowedSubject: owner, secondAllowedSubject: 'second', sessionVersion: 'version-1' }, ports);
+  ports.identity.exchange.mockResolvedValue({ subject: 'second' });
+  await expect(service.completeLogin({ transactionToken: 'flow', state: transaction.state, code: 'code' })).resolves.toEqual({ sessionToken: 'sealed-session' });
+  session.subject = 'second';
+  await expect(service.authenticate('session')).resolves.toEqual(session);
+  session.subject = 'third';
+  await expect(service.authenticate('session')).rejects.toMatchObject({ code: 'access_denied' });
+});

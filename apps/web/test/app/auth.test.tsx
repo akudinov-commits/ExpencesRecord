@@ -79,3 +79,11 @@ test('sign-in uses the decorative receipt icon', async () => {
   expect(mark?.getAttribute('src')).toBe('/icons/receipt-192.png');
   expect(mark?.getAttribute('alt')).toBe('');
 });
+
+test('signed-out view offers public information pages', async () => {
+  render(<App client={client({ state: 'signed-out' })} />);
+  await screen.findByRole('link', { name: 'Sign in with Google' });
+  for (const [name, href] of [['About', '/about.html'], ['Privacy Policy', '/privacy.html'], ['Terms of Use', '/terms.html']] as const) {
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
+  }
+});
