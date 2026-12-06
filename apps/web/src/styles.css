@@ -34,6 +34,10 @@ p { margin: 0; line-height: 1.6; }
 .expense-fields { display: grid; gap: var(--ui-space-6); border: 0; padding: 0; margin: 0; min-width: 0; }
 .expense-content > .u-button--quiet, .expense-fields > .u-button--quiet { justify-self: start; }
 .expense-content h2[tabindex="-1"]:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 4px; border-radius: .25rem; }
+.about { gap: var(--ui-space-3); }
+.about__header { display: flex; align-items: center; gap: var(--ui-space-3); }
+.about__header h2 { font-size: 1.25rem; }
+.about__metadata { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-4); row-gap: var(--ui-space-1); color: var(--ui-secondary); font-size: .875rem; }
 
 .expense-date-row { display: flex; align-items: stretch; gap: var(--ui-space-2); min-width: 0; }
 .expense-date-row .expense-date-control { flex: 1; min-width: 0; width: auto; }

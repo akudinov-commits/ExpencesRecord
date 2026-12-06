@@ -55,5 +55,8 @@ test('About returns to Settings and Home closes About without losing the draft',
 
 test('About renders an injected production publication date', () => {
  render(<About publishedOn="2026-12-06" onBack={()=>{}} />);
- expect(screen.getByText(/Production publication: 6 December 2026/)).toBeVisible();
+ expect(screen.getByText('Published 6 December 2026')).toBeVisible();
+ const heading=screen.getByRole('heading',{name:'About'}); const back=screen.getByRole('button',{name:'Back'});
+ expect(heading.parentElement).toBe(back.parentElement);
+ expect(screen.getByText('Version 2.0.0').parentElement).toBe(screen.getByText('Published 6 December 2026').parentElement);
 });
