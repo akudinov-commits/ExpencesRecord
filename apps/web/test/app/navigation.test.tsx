@@ -39,6 +39,8 @@ test('About follows Sign out and returns to the preserved draft', async () => {
  const { auth }=setup(); await fill(); fireEvent.click(screen.getByRole('button',{name:'Options'}));
  const panel = document.querySelector<HTMLElement>('.app-navigation__panel')!; const buttons = within(panel).getAllByRole('button');
  expect(buttons.at(-2)).toHaveAccessibleName('Sign out'); expect(buttons.at(-1)).toHaveAccessibleName('About');
+ const about=screen.getByRole('button',{name:'About'}); expect(about).toHaveClass('app-navigation__action--compact');
+ expect(about.querySelector('[aria-hidden="true"]')).toHaveTextContent('ⓘ'); expect(buttons.at(-2)).not.toHaveClass('app-navigation__action--compact');
  fireEvent.click(screen.getByRole('button',{name:'About'})); expect(screen.getByRole('heading',{name:'About'})).toHaveFocus();
  expect(screen.getByText(/Version 2.0.0/)).toBeVisible(); expect(screen.getByText(/Publication pending/)).toBeVisible();
  expect(screen.getByText('The yearly spending chart now shows monthly totals in KZT or CHF. Statistics and expense screens display amounts to two decimal places while preserving the precision of saved values.')).toBeVisible();

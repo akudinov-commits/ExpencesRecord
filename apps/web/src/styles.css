@@ -8,6 +8,8 @@
 .app-navigation__options > button { font-size: 1.5rem; }
 .app-navigation__panel { position: absolute; z-index: 10; top: 100%; right: 0; min-width: 11rem; padding: .25rem; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-surface); box-shadow: 0 .5rem 1.5rem #0003; }
 .app-navigation__action.u-button { display: flex; justify-content: flex-start; width: 100%; padding-inline: .75rem; font-weight: 400; gap: .6rem; }
+.app-navigation__action--compact.u-button { min-height: 44px; padding-block: .55rem; font-size: .875rem; }
+.app-navigation__action--compact .app-navigation__action-icon { font-size: .8rem; }
 .app-navigation__action--separated { border-top: 1px solid var(--ui-line) !important; border-radius: 0 0 .5rem .5rem; color: var(--ui-secondary); }
 :root { font-family: var(--ui-font); color: var(--ui-ink); background: var(--ui-page); font-synthesis: none; text-rendering: optimizeLegibility; }
 * { box-sizing: border-box; }
