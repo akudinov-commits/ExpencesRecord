@@ -10,8 +10,8 @@ Infrastructure, public branding and operator setup.
 
 ## What Exists
 
-- [Google setup](../../docs/google-setup.md) records the current Personal client and existing callbacks. Personal mode is set at project level.
-- [The operator flow](../../apps/api/src/bootstrap/google-setup.ts) handles consent and storage for the workbook owner's server-side credentials.
+- [Google setup](../../../docs/google-setup.md) records the current Personal client and existing callbacks. Personal mode is set at project level.
+- [The operator flow](../../../apps/api/src/bootstrap/google-setup.ts) handles consent and storage for the workbook owner's server-side credentials.
 
 ## What to Build
 
@@ -42,6 +42,6 @@ Create the web client in the Google Cloud console and enable the Google Sheets A
 
 ## References
 
-- [ADR 011](../../adr/011-two-person-expense-entry.md)
+- [ADR 011](../../../adr/011-two-person-expense-entry.md)
 - [Google audience and publishing status](https://support.google.com/cloud/answer/15549945?hl=en)
 - [Google Sheets permissions](https://developers.google.com/workspace/sheets/api/scopes)

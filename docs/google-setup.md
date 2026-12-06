@@ -4,7 +4,7 @@ The local authentication code is implemented. Google owner verification, explici
 
 ## Stage the household OAuth client
 
-Follow [two-person expense entry step 01](../ongoing-tasks/two-person-expense-entry/01-two-person-expense-entry-google-client.md) for the new External project and exact callbacks. Confirm the Google publishing status before collecting the owner's long-lived Sheets credentials. Keep the existing Preview registration separate.
+Follow [two-person expense entry step 01](../ongoing-tasks/archive/two-person-expense-entry/01-two-person-expense-entry-google-client.md) for the new External project and exact callbacks. Confirm the Google publishing status before collecting the owner's long-lived Sheets credentials. Keep the existing Preview registration separate.
 
 Use an ignored staging directory inside the repository, such as .vercel/two-person-oauth. Save the new downloaded web-client registration there as .env.google-client.json. Seed its local .env with the existing verified owner subject and the authorized test workbook ID through private local configuration. Use Node 24 and run these from that directory, one at a time, following the accounts and scopes shown by Google.
 
@@ -19,7 +19,7 @@ node --env-file=.env --import tsx ../../apps/api/src/setup-google.ts probe-write
 
 The owner uses the first three consent flows. The second app user chooses her account in the member flow and grants identity access only. The operator confirms the chosen account locally. The member command saves only GOOGLE_SECOND_ALLOWED_SUBJECT in the staged .env. The probes verify both Sheets grants under the owner against the test workbook.
 
-After the checked Preview, follow [step 05](../ongoing-tasks/two-person-expense-entry/05-two-person-expense-entry-production-switch.md) to configure the Production client ID, client secret, the two allowed subjects and both owner Sheets grants. Transfer configuration through the authorized secret store. Record the tested rollback before activating the new setup.
+After the checked Preview, follow [step 05](../ongoing-tasks/archive/two-person-expense-entry/05-two-person-expense-entry-production-switch.md) to configure the Production client ID, client secret, the two allowed subjects and both owner Sheets grants. Transfer configuration through the authorized secret store. Record the tested rollback before activating the new setup.
 
 ## Create the OAuth client
 

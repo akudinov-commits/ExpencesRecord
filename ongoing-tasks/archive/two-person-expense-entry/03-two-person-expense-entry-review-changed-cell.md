@@ -10,8 +10,8 @@ Backend save review and frontend interaction.
 
 ## What Exists
 
-- [Add](../../apps/api/src/application/expense-registration.ts) and [Edit](../../apps/api/src/application/expense-cell-edit.ts) already detect changes before a write.
-- The [Add workflow](../../apps/web/src/features/expenses/registration.ts) invalidates the draft context on a conflict. The [Edit workflow](../../apps/web/src/features/expense-edit/useExpenseEdit.ts) can load a new snapshot.
+- [Add](../../../apps/api/src/application/expense-registration.ts) and [Edit](../../../apps/api/src/application/expense-cell-edit.ts) already detect changes before a write.
+- The [Add workflow](../../../apps/web/src/features/expenses/registration.ts) invalidates the draft context on a conflict. The [Edit workflow](../../../apps/web/src/features/expense-edit/useExpenseEdit.ts) can load a new snapshot.
 
 ## What to Build
 
@@ -30,6 +30,6 @@ Backend save review and frontend interaction.
 ## References
 
 - [Step 02](./02-two-person-expense-entry-authorize-two-accounts.md)
-- [Save and retry policy](../../adr/007-expense-preview-and-write-limits.md)
-- [Edit policy](../../adr/008-expense-cell-edit.md)
-- [Execution protocol](../../prompts/execution.md)
+- [Save and retry policy](../../../adr/007-expense-preview-and-write-limits.md)
+- [Edit policy](../../../adr/008-expense-cell-edit.md)
+- [Execution protocol](../../../prompts/execution.md)

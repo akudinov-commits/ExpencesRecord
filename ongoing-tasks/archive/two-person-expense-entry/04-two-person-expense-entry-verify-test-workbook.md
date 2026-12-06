@@ -10,7 +10,7 @@ Integration, Preview and regression verification.
 
 ## What Exists
 
-- The test workbook and the [checked Preview process](../../adr/004-vercel-and-portability.md) provide isolated verification.
+- The test workbook and the [checked Preview process](../../../adr/004-vercel-and-portability.md) provide isolated verification.
 - The repo's npm run check runs type, lint, suite, import boundary and build checks.
 
 ## What to Build
@@ -29,5 +29,5 @@ Integration, Preview and regression verification.
 ## References
 
 - [Step 03](./03-two-person-expense-entry-review-changed-cell.md)
-- [Production and iPhone runbook](../../docs/production-and-iphone.md)
-- [Execution protocol](../../prompts/execution.md)
+- [Production and iPhone runbook](../../../docs/production-and-iphone.md)
+- [Execution protocol](../../../prompts/execution.md)

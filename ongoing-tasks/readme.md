@@ -1,6 +1,6 @@
 # Ongoing tasks
 
-Scaffolded [two-person expense entry](two-person-expense-entry-checklist.md). Five steps cover the new Google client, access for two accounts, changed-cell review, test-workbook checks and the Production switch.
+Completed and archived [two-person expense entry](archive/two-person-expense-entry-checklist.md). Five steps cover the new Google client, access for two accounts, changed-cell review, test-workbook checks and the Production switch.
 
 Planned [mobile expense preferences](mobile-expense-preferences-checklist.md): mobile favorites, three currency modes, and the human-facing README upgrade. The scaffold is ready for implementation.
 

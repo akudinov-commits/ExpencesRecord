@@ -20,4 +20,4 @@ Accepted — 2026-12-05. The owner agreed the behavior and authorized implementa
 - Edits from another app session or direct edits made before the final read are detectable. Two writes that both pass their checks before either update lands can still overwrite one another.
 - The rollout must confirm exact callbacks, owner grant behavior, rejected access for an unlisted identity, and a rollback path. At rollout, this decision replaces the single-app-user assumption in ADR 003 for household Production and extends the review behavior in ADRs 007 and 008.
 
-See the [feature checklist](../ongoing-tasks/two-person-expense-entry-checklist.md) and [Google's audience rules](https://support.google.com/cloud/answer/15549945?hl=en).
+See the [feature checklist](../ongoing-tasks/archive/two-person-expense-entry-checklist.md) and [Google's audience rules](https://support.google.com/cloud/answer/15549945?hl=en).

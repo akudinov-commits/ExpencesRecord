@@ -10,8 +10,8 @@ Backend authentication, configuration and application authorization.
 
 ## What Exists
 
-- [Auth configuration](../../apps/api/src/bootstrap/auth-config.ts) and [AuthService](../../apps/api/src/application/auth.ts) currently use a single allowed subject.
-- [Expense context](../../apps/api/src/application/expense-context.ts) uses that same identifier for app access and the Sheets credential check. Add, Edit and statistics also have single-owner checks.
+- [Auth configuration](../../../apps/api/src/bootstrap/auth-config.ts) and [AuthService](../../../apps/api/src/application/auth.ts) currently use a single allowed subject.
+- [Expense context](../../../apps/api/src/application/expense-context.ts) uses that same identifier for app access and the Sheets credential check. Add, Edit and statistics also have single-owner checks.
 
 ## What to Build
 
@@ -28,5 +28,5 @@ Backend authentication, configuration and application authorization.
 ## References
 
 - [Step 01](./01-two-person-expense-entry-google-client.md)
-- [Auth ADR](../../adr/003-google-authentication-and-access.md)
-- [Execution protocol](../../prompts/execution.md)
+- [Auth ADR](../../../adr/003-google-authentication-and-access.md)
+- [Execution protocol](../../../prompts/execution.md)

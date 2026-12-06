@@ -1,6 +1,6 @@
 # Two-person expense entry — Feature architecture
 
-The implementation design is recorded in [ADR 011](../../adr/011-two-person-expense-entry.md). This scaffold records the agreed behavior and the decisions to verify before execution.
+The implementation design is recorded in [ADR 011](../../../adr/011-two-person-expense-entry.md). This scaffold records the agreed behavior and the decisions to verify before execution.
 
 ## 1. Pipeline / Integration
 

@@ -10,7 +10,7 @@ Production release and operator verification.
 
 ## What Exists
 
-- The current app and workbook are live. [The runbook](../../docs/production-and-iphone.md) describes the existing Production delivery and verification process.
+- The current app and workbook are live. [The runbook](../../../docs/production-and-iphone.md) describes the existing Production delivery and verification process.
 
 ## What to Build
 
@@ -27,5 +27,5 @@ Production release and operator verification.
 ## References
 
 - [Step 04](./04-two-person-expense-entry-verify-test-workbook.md)
-- [Production and iPhone runbook](../../docs/production-and-iphone.md)
-- [ADR 011](../../adr/011-two-person-expense-entry.md)
+- [Production and iPhone runbook](../../../docs/production-and-iphone.md)
+- [ADR 011](../../../adr/011-two-person-expense-entry.md)
