@@ -5,7 +5,7 @@ import type { SheetsCredentials } from './ports/sheets-access.js';
 import { SheetsAccessError } from './ports/sheets-access.js';
 import { recognizeDeduction, recognizeEditRows } from './edit-expression.js';
 export class GetExpenseEntryContext implements ExpenseContextQuery {
-  constructor(private readonly base: ExpenseContextQuery, private readonly credentials: SheetsCredentials, private readonly reader: SheetReader) {}
+  constructor(private readonly base: ExpenseContextQuery, private readonly credentials: SheetsCredentials, private readonly reader: SheetReader, private readonly owner: string) {}
   async execute(subject: string, date: string): Promise<ExpenseContextResult> {
     const context = await this.base.execute(subject, date);
     const period = date.slice(0, 7);
@@ -15,7 +15,7 @@ export class GetExpenseEntryContext implements ExpenseContextQuery {
     const result = { ...context, recordedExpenses: recorded, deductions, ...(context.categories.some(category => category.monthlyTotal) ? { monthlyTotals: totals } : {}) };
     try {
       const credential = await this.credentials.get();
-      if (credential.subject !== subject) throw new MappingError('access_denied');
+      if (credential.subject !== this.owner) throw new MappingError('access_denied');
       const metadata = await this.reader.listSheets(context.target.spreadsheetId, credential.accessToken);
       const sheets = metadata.filter(sheet => sheet.title === context.target.sheetTitle);
       const sheet = sheets.length === 1 ? sheets[0] : undefined;

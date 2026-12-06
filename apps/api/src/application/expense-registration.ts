@@ -1,3 +1,4 @@
+import { isAllowedSubject } from './allowed-subject.js';
 import { GetExpenseContext } from './expense-context.js';
 import { appendExpenses, buildExpenseReferenceTerm, buildExpenseTerm, normalizeAmount } from './expense-formula.js';
 import type { MappingConfigurationSource, SheetCell, SheetReader } from './ports/workbook.js';
@@ -41,8 +42,8 @@ function command(value: unknown, mutation: boolean): Command {
   return result;
 }
 export class ExpenseRegistration implements ExpenseOperations {
-  constructor(private readonly configuration: { allowedSubject: string; writesEnabled: boolean }, private readonly dependencies: RegistrationDependencies) {}
-  private authorize(subject: string): void { if (!subject || subject !== this.configuration.allowedSubject) throw new ExpenseError('access_denied'); }
+  constructor(private readonly configuration: { allowedSubject: string; secondAllowedSubject?: string | undefined; writesEnabled: boolean }, private readonly dependencies: RegistrationDependencies) {}
+  private authorize(subject: string): void { if (!isAllowedSubject(subject, this.configuration)) throw new ExpenseError('access_denied'); }
   private async snapshot(subject: string, cmd: Command, mutation: boolean) {
     let accessToken = '';
     const credentials = mutation ? this.dependencies.writeCredentials : this.dependencies.readCredentials;
@@ -55,7 +56,7 @@ export class ExpenseRegistration implements ExpenseOperations {
     } };
     const context = await new GetExpenseContext(this.configuration.allowedSubject, this.dependencies.mapping, { get: async () => {
       const credential = await credentials.get(); accessToken = credential.accessToken; return credential;
-    } }, reader).execute(subject, cmd.date);
+    } }, reader, this.configuration.secondAllowedSubject).execute(subject, cmd.date);
     const category = context.categories.find(c => c.id === cmd.categoryId);
     const input = context.currencies.find(c => c.code === cmd.currency);
     if (!category || !input) throw new ExpenseError('invalid_request');

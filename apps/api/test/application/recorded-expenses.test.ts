@@ -7,7 +7,7 @@ function fixture(cells:SheetCell[]=[]){
  const context:ExpenseContextResult={date:'2026-11-28',baseCurrency:'KZT',categories:[{id:'groceries',label:'Supermarket',column:3,storageCurrency:'AED',monthlyTotal:{row:34,currency:'KZT'}},{id:'transport',label:'Transport',column:4}],currencies:[{code:'KZT',rate:null}],target:{spreadsheetId:'synthetic-workbook-id',sheetTitle:'Synthetic November',row:16}};
  const base={execute:vi.fn(async()=>structuredClone(context))};const credentials={get:vi.fn(async()=>({subject:'owner',accessToken:'synthetic-read'}))};
  const reader={listSheets:vi.fn<SheetReader['listSheets']>().mockResolvedValue([{title:'Synthetic November',rowCount:100,columnCount:30}]),readCells:vi.fn<SheetReader['readCells']>().mockImplementation(async(_id,_title,b)=>cells.filter(c=>c.row>=b.startRow&&c.row<=b.endRow&&c.column>=b.startColumn&&c.column<=b.endColumn))};
- return {context,base,reader,query:new GetExpenseEntryContext(base,credentials,reader)};
+ return {context,base,reader,query:new GetExpenseEntryContext(base,credentials,reader,'owner')};
 }
 test('selected-row amount/formula uses category storage currency and known empty stays distinct',async()=>{
  const f=fixture([{row:16,column:3,value:30,formula:'=(10)+(20)'},{row:34,column:3,value:12500}]);const result=await f.query.execute('owner',f.context.date);

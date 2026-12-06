@@ -13,7 +13,7 @@ function fixture(){
  const base={execute:vi.fn(async()=>structuredClone(context))};
  const credentials={get:vi.fn(async()=>({subject:'owner',accessToken:'synthetic-read'}))};
  const reader={listSheets:vi.fn<SheetReader['listSheets']>().mockResolvedValue([{title:'Synthetic January',rowCount:65,columnCount:30}]),readCells:vi.fn<SheetReader['readCells']>().mockResolvedValue([{row:34,column:3,value:12500,formula:'=SUM(C2:C32)'}])};
- return {context,base,credentials,reader,query:new GetExpenseEntryContext(base,credentials,reader)};
+ return {context,base,credentials,reader,query:new GetExpenseEntryContext(base,credentials,reader,'owner')};
 }
 test('entry context classifies a recognized same-day category deduction',async()=>{
  const f=fixture();f.context.categories[0]!.storageCurrency='KZT';f.context.categories.push({id:'alcohol',label:'Synthetic alcohol',column:4,storageCurrency:'KZT'});f.reader.readCells.mockImplementation(async(_id,_title,b)=>b.startRow===16?[{row:16,column:3,value:80,formula:'=100-D16'},{row:16,column:4,value:20}]:[]);

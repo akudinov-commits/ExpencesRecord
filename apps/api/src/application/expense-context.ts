@@ -1,3 +1,4 @@
+import { isAllowedSubject } from './allowed-subject.js';
 import type { CategoryBinding, CurrencyBinding, MappingConfigurationSource, MonthMapping, MonthlyCategoryTotal, RecordedExpense, Rectangle, SheetCell, SheetReader } from './ports/workbook.js';
 import type { SheetsCredentials } from './ports/sheets-access.js';
 import { SheetsAccessError } from './ports/sheets-access.js';
@@ -43,9 +44,9 @@ export function indexSheetCells(cells: SheetCell[], rectangle: Rectangle): Map<s
   return result;
 }
 export class GetExpenseContext implements ExpenseContextQuery {
-  constructor(private readonly allowedSubject: string, private readonly configuration: MappingConfigurationSource, private readonly credentials: SheetsCredentials, private readonly reader: SheetReader) {}
+  constructor(private readonly allowedSubject: string, private readonly configuration: MappingConfigurationSource, private readonly credentials: SheetsCredentials, private readonly reader: SheetReader, private readonly secondAllowedSubject?: string) {}
   async execute(subject: string, date: string): Promise<ExpenseContextResult> {
-    if (!subject || subject !== this.allowedSubject) throw new MappingError('access_denied');
+    if (!isAllowedSubject(subject, { allowedSubject: this.allowedSubject, secondAllowedSubject: this.secondAllowedSubject })) throw new MappingError('access_denied');
     const parsed = calendar(date); if (!parsed) throw new MappingError('invalid_date');
     const configuration = this.configuration.get(); if (!configuration) throw new MappingError('mapping_unavailable');
     const years = configuration.years.filter(year => year.year === parsed.year);

@@ -69,3 +69,30 @@ test('read-only verification of writer capability uses the separate writer setti
   expect(() => createSheetsProbe(base, 'write')).toThrow('GOOGLE_SHEETS_WRITE_REFRESH_TOKEN');
   expect(() => createSheetsProbe({ ...base, GOOGLE_SHEETS_WRITE_REFRESH_TOKEN: 'synthetic-write-refresh' }, 'write')).not.toThrow();
 });
+
+test('member setup stores only a confirmed distinct identity and refuses implicit replacement', async () => {
+  const save = vi.fn<(values: Record<string, string>) => Promise<void>>().mockResolvedValue();
+  const input = { mode: 'member' as const, registration, result: { subject: 'member', refreshToken: 'discard' }, environment: authEnvironment };
+  expect(await saveGoogleSetupResult(input, async () => false, save)).toBe(false);
+  expect(save).not.toHaveBeenCalled();
+  expect(await saveGoogleSetupResult(input, async () => true, save)).toBe(true);
+  expect(save).toHaveBeenCalledExactlyOnceWith({ GOOGLE_SECOND_ALLOWED_SUBJECT: 'member' });
+  await expect(saveGoogleSetupResult({ ...input, environment: { ...authEnvironment, GOOGLE_SECOND_ALLOWED_SUBJECT: 'other' } }, async () => true, save)).rejects.toThrow();
+  await expect(saveGoogleSetupResult({ ...input, result: { subject: authEnvironment.GOOGLE_ALLOWED_SUBJECT } }, async () => true, save)).rejects.toThrow();
+  await expect(saveGoogleSetupResult({ ...input, environment: {} }, async () => true, save)).rejects.toThrow();
+});
+test('member setup composes the loopback identity-only flow', async () => {
+  expect(() => createGoogleSetupRuntime('member', registration)).toThrow('Google owner configuration is required');
+  const { app } = createGoogleSetupRuntime('member', registration, authEnvironment.GOOGLE_ALLOWED_SUBJECT); opened.push(app);
+  const response = await app.inject({ url: '/', headers: { host: 'localhost:5173' } });
+  expect(new URL(response.headers.location!).searchParams.get('scope')).toBe('openid email');
+});
+
+test('member setup requests an account chooser without changing owner sign-in', async () => {
+  const member = createGoogleSetupRuntime('member', registration, authEnvironment.GOOGLE_ALLOWED_SUBJECT); opened.push(member.app);
+  const owner = createGoogleSetupRuntime('owner', registration); opened.push(owner.app);
+  const memberResponse = await member.app.inject({ url: '/', headers: { host: 'localhost:5173' } });
+  const ownerResponse = await owner.app.inject({ url: '/', headers: { host: 'localhost:5173' } });
+  expect(new URL(memberResponse.headers.location!).searchParams.get('prompt')).toBe('select_account');
+  expect(new URL(ownerResponse.headers.location!).searchParams.get('prompt')).not.toBe('select_account');
+});

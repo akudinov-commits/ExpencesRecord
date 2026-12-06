@@ -5,19 +5,20 @@ import { parseAuthConfiguration } from '../../src/bootstrap/auth-config.js';
 import { authEnvironment } from '../support/config.js';
 import { mappingEnvironment } from '../support/mapping.js';
 import type { SheetReader } from '../../src/application/ports/workbook.js';
-test('configured statistics returns exact synthetic monthly values through the protected route', async () => {
+test.each([authEnvironment.GOOGLE_ALLOWED_SUBJECT, 'second'])('statistics for %s uses owner credentials', async (subject) => {
   const config = parseAuthConfiguration(authEnvironment);
   const now = Math.floor(Date.now() / 1000);
-  const cookie = `__Host-expences_session=${await sessionCodec(config.sessionKey, config.appOrigin).seal({ subject: config.allowedSubject, version: config.sessionVersion, csrf: 'synthetic', issuedAt: now, expiresAt: now + 604800 })}`;
+  const cookie = `__Host-expences_session=${await sessionCodec(config.sessionKey, config.appOrigin).seal({ subject, version: config.sessionVersion, csrf: 'synthetic', issuedAt: now, expiresAt: now + 604800 })}`;
   const reader = { listSheets: vi.fn<SheetReader['listSheets']>().mockResolvedValue([{ title: 'Synthetic January', rowCount: 65, columnCount: 30 }, { title: 'Totals', rowCount: 30, columnCount: 10 }]), readCells: vi.fn<SheetReader['readCells']>().mockImplementation(async (_id, title, b) => [{ row: 2, column: 1, value: (Date.UTC(2099, 0, 1) - Date.UTC(1899, 11, 30)) / 86400000 }, { row: 2, column: 2, value: 0 }, { row: 38, column: 2, value: 25 }].filter(c => title === 'Synthetic January' && c.row >= b.startRow && c.row <= b.endRow && c.column >= b.startColumn && c.column <= b.endColumn)) };
   const credentials = { get: vi.fn(async () => ({ subject: config.allowedSubject, accessToken: 'synthetic' })) };
   const stats = JSON.stringify({ years: [{ year: 2099, annualTotal: { sheetTitle: 'Totals', cell: 'E17' }, months: [{ month: 1, dailyTotalColumn: 'B', monthlyTotalCell: 'B38' }] }] });
-  const app = createConfiguredApp({ ...authEnvironment, ...mappingEnvironment(), EXPENSE_STATISTICS_JSON: stats }, false, { reader, credentials });
+  const app = createConfiguredApp({ ...authEnvironment, ...mappingEnvironment(), GOOGLE_SECOND_ALLOWED_SUBJECT: 'second', EXPENSE_STATISTICS_JSON: stats }, false, { reader, credentials });
   try {
     const response = await app.inject({ url: '/api/expense-statistics?year=2099&period=01', headers: { cookie } });
     expect(response.statusCode).toBe(200);
     expect(response.json().data.total).toBe(25);
     expect(response.json().data.points[0]).toEqual({ key: '2099-01-01', amount: 0 });
+    credentials.get.mockResolvedValue({subject:'second',accessToken:'wrong'});expect((await app.inject({url:'/api/expense-statistics?year=2099&period=01',headers:{cookie}})).statusCode).toBe(403);
   } finally {
     await app.close();
   }

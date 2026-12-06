@@ -1,3 +1,4 @@
+import { isAllowedSubject } from './allowed-subject.js';
 import type { MappingConfiguration, Rectangle, SheetCell, SheetReader } from './ports/workbook.js';
 import type { SheetsCredentials } from './ports/sheets-access.js';
 import { SheetsAccessError } from './ports/sheets-access.js';
@@ -26,10 +27,11 @@ export class GetExpenseStatistics implements StatisticsQuery {
     private readonly source: () => { mapping: MappingConfiguration; statistics: StatisticsConfiguration } | null,
     private readonly credentials: SheetsCredentials,
     private readonly reader: SheetReader,
+    private readonly secondAllowedSubject?: string,
   ) {}
 
   async execute(subject: string, year: number, period: string, view?: 'category'): Promise<StatisticsResult> {
-    if (!subject || subject !== this.owner) {
+    if (!isAllowedSubject(subject, { allowedSubject: this.owner, secondAllowedSubject: this.secondAllowedSubject })) {
       throw new MappingError('access_denied');
     }
     if (!Number.isSafeInteger(year) || year < 1000 || year > 9999 || !/^(0[1-9]|1[0-2]|year)$/.test(period)) {

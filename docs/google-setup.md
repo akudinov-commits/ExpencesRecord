@@ -2,6 +2,25 @@
 
 The local authentication code is implemented. Google owner verification, explicit credential storage, read-only refresh and the separately authorized blank-workbook ID-only probe have passed; details are in the active feature checklist. Checked Vercel Preview delivery and hosted anonymous/security checks have passed. The exact hosted callback is registered and real owner browser sign-in/logout has passed; see the active feature checklist for the HTTP status evidence. No production expense workbook is used by this setup.
 
+## Stage the household OAuth client
+
+Follow [two-person expense entry step 01](../ongoing-tasks/two-person-expense-entry/01-two-person-expense-entry-google-client.md) for the new External project and exact callbacks. Confirm the Google publishing status before collecting the owner's long-lived Sheets credentials. Keep the existing Preview registration separate.
+
+Use an ignored staging directory inside the repository, such as .vercel/two-person-oauth. Save the new downloaded web-client registration there as .env.google-client.json. Seed its local .env with the existing verified owner subject and the authorized test workbook ID through private local configuration. Use Node 24 and run these from that directory, one at a time, following the accounts and scopes shown by Google.
+
+~~~powershell
+node --env-file=.env --import tsx ../../apps/api/src/setup-google.ts owner
+node --env-file=.env --import tsx ../../apps/api/src/setup-google.ts sheets
+node --env-file=.env --import tsx ../../apps/api/src/setup-google.ts sheets-write
+node --env-file=.env --import tsx ../../apps/api/src/setup-google.ts member
+node --env-file=.env --import tsx ../../apps/api/src/setup-google.ts probe
+node --env-file=.env --import tsx ../../apps/api/src/setup-google.ts probe-write
+~~~
+
+The owner uses the first three consent flows. The second app user chooses her account in the member flow and grants identity access only. The operator confirms the chosen account locally. The member command saves only GOOGLE_SECOND_ALLOWED_SUBJECT in the staged .env. The probes verify both Sheets grants under the owner against the test workbook.
+
+After the checked Preview, follow [step 05](../ongoing-tasks/two-person-expense-entry/05-two-person-expense-entry-production-switch.md) to configure the Production client ID, client secret, the two allowed subjects and both owner Sheets grants. Transfer configuration through the authorized secret store. Record the tested rollback before activating the new setup.
+
 ## Create the OAuth client
 
 Use the Google account that will own and use the application. Open [Google's Personal-mode onboarding](https://console.cloud.google.com/auth/overview/personal). Select **Web application** and register this exact local redirect:

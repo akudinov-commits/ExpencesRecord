@@ -26,6 +26,8 @@ export function parseAuthConfiguration(environment: NodeJS.ProcessEnv): AuthRunt
   const clientSecret = required('GOOGLE_CLIENT_SECRET');
   const allowedSubject = required('GOOGLE_ALLOWED_SUBJECT');
   if (!/^[\x21-\x7e]{1,255}$/.test(allowedSubject)) throw new Error('GOOGLE_ALLOWED_SUBJECT is invalid');
+  const secondAllowedSubject = environment.GOOGLE_SECOND_ALLOWED_SUBJECT?.trim();
+  if (secondAllowedSubject !== undefined && (!/^[\x21-\x7e]{1,255}$/.test(secondAllowedSubject) || secondAllowedSubject === allowedSubject)) throw new Error('GOOGLE_SECOND_ALLOWED_SUBJECT is invalid');
   const sessionVersion = required('AUTH_SESSION_VERSION');
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(sessionVersion)) throw new Error('AUTH_SESSION_VERSION is invalid');
   const key = (name: string) => {
@@ -37,5 +39,5 @@ export function parseAuthConfiguration(environment: NodeJS.ProcessEnv): AuthRunt
   const sessionKey = key('AUTH_SESSION_KEY');
   const flowKey = key('AUTH_FLOW_KEY');
   if (sessionKey.equals(flowKey)) throw new Error('AUTH_SESSION_KEY and AUTH_FLOW_KEY must be independent');
-  return { appOrigin, clientId, clientSecret, allowedSubject, sessionVersion, sessionKey, flowKey, secureCookies: origin.protocol === 'https:' };
+  return { appOrigin, clientId, clientSecret, allowedSubject, ...(secondAllowedSubject === undefined ? {} : { secondAllowedSubject }), sessionVersion, sessionKey, flowKey, secureCookies: origin.protocol === 'https:' };
 }

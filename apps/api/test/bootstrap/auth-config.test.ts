@@ -40,3 +40,10 @@ test('rejects invalid subject and session version configuration', () => {
   expect(() => parseAuthConfiguration({ ...environment, GOOGLE_ALLOWED_SUBJECT: 'contains space' })).toThrow('GOOGLE_ALLOWED_SUBJECT');
   expect(() => parseAuthConfiguration({ ...environment, AUTH_SESSION_VERSION: 'bad\nversion' })).toThrow('AUTH_SESSION_VERSION');
 });
+
+test('validates an optional distinct second subject', () => {
+  expect(parseAuthConfiguration({ ...environment, GOOGLE_SECOND_ALLOWED_SUBJECT: 'second' })).toMatchObject({ secondAllowedSubject: 'second' });
+  for (const value of ['', ' ', 'contains space', environment.GOOGLE_ALLOWED_SUBJECT]) {
+    expect(() => parseAuthConfiguration({ ...environment, GOOGLE_SECOND_ALLOWED_SUBJECT: value })).toThrow('GOOGLE_SECOND_ALLOWED_SUBJECT');
+  }
+});

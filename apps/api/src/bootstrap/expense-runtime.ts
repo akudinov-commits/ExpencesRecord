@@ -10,7 +10,7 @@ import { expenseFingerprint } from '../infrastructure/expense-fingerprint.js';
 import { systemClock } from '../infrastructure/auth-crypto.js';
 import { MappingConfigurationError, parseMappingConfiguration } from './mapping-config.js';
 import type { AuthRuntimeConfiguration } from './auth-config.js';
-export function createExpenseOperations(environment: NodeJS.ProcessEnv, auth: Pick<AuthRuntimeConfiguration,'allowedSubject'|'clientId'|'clientSecret'>, dependencies: Partial<RegistrationDependencies> = {}) {
+export function createExpenseOperations(environment: NodeJS.ProcessEnv, auth: Pick<AuthRuntimeConfiguration,'allowedSubject'|'secondAllowedSubject'|'clientId'|'clientSecret'>, dependencies: Partial<RegistrationDependencies> = {}) {
   let loaded=false; let configuration: MappingConfiguration | null=null;
   const raw=environment.EXPENSE_WORKBOOKS_JSON;
   const mapping=dependencies.mapping ?? {get:()=>{
@@ -27,5 +27,5 @@ export function createExpenseOperations(environment: NodeJS.ProcessEnv, auth: Pi
     }};
   }
   const writesEnabled=environment.EXPENSE_WRITES_ENABLED === 'true' && (!!dependencies.writeCredentials || !!environment.GOOGLE_SHEETS_WRITE_REFRESH_TOKEN?.trim());
-  return new ExpenseRegistration({allowedSubject:auth.allowedSubject,writesEnabled},{mapping,readCredentials:dependencies.readCredentials ?? credentials('read'),writeCredentials:dependencies.writeCredentials ?? credentials('write'),reader:dependencies.reader ?? new GoogleSheetReader(),writer:dependencies.writer ?? new GoogleExpenseWriter(),fingerprint:dependencies.fingerprint ?? expenseFingerprint});
+  return new ExpenseRegistration({allowedSubject:auth.allowedSubject,secondAllowedSubject:auth.secondAllowedSubject,writesEnabled},{mapping,readCredentials:dependencies.readCredentials ?? credentials('read'),writeCredentials:dependencies.writeCredentials ?? credentials('write'),reader:dependencies.reader ?? new GoogleSheetReader(),writer:dependencies.writer ?? new GoogleExpenseWriter(),fingerprint:dependencies.fingerprint ?? expenseFingerprint});
 }
