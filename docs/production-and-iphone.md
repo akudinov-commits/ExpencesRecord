@@ -16,3 +16,15 @@ Basic Home Screen metadata/icons and existing safe-area styling are present. The
 
 ## Operator delivery
 Production uses separate private origin/cookie keys and the existing delegated owner Sheets grants; values and real workbook IDs never belong in Git. The user explicitly authorized Production and real-workbook activation. The current release uses a deliberate production build/deploy of the exact checked main commit through the existing CLI. The Preview-only GitHub deployment workflow is unchanged; pushing main alone does not automatically publish Production. Verify actual main CI before building/deploying. The initial local prebuild hit Windows symlink permission errors, so the verified release used a clean git-archive export of checked main with vercel deploy --prod and Vercel's cloud builder. No local credential/private configuration file was uploaded in that source export. Preserve the Preview alias/settings and verify health, default route protection, exact Google callback, approved-account read context, unlisted-account denial and client/log isolation after deployment. The checked Household Production deployment uses main commit fb4dbf84b5d99481ea98520e001f2f6fd605e177. Its Google redirect was checked, both approved operator test sessions read existing December context, and an unlisted session received 403. The owner reported that both household members signed in on iPhone. The second member signed in on two iPhones and successfully registered an expense. Do not claim physical-device or Google login from a manufactured test session.
+
+## App release information
+
+Update the [release record](../apps/web/src/features/about/release.ts) with the next semantic version and a two-sentence change summary when preparing a new app release. The public app version starts at 2.0.0. Increment the major version for incompatible changes, the minor version for backward-compatible features, or the patch version for backward-compatible fixes.
+
+Preview and local About show “Publication pending”. For a new Production release, pass the intended Asia/Qyzylorda publication date as a build input for the staged deployment. Use the original publication date when redeploying the same version. [Vercel deployment flags](https://vercel.com/docs/cli/deploy)
+
+```text
+vercel deploy --prod --skip-domain --build-env VITE_RELEASE_PUBLISHED_ON=YYYY-MM-DD
+```
+
+Verify the version and date in the candidate. For a new version, promote during the date included in that build and verify About at the Production URL. If the date changes before promotion, stage a fresh candidate with the correct date. Record the actual publication date with the checked commit and deployment in the feature checklist.

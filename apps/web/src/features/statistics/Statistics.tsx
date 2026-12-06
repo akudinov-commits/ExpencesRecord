@@ -1,3 +1,4 @@
+import { displayAmount } from '../../ui/displayAmount.js';
 import { LabeledPie } from './LabeledPie.js';
 import { useEffect, useRef, useState } from 'react';
 import { readStatistics } from '../../api/statistics.js';
@@ -9,7 +10,7 @@ const months = Array.from({ length: 12 }, (_, index) =>
 
 function money(value: number | null, currency: string) {
   if (value === null) return 'Unavailable';
-  const formatted = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 6 }).format(value);
+  const formatted = displayAmount(value);
   return `${formatted} ${currency}`;
 }
 
@@ -22,6 +23,7 @@ function pointLabel(key: string, annual: boolean) {
 export function Statistics({ onBack }: { onBack: () => void }) {
   const [today] = useState(() => new Date());
   const [view, setView] = useState<'time' | 'category'>('time');
+  const [timeCurrency, setTimeCurrency] = useState<'base' | 'CHF'>('base');
   const [categoryCurrency, setCategoryCurrency] = useState<'base' | 'CHF'>('base');
   const [sortOrder, setSortOrder] = useState<'highest' | 'lowest'>('highest');
   const [year, setYear] = useState(today.getFullYear());
@@ -51,7 +53,7 @@ export function Statistics({ onBack }: { onBack: () => void }) {
     return () => { active = false; };
   }, [year, period, view, attempt]);
 
-  useEffect(() => { setCategoryCurrency('base'); }, [year, period, view]);
+  useEffect(() => { setCategoryCurrency('base'); setTimeCurrency('base'); }, [year, period, view]);
 
   const annual = period === 'year';
   const data = result?.data && 'points' in result.data ? result.data : null;
@@ -77,7 +79,10 @@ export function Statistics({ onBack }: { onBack: () => void }) {
     const start = position; position += value / sum * 100;
     return [{ label: categoryData!.categories[index]!.label, start, end: position, color: palette[index % palette.length] ?? palette[0] }];
   });
-  const points = data?.points ?? [];
+  const hasTimeChf = annual && data?.currency !== 'CHF' && (data?.chfPoints?.some(item => typeof item.amount === 'number') ?? false);
+  const showTimeChf = hasTimeChf && timeCurrency === 'CHF';
+  const chartCurrency = showTimeChf ? 'CHF' : data?.currency ?? '';
+  const points = (showTimeChf ? data?.chfPoints : data?.points) ?? [];
   const max = Math.max(0, ...points.map(point => point.amount ?? 0));
   const min = Math.min(0, ...points.map(point => point.amount ?? 0));
   const span = max - min || 1;
@@ -137,8 +142,8 @@ export function Statistics({ onBack }: { onBack: () => void }) {
         <Notice tone="error" occurrence={attempt}>Could not load totals. Try again.</Notice>
         <Button variant="quiet" onClick={() => setAttempt(value => value + 1)}>Retry</Button>
       </> : !data ? <Notice occurrence={`${year}:${period}`}>No totals available</Notice> :
-        <><p className="statistics-headline">{money(data.total, data.currency)}</p>{data.chf && <>
-          <p className="u-help">{data.chf.total === null ? 'CHF unavailable' : money(data.chf.total, 'CHF')}</p>
+        <><p className="statistics-headline">{money(showTimeChf ? data.chf?.total ?? null : data.total, chartCurrency)}</p>{data.chf && <>
+          {!showTimeChf && <p className="u-help">{data.chf.total === null ? 'CHF unavailable' : money(data.chf.total, 'CHF')}</p>}
           {annual && data.chf.core !== undefined && <p className="u-help">Core spending: {money(data.chf.core, 'CHF')}</p>}
           {annual && data.chf.ticketsAndHotels !== undefined && <p className="u-help">Tickets and hotels: {money(data.chf.ticketsAndHotels, 'CHF')}</p>}
           <p className="u-help">{annual ? 'Uses the year-summary rate, so the annual amount can differ from the sum of monthly CHF amounts.' : 'Uses the monthly rate and excludes any adjustment.'}</p>
@@ -147,6 +152,11 @@ export function Statistics({ onBack }: { onBack: () => void }) {
     {data && <>
       <section className="statistics-chart" aria-label={chartTitle}>
         <h3>{chartTitle}</h3>
+        {hasTimeChf && <Field id="statistics-time-currency" label="Currency">{control =>
+          <Select {...control} value={showTimeChf ? 'CHF' : data.currency} onChange={event => setTimeCurrency(event.target.value === 'CHF' ? 'CHF' : 'base')}>
+            <option value={data.currency}>{data.currency}</option><option value="CHF">CHF</option>
+          </Select>
+        }</Field>}
         <div className="statistics-plot">
           <div className="statistics-baseline" style={{ top: `${baseline}%` }} />
           {points.map((item, index) => {
@@ -154,7 +164,7 @@ export function Statistics({ onBack }: { onBack: () => void }) {
             const height = value === null ? 0 : Math.abs(value) / span * 100;
             const top = value !== null && value > 0 ? baseline - height : baseline;
             return <button key={item.key} type="button" className="statistics-bar-button"
-              aria-label={`${pointLabel(item.key, annual)} · ${money(value, data.currency)}`}
+              aria-label={`${pointLabel(item.key, annual)} · ${money(value, chartCurrency)}`}
               aria-pressed={index === selected} onClick={() => setSelected(index)}>
               {value !== null && <span className="statistics-bar" style={{ top: `${top}%`, height: value === 0 ? '2px' : `${height}%` }} />}
             </button>;
@@ -166,7 +176,7 @@ export function Statistics({ onBack }: { onBack: () => void }) {
         </div>
         {point && <div className="statistics-selection">
           <IconButton label="Previous point" disabled={selected === 0} onClick={() => setSelected(value => value - 1)}><span aria-hidden="true">‹</span></IconButton>
-          <p aria-live="polite">{pointLabel(point.key, annual)} · {money(point.amount, data.currency)}</p>
+          <p aria-live="polite">{pointLabel(point.key, annual)} · {money(point.amount, chartCurrency)}</p>
           <IconButton label="Next point" disabled={selected === points.length - 1} onClick={() => setSelected(value => value + 1)}><span aria-hidden="true">›</span></IconButton>
         </div>}
       </section>

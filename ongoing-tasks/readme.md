@@ -1,5 +1,7 @@
 # Ongoing tasks
 
+Planned [CHF chart, amount display and release information](statistics-and-release-info-checklist.md) — annual Over time CHF, two-decimal amounts and About for version 2.0.0.
+
 Completed and archived [two-person expense entry](archive/two-person-expense-entry-checklist.md). Five steps cover the new Google client, access for two accounts, changed-cell review, test-workbook checks and the Production switch.
 
 Planned [mobile expense preferences](mobile-expense-preferences-checklist.md): mobile favorites, three currency modes, and the human-facing README upgrade. The scaffold is ready for implementation.

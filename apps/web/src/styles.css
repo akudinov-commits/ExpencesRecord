@@ -8,6 +8,8 @@
 .app-navigation__options > button { font-size: 1.5rem; }
 .app-navigation__panel { position: absolute; z-index: 10; top: 100%; right: 0; min-width: 11rem; padding: .25rem; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-surface); box-shadow: 0 .5rem 1.5rem #0003; }
 .app-navigation__action.u-button { display: flex; justify-content: flex-start; width: 100%; padding-inline: .75rem; font-weight: 400; gap: .6rem; }
+.app-navigation__action--compact.u-button { min-height: 44px; padding-block: .55rem; font-size: .875rem; }
+.app-navigation__action--compact .app-navigation__action-icon { font-size: .8rem; }
 .app-navigation__action--separated { border-top: 1px solid var(--ui-line) !important; border-radius: 0 0 .5rem .5rem; color: var(--ui-secondary); }
 :root { font-family: var(--ui-font); color: var(--ui-ink); background: var(--ui-page); font-synthesis: none; text-rendering: optimizeLegibility; }
 * { box-sizing: border-box; }
@@ -34,6 +36,10 @@ p { margin: 0; line-height: 1.6; }
 .expense-fields { display: grid; gap: var(--ui-space-6); border: 0; padding: 0; margin: 0; min-width: 0; }
 .expense-content > .u-button--quiet, .expense-fields > .u-button--quiet { justify-self: start; }
 .expense-content h2[tabindex="-1"]:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 4px; border-radius: .25rem; }
+.about { gap: var(--ui-space-3); }
+.about__header { display: flex; align-items: center; gap: var(--ui-space-3); }
+.about__header h2 { font-size: 1.25rem; }
+.about__metadata { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-4); row-gap: var(--ui-space-1); color: var(--ui-secondary); font-size: .875rem; }
 
 .expense-date-row { display: flex; align-items: stretch; gap: var(--ui-space-2); min-width: 0; }
 .expense-date-row .expense-date-control { flex: 1; min-width: 0; width: auto; }

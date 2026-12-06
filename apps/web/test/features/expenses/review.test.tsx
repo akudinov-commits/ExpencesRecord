@@ -23,7 +23,7 @@ test('review displays every amount, weekday, full multiline comment, zero total 
  render(<ExpenseReview review={{draft,preview:{...preview,date:draft.date,currentCell:{hasData:true,calculatedTotal:0,formula:'=0',scalarValue:null},warnings:['existing_data']},revision:1}} now={today()} onBack={onBack} onConfirm={onConfirm} />);
  expect(screen.getByRole('heading',{name:'Review expense'})).toHaveFocus();
  expect(screen.getByText('Past date · Wed, 25 Nov 2026')).toBeVisible();
- expect(screen.getByText(/5 \+ 10 \+ 12 AED/)).toBeVisible();expect(screen.getByText('Groceries Includes fruit.')).toBeVisible();expect(screen.getByText('0.00 KZT')).toBeVisible();
+ expect(screen.getByText(/5.00 \+ 10.00 \+ 12.00 AED/)).toBeVisible();expect(screen.getByText('Groceries Includes fruit.')).toBeVisible();expect(screen.getByText('0.00 KZT')).toBeVisible();
  fireEvent.click(screen.getByText('Formula details'));expect(screen.getByText('=0')).toBeVisible();
  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(onBack).toHaveBeenCalledOnce();
  fireEvent.click(screen.getByRole('button',{name:'Confirm amounts'}));expect(onConfirm).toHaveBeenCalledOnce();
@@ -49,7 +49,7 @@ test('Back preserves draft and editing requires a new preview version',async()=>
  const client=await stack(supplied);fireEvent.change(screen.getByLabelText('Comment (optional)'),{target:{value:'Keep me'}});fireEvent.click(screen.getByRole('button',{name:'Submit'}));
  expect(await screen.findByRole('heading',{name:'Review expense'})).toBeVisible();fireEvent.click(screen.getByRole('button',{name:'Back'}));
  expect(screen.getByLabelText('Comment (optional)')).toHaveValue('Keep me');expect(screen.getByLabelText('Amount')).toHaveFocus();
- fireEvent.click(screen.getByRole('button',{name:'Remove 5 AED'}));fireEvent.change(screen.getByLabelText('Comment (optional)'),{target:{value:'Changed'}});fireEvent.click(screen.getByRole('button',{name:'Submit'}));
+ fireEvent.click(screen.getByRole('button',{name:'Remove 5.00 AED'}));fireEvent.change(screen.getByLabelText('Comment (optional)'),{target:{value:'Changed'}});fireEvent.click(screen.getByRole('button',{name:'Submit'}));
  await waitFor(()=>expect(client.preview).toHaveBeenCalledTimes(2));expect(client.save).not.toHaveBeenCalled();expect(client.preview.mock.calls[1]![0]).toMatchObject({amounts:['10'],comment:'Changed'});
 });
 test('editing during an in-flight preview discards the obsolete review completely',async()=>{
@@ -60,4 +60,15 @@ test('editing during an in-flight preview discards the obsolete review completel
 test('review shows the backend warnings without inventing duplicate certainty',()=>{
  render(<ExpenseReview review={{draft,preview:{...preview,warnings:['existing_data','possible_duplicate','duplicate_check_inconclusive']},revision:1}} now={today()} onBack={()=>{}} onConfirm={()=>{}} />);
  expect(screen.getByText(/already has expenses/i)).toBeVisible();expect(screen.getByText(/matching amount may already exist/i)).toBeVisible();expect(screen.getByText(/could not reliably check/i)).toBeVisible();expect(screen.queryByText(/was already submitted/i)).not.toBeInTheDocument();
+});
+
+test('precise stacked amounts display rounded while input and submitted amounts remain exact', async () => {
+ const client=expenseClient(); render(<ExpenseScreen client={client} csrfToken="csrf" now={today} />); await screen.findByRole('option',{name:'Supermarket'});
+ fireEvent.change(screen.getByLabelText('Category'),{target:{value:'groceries'}}); fireEvent.change(screen.getByLabelText('Currency'),{target:{value:'AED'}});
+ for(const value of ['1234567.891234','0.004999']) { fireEvent.change(screen.getByLabelText('Amount'),{target:{value}}); expect(screen.getByLabelText('Amount')).toHaveValue(value.replace('1234567','1 234 567')); fireEvent.click(screen.getByRole('button',{name:'Add amount'})); }
+ expect(screen.getByRole('button',{name:'Remove 1,234,567.89 AED'})).toBeVisible(); expect(screen.getByText('Entry total: 1,234,567.90 AED')).toBeVisible();
+ fireEvent.click(screen.getByRole('button',{name:'Submit'})); await screen.findByRole('heading',{name:'Review expense'});
+ expect(screen.getByText('1,234,567.89 + 0.00 AED')).toBeVisible();
+ fireEvent.click(screen.getByRole('button',{name:'Confirm amounts'}));
+ await waitFor(()=>expect(client.save).toHaveBeenCalled()); expect(client.save.mock.calls[0]![0].amounts).toEqual(['1234567.891234','0.004999']);
 });

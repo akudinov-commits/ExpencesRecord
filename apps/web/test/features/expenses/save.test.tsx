@@ -36,7 +36,7 @@ test('blocked preview cannot dispatch even a direct single expense',async()=>{
 });
 test('unknown expense outcome keeps the draft, never replays, and forces explicit review even when the next cell appears empty',async()=>{
  const client=expenseClient();client.save.mockResolvedValueOnce({state:'uncertain'});open(client);await fill();
- expect(await screen.findByText(/could not confirm whether the expense was saved/i)).toBeVisible();expect(screen.getByRole('button',{name:'Remove 5 AED'})).toBeVisible();expect(screen.getByLabelText('Comment (optional)')).toHaveValue('Receipt');
+ expect(await screen.findByText(/could not confirm whether the expense was saved/i)).toBeVisible();expect(screen.getByRole('button',{name:'Remove 5.00 AED'})).toBeVisible();expect(screen.getByLabelText('Comment (optional)')).toHaveValue('Receipt');
  act(()=>{fireEvent.focus(window);});await waitFor(()=>expect(client.context).toHaveBeenCalledTimes(2));expect(client.save).toHaveBeenCalledOnce();
  fireEvent.click(screen.getByRole('button',{name:'Submit'}));expect(await screen.findByRole('button',{name:'Confirm amounts'})).toBeVisible();expect(client.save).toHaveBeenCalledOnce();expect(screen.getByText(/could not confirm whether the expense was saved/i)).toBeVisible();
 });
@@ -56,7 +56,7 @@ test('a confirmed save refreshes the sheet aggregate instead of adding a convert
 });
 test('saved expense with failed comment clears only the numeric draft and offers a fresh comment-only review',async()=>{
  const client=expenseClient();client.save.mockResolvedValueOnce({state:'ok',value:{expense:'saved',comment:'failed'}});client.preview.mockResolvedValueOnce({state:'ok',value:preview}).mockResolvedValue({state:'ok',value:{...preview,expectedVersion:'y'.repeat(43)}});open(client);await fill();
- expect(await screen.findByText('Expense saved. Comment was not added.')).toBeVisible();expect(screen.getByLabelText('Comment (optional)')).toHaveValue('');expect(screen.queryByRole('button',{name:'Remove 5 AED'})).not.toBeInTheDocument();
+ expect(await screen.findByText('Expense saved. Comment was not added.')).toBeVisible();expect(screen.getByLabelText('Comment (optional)')).toHaveValue('');expect(screen.queryByRole('button',{name:'Remove 5.00 AED'})).not.toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:'Review comment only'}));expect(await screen.findByRole('button',{name:'Add comment only'})).toBeVisible();expect(client.comment).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole('button',{name:'Add comment only'}));await waitFor(()=>expect(client.comment).toHaveBeenCalledExactlyOnceWith({date:'2026-11-27',amounts:['5'],categoryId:'groceries',currency:'AED',comment:'Receipt',expectedVersion:'y'.repeat(43)},'memory-csrf'));
  expect(client.save).toHaveBeenCalledOnce();expect(await screen.findByText('Comment added. Expense unchanged.')).toBeVisible();
@@ -69,7 +69,7 @@ test('unknown comment delivery requires inspection and an explicit fresh comment
 });
 test('expired preview cannot save or automatically resume, and preserves the in-memory draft',async()=>{
  const client=expenseClient();client.preview.mockResolvedValue({state:'error',code:'unauthenticated'});open(client);await fill();
- expect(await screen.findByRole('link',{name:'Sign in again'})).toBeVisible();expect(screen.getByRole('button',{name:'Remove 5 AED'})).toBeVisible();expect(client.save).not.toHaveBeenCalled();
+ expect(await screen.findByRole('link',{name:'Sign in again'})).toBeVisible();expect(screen.getByRole('button',{name:'Remove 5.00 AED'})).toBeVisible();expect(client.save).not.toHaveBeenCalled();
 });
 test('an unmounted form cannot turn its late preview into a write',async()=>{
  const client=expenseClient();const pending=deferred<ApiResult<ExpensePreview>>();client.preview.mockReturnValueOnce(pending.promise);const view=open(client);await fill();view.unmount();
@@ -77,7 +77,7 @@ test('an unmounted form cannot turn its late preview into a write',async()=>{
 });
 test('known not-saved outcome keeps amounts/comment and never reports confirmed success',async()=>{
  const client=expenseClient();client.save.mockResolvedValueOnce({state:'ok',value:{expense:'not_saved',comment:'not_requested'}});open(client);await fill();
- expect(await screen.findByText('Expense was not saved.')).toBeVisible();expect(screen.getByRole('button',{name:'Remove 5 AED'})).toBeVisible();expect(screen.getByLabelText('Comment (optional)')).toHaveValue('Receipt');expect(client.save).toHaveBeenCalledOnce();
+ expect(await screen.findByText('Expense was not saved.')).toBeVisible();expect(screen.getByRole('button',{name:'Remove 5.00 AED'})).toBeVisible();expect(screen.getByLabelText('Comment (optional)')).toHaveValue('Receipt');expect(client.save).toHaveBeenCalledOnce();
 });
 test('later expenses cannot silently discard an earlier pending comment',async()=>{
  const client=expenseClient();client.save.mockResolvedValue({state:'ok',value:{expense:'saved',comment:'failed'}});open(client);await fill(['5'],'First receipt');
@@ -122,7 +122,7 @@ test('repeated stale Add responses each refresh and require a separate confirmat
  const client=expenseClient();client.save.mockResolvedValueOnce({state:'error',code:'cell_changed'}).mockResolvedValueOnce({state:'error',code:'cell_changed'});client.preview.mockResolvedValueOnce({state:'ok',value:preview}).mockResolvedValueOnce({state:'ok',value:{...preview,expectedVersion:'y'.repeat(43)}}).mockResolvedValueOnce({state:'ok',value:{...preview,expectedVersion:'z'.repeat(43),currentCell:{...preview.currentCell,hasData:true,formula:'=70',calculatedTotal:70},warnings:['existing_data']}});open(client);await fill();await screen.findByText('This cell is empty.');expect(client.save).toHaveBeenCalledOnce();fireEvent.click(screen.getByRole('button',{name:'Confirm amounts'}));await screen.findByText('=70');expect(client.save).toHaveBeenCalledTimes(2);expect(client.preview).toHaveBeenCalledTimes(3);fireEvent.click(screen.getByRole('button',{name:'Confirm amounts'}));await waitFor(()=>expect(client.save).toHaveBeenCalledTimes(3));expect(client.save.mock.calls[2]![0]).toMatchObject({expectedVersion:'z'.repeat(43),acknowledgeExistingData:true});
 });
 test('failed conflict preview preserves draft and explicit Submit retries only the preview',async()=>{
- const client=expenseClient();client.save.mockResolvedValueOnce({state:'error',code:'cell_changed'});client.preview.mockResolvedValueOnce({state:'ok',value:preview}).mockResolvedValueOnce({state:'error',code:'unavailable'}).mockResolvedValueOnce({state:'ok',value:preview});open(client);await fill();await screen.findByRole('alert');expect(screen.getByRole('button',{name:'Remove 5 AED'})).toBeVisible();fireEvent.click(screen.getByRole('button',{name:'Submit'}));expect(await screen.findByRole('button',{name:'Confirm amounts'})).toBeVisible();expect(client.save).toHaveBeenCalledOnce();
+ const client=expenseClient();client.save.mockResolvedValueOnce({state:'error',code:'cell_changed'});client.preview.mockResolvedValueOnce({state:'ok',value:preview}).mockResolvedValueOnce({state:'error',code:'unavailable'}).mockResolvedValueOnce({state:'ok',value:preview});open(client);await fill();await screen.findByRole('alert');expect(screen.getByRole('button',{name:'Remove 5.00 AED'})).toBeVisible();fireEvent.click(screen.getByRole('button',{name:'Submit'}));expect(await screen.findByRole('button',{name:'Confirm amounts'})).toBeVisible();expect(client.save).toHaveBeenCalledOnce();
 });
 
 test('a stale Add with a changed deduction shows the fresh proposal for confirmation',async()=>{

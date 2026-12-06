@@ -60,3 +60,14 @@ test('protected category projection includes CHF and strips private fields', asy
     expect(response.body).not.toContain('privateRate');
   } finally { await f.app.close(); }
 });
+
+test('annual CHF points are projected without private fields', async () => {
+  const f = fixture();
+  const point = { key: '2099-01', amount: -2, privateCell: 'secret' };
+  f.query.execute.mockResolvedValue({ availableYears: [2099], year: 2099, period: 'year', data: { currency: 'KZT', total: 9, points: [{ key: '2099-01', amount: 3 }], chfPoints: [point] } });
+  try {
+    const response = await f.app.inject({ url: '/api/expense-statistics?year=2099&period=year', headers: browser });
+    expect(response.json().data.chfPoints).toEqual([{ key: '2099-01', amount: -2 }]);
+    expect(response.body).not.toContain('privateCell');
+  } finally { await f.app.close(); }
+});

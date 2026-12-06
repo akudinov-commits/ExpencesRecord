@@ -14,7 +14,7 @@ export interface StatisticsResult {
   availableYears: number[];
   year: number;
   period: string;
-  data: null | { currency: string; total: number | null; chf?: Chf; points: { key: string; amount: number | null }[] } | { currency: string; categories: { label: string; amount: number | null; chfAmount?: number | null }[] };
+  data: null | { currency: string; total: number | null; chf?: Chf; chfPoints?: { key: string; amount: number | null }[]; points: { key: string; amount: number | null }[] } | { currency: string; categories: { label: string; amount: number | null; chfAmount?: number | null }[] };
 }
 export interface StatisticsQuery { execute(subject: string, year: number, period: string, view?: 'category'): Promise<StatisticsResult> }
 
@@ -169,6 +169,15 @@ export class GetExpenseStatistics implements StatisticsQuery {
           tasks.push(() => chf.core ? single(stats.annualTotal.sheetTitle, chf.core) : Promise.resolve(null));
           tasks.push(() => chf.ticketsAndHotels ? single(stats.annualTotal.sheetTitle, chf.ticketsAndHotels) : Promise.resolve(null));
         }
+        const chfStart = tasks.length;
+        const hasMonthlyChf = stats.months.some(month => month.monthlyChfTotalCell);
+        if (hasMonthlyChf) {
+          for (let index = 0; index < 12; index++) {
+            const month = stats.months.find(m => m.month === index + 1);
+            const mapped = workbook.months.find(m => m.month === index + 1);
+            tasks.push(() => month?.monthlyChfTotalCell && mapped ? single(mapped.sheetTitle, month.monthlyChfTotalCell) : Promise.resolve(null));
+          }
+        }
         const values: (number | null)[] = Array(tasks.length).fill(null);
         let cursor = 0;
         await Promise.all(Array.from({ length: 4 }, async () => {
@@ -177,11 +186,12 @@ export class GetExpenseStatistics implements StatisticsQuery {
             values[index] = await tasks[index]!();
           }
         }));
-        const [annualTotal, chfTotal, chfCore, chfTicketsAndHotels] = values.slice(12);
+        const [annualTotal, chfTotal, chfCore, chfTicketsAndHotels] = values.slice(12, 16);
         result.data = {
           currency: workbook.baseCurrency,
           total: annualTotal ?? null,
           ...(chf ? { chf: { total: chfTotal ?? null, ...(chf.core ? { core: chfCore ?? null } : {}), ...(chf.ticketsAndHotels ? { ticketsAndHotels: chfTicketsAndHotels ?? null } : {}) } } : {}),
+          ...(hasMonthlyChf ? { chfPoints: values.slice(chfStart, chfStart + 12).map((amount, index) => ({ key: `${year}-${String(index + 1).padStart(2, '0')}`, amount })) } : {}),
           points: values.slice(0, 12).map((amount, index) => ({ key: `${year}-${String(index + 1).padStart(2, '0')}`, amount })),
         };
       }

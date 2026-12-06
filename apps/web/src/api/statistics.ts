@@ -6,7 +6,7 @@ export interface StatisticsResponse {
   availableYears: number[];
   year: number;
   period: string;
-  data: null | { currency: string; total: number | null; chf?: { total: number | null; core?: number | null; ticketsAndHotels?: number | null }; points: StatisticsPoint[] } | { currency: string; categories: { label: string; amount: number | null; chfAmount?: number | null }[] };
+  data: null | { currency: string; total: number | null; chf?: { total: number | null; core?: number | null; ticketsAndHotels?: number | null }; chfPoints?: StatisticsPoint[]; points: StatisticsPoint[] } | { currency: string; categories: { label: string; amount: number | null; chfAmount?: number | null }[] };
 }
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -61,7 +61,17 @@ export async function readStatistics(year: number, period: string, view: 'time' 
       if (!point || point.key !== expectedKey || position > limit || !amount(point.amount)) return null;
       points.push({ key: expectedKey, amount: point.amount });
     }
-    return { availableYears, year, period, data: { currency: data.currency, total: data.total, points, ...(chf ? { chf } : {}) } };
+    let chfPoints: StatisticsPoint[] | undefined;
+    if (period === 'year' && Array.isArray(data.chfPoints) && data.chfPoints.length === points.length) {
+      const parsed: StatisticsPoint[] = [];
+      for (const [index, value] of data.chfPoints.entries()) {
+        const point = record(value);
+        if (!point || point.key !== points[index]?.key || !amount(point.amount)) break;
+        parsed.push({ key: points[index]!.key, amount: point.amount });
+      }
+      if (parsed.length === points.length) chfPoints = parsed;
+    }
+    return { availableYears, year, period, data: { currency: data.currency, total: data.total, points, ...(chf ? { chf } : {}), ...(chfPoints ? { chfPoints } : {}) } };
   } catch {
     return null;
   }

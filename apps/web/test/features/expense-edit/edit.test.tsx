@@ -98,3 +98,14 @@ test('refreshed Edit requires a choice and a new review before replacement',asyn
 test('comment-only conflict shows the latest formula and retains comment-only recovery',async()=>{
  const f=open();await changeAmount();fireEvent.change(screen.getByLabelText('Comment (optional)'),{target:{value:'Retained'}});f.client.save.mockResolvedValueOnce({state:'ok',value:{expense:'saved',comment:'failed'}}).mockResolvedValueOnce({state:'error',code:'cell_changed'});await review();fireEvent.click(screen.getByRole('button',{name:'Save changes'}));await screen.findByText('Expense saved; comment not saved.');fireEvent.click(screen.getByRole('button',{name:'Review comment only'}));await screen.findByText(/Only your comment will be reviewed/);await review();f.client.snapshot.mockResolvedValueOnce({state:'ok',value:{...editSnapshot,currentCell:{...editSnapshot.currentCell,formula:'=888',calculatedTotal:888},expectedVersion:'w'.repeat(43)}});fireEvent.click(screen.getByRole('button',{name:'Save changes'}));expect(await screen.findByText(/Latest content: =888/)).toBeVisible();fireEvent.click(screen.getByRole('button',{name:'Reapply draft'}));await review();expect(f.client.preview.mock.calls.at(-1)![0]).toMatchObject({expectedVersion:'w'.repeat(43),replacement:{mode:'unchanged'},comment:{mode:'set',text:'Retained'}});
 });
+
+test('precise Edit retains input and payload, rounds current total and preserves exact formula', async () => {
+ const client=editClient(); const source='=(123.456789)+(10*F39)';
+ client.snapshot.mockResolvedValue({state:'ok',value:{...editSnapshot,currentCell:{...editSnapshot.currentCell,formula:source,calculatedTotal:123.456789}}});
+ open(client); expect(await screen.findByText('Current total: 123.46 KZT')).toBeVisible();
+ fireEvent.click(screen.getByText('Original formula')); expect(screen.getByText(source)).toBeVisible();
+ await changeAmount('1234567.891234'); expect(screen.getByLabelText('Amount 1')).toHaveValue('1 234 567.891234');
+ await review(); expect(client.preview.mock.calls[0]![0].replacement).toMatchObject({mode:'structured',rows:[{amount:'1234567.891234',currency:'KZT'},{amount:'10',currency:'AED'}]});
+ fireEvent.click(screen.getByRole('button',{name:'Save changes'})); await waitFor(()=>expect(client.save).toHaveBeenCalled());
+ expect(client.save.mock.calls[0]![0].replacement).toMatchObject({mode:'structured',rows:[{amount:'1234567.891234',currency:'KZT'},{amount:'10',currency:'AED'}]});
+});

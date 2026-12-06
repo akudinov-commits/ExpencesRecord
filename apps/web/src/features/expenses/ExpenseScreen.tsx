@@ -1,5 +1,7 @@
+import { displayAmount } from '../../ui/displayAmount.js';
 import { AmountInput } from '../../ui/AmountInput.js';
 import { Statistics } from '../statistics/Statistics.js';
+import { About } from '../about/About.js';
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { Ref, RefObject } from 'react';
 import type { ExpenseClient } from '../../api/expenses.js';
@@ -27,7 +29,7 @@ function ordered<T>(items: T[], favorites: string[], id: (item: T) => string): T
   const rank = new Map(favorites.map((value, index) => [value, index]));
   return [...items].sort((a, b) => (rank.get(id(a)) ?? favorites.length) - (rank.get(id(b)) ?? favorites.length));
 }
-export interface ExpenseNavigation { home: () => void; settings: () => void; statistics: () => void }
+export interface ExpenseNavigation { home: () => void; settings: () => void; statistics: () => void; about: () => void }
 export interface ExpenseScreenProps { client: ExpenseClient; editClient?:EditClient; csrfToken: string; now?: () => Date; appearanceSetting?: AppearanceSetting; onBusyChange?: (busy:boolean)=>void; externalBlocked?:RefObject<boolean>; logoutPending?:RefObject<boolean>; locked?:boolean; onHomeCurrentChange?:(current:boolean)=>void; ref?:Ref<ExpenseNavigation> }
 export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now=systemNow,appearanceSetting,onBusyChange,externalBlocked,logoutPending,locked=false,onHomeCurrentChange,ref}: ExpenseScreenProps) {
   const [phone] = useState(() => isPhone(navigator.userAgent));
@@ -43,14 +45,17 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
     phone ? currency => savePreferences({ ...preferences, lastUsed: currency }) : undefined);
   const {saving,previewing}=workflow;const [options,setOptions]=useState(false);
   const [statistics,setStatistics]=useState(false);
+  const [about,setAbout]=useState(false);
+  const underlying=useRef<HTMLDivElement>(null); const wasAbout=useRef(false);
+  useEffect(()=>{if(!about&&wasAbout.current){const heading=underlying.current?.querySelector<HTMLElement>('section:not([hidden]) h2'); if(heading){heading.tabIndex=-1;heading.focus();}}wasAbout.current=about;},[about]);
   const [editing,setEditing]=useState<{date:string;categoryId:string}|null>(null);
   const [setting]=useState(()=>appearanceSetting??browserAppearanceSetting());const [appearance,setAppearance]=useState<Appearance>(()=>setting.read());const [temporaryAppearance,setTemporaryAppearance]=useState(false);
   const optionsHeading=useRef<HTMLHeadingElement>(null);const wasOptions=useRef(false);const editContainer=useRef<HTMLDivElement>(null);const editNavigation=useRef<EditNavigation>(null);
   useEffect(()=>{document.documentElement.dataset.theme=appearance;},[appearance]);
   useEffect(()=>{if(options)optionsHeading.current?.focus();else if(wasOptions.current){const heading=editContainer.current?.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus();}else if(!activeReview)document.getElementById('expense-amount')?.focus();}wasOptions.current=options;},[options]);
   const activeReview=workflow.review?.revision===draft.revision.current?workflow.review:null;
-  useEffect(()=>{onHomeCurrentChange?.(!options&&!statistics&&!editing&&!activeReview);},[onHomeCurrentChange,options,statistics,editing,activeReview]);
-  useImperativeHandle(ref,()=>({settings:()=>{if(navigationBlocked.current)return;setStatistics(false);setOptions(true);},statistics:()=>{if(navigationBlocked.current)return;setStatistics(true);},home:()=>{if(navigationBlocked.current)return;if(statistics)setStatistics(false);if(options)setOptions(false);if(editing){editNavigation.current?.home();return;}if(activeReview)workflow.back();}}));
+  useEffect(()=>{onHomeCurrentChange?.(!about&&!options&&!statistics&&!editing&&!activeReview);},[onHomeCurrentChange,about,options,statistics,editing,activeReview]);
+  useImperativeHandle(ref,()=>({settings:()=>{if(navigationBlocked.current)return;setAbout(false);setStatistics(false);setOptions(true);},statistics:()=>{if(navigationBlocked.current)return;setAbout(false);setStatistics(true);},about:()=>{if(navigationBlocked.current)return;setAbout(true);},home:()=>{if(navigationBlocked.current)return;setAbout(false);if(statistics)setStatistics(false);if(options)setOptions(false);if(editing){editNavigation.current?.home();return;}if(activeReview)workflow.back();}}));
   const wasReview=useRef(false);
   useEffect(()=>{if(!activeReview&&wasReview.current&&!options)document.getElementById('expense-amount')?.focus();wasReview.current=!!activeReview;},[activeReview,options]);
   const category=draft.context?.categories.find(category=>category.id===draft.categoryId);const total=category?.monthlyTotal;
@@ -80,11 +85,11 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
       <Field occurrence={draft.errors} id="expense-category" label="Category" {...(draft.errors.categoryId?{error:draft.errors.categoryId}:{})}>{control=><Select {...control} value={draft.categoryId} disabled={!draft.context} onChange={event=>draft.edit('categoryId',event.target.value)}><option value="">Choose category</option>{ordered(draft.context?.categories??[],preferences.categories,item=>item.id).map(category=><option key={category.id} value={category.id}>{category.label}</option>)}</Select>}</Field>
       {category&&<RecordedExpenseNote key={`${draft.date}:${category.id}`} date={draft.date} value={category.recordedExpense} disabled={saving||previewing} onEdit={()=>{draft.invalidate();setEditing({date:draft.date,categoryId:category.id});}}/>}
       {category?.deduction?.state==='linked'&&category.recordedExpense?.status==='recorded'&&category.recordedExpense.amount!==null&&category.recordedExpense.amount<0&&<Notice tone="warning">The current total is negative.</Notice>}
-      {!draft.result?<Status busy>Loading monthly total…</Status>:contextFailure||category&&total?.status!=='available'?<Status>{`${monthLabel(draft.date)} · Monthly total unavailable`}</Status>:<p className="u-help expense-monthly">{!category?'Choose a category to see its monthly total.':total?.status==='available'?`${monthLabel(draft.date)} · ${new Intl.NumberFormat('en-GB',{minimumFractionDigits:2,maximumFractionDigits:6}).format(total.amount)} ${total.currency} already recorded`:''}</p>}
+      {!draft.result?<Status busy>Loading monthly total…</Status>:contextFailure||category&&total?.status!=='available'?<Status>{`${monthLabel(draft.date)} · Monthly total unavailable`}</Status>:<p className="u-help expense-monthly">{!category?'Choose a category to see its monthly total.':total?.status==='available'?`${monthLabel(draft.date)} · ${displayAmount(total.amount)} ${total.currency} already recorded`:''}</p>}
       <div className="expense-amount-row"><Field occurrence={draft.errors} id="expense-amount" label="Amount" {...(draft.errors.amount?{error:draft.errors.amount}:{})}>{control=><AmountInput {...control} autoComplete="off" value={draft.amount} placeholder="0.00" onChange={value=>draft.edit('amount',value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();draft.queue();}}} />}</Field>
         <Field occurrence={draft.errors} id="expense-currency" label="Currency" {...(draft.errors.currency?{error:draft.errors.currency}:{})}>{control=><Select {...control} value={draft.context?.currencies.some(item=>item.code===draft.currency)?draft.currency:''} disabled={!draft.context} onChange={event=>draft.edit('currency',event.target.value)}><option value="">Choose</option>{ordered(draft.context?.currencies??[],preferences.currencies,item=>item.code).map(currency=><option key={currency.code}>{currency.code}</option>)}</Select>}</Field></div>
       <Button variant="quiet" onClick={draft.queue}><span aria-hidden="true">+</span>Add amount</Button>
-      {draft.amounts.length>0&&<Card className="amount-stack"><h3>Amounts in this entry</h3><ul aria-label="Amounts in this entry">{draft.amounts.map((amount,index)=><li key={index}><span>{amount} {draft.currency}</span><IconButton label={`Remove ${amount} ${draft.currency}`} onClick={()=>draft.remove(index)}><span aria-hidden="true">×</span></IconButton></li>)}</ul><p>Entry total: {inputTotal(draft.amounts)} {draft.currency}</p></Card>}
+      {draft.amounts.length>0&&<Card className="amount-stack"><h3>Amounts in this entry</h3><ul aria-label="Amounts in this entry">{draft.amounts.map((amount,index)=><li key={index}><span>{displayAmount(amount)} {draft.currency}</span><IconButton label={`Remove ${displayAmount(amount)} ${draft.currency}`} onClick={()=>draft.remove(index)}><span aria-hidden="true">×</span></IconButton></li>)}</ul><p>Entry total: {displayAmount(inputTotal(draft.amounts))} {draft.currency}</p></Card>}
       <DeductionField context={draft.context} primary={draft.categoryId} value={category?.deduction?.state==='linked'?category.deduction.categoryId:draft.deductionCategoryId} locked={category?.deduction?.state==='linked'} disabled={category?.deduction?.state!=='none'} onChange={value=>draft.edit('deductionCategoryId',value)}/>
       {category&&category.deduction?.state==='custom'&&<Notice>This formula needs custom formula editing to change its deduction.</Notice>}{category&&!category.deduction&&<Notice>Deduction details are unavailable for this category.</Notice>}
       {draft.errors.deduction&&<Notice occurrence={draft.errors} tone="error">{draft.errors.deduction}</Notice>}
@@ -93,5 +98,5 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
       </fieldset>
     </form>
   </section>;
-  return <fieldset disabled={locked} style={{border:0,padding:0,margin:0,minWidth:0}}>{statistics && <Statistics onBack={()=>setStatistics(false)} />}<div hidden={statistics}>{settingsView}{editView}{!editing&&!options&&addView}</div></fieldset>;
+  return <fieldset disabled={locked} style={{border:0,padding:0,margin:0,minWidth:0}}>{about && <About onBack={()=>setAbout(false)} />}<div ref={underlying} hidden={about}>{statistics && <Statistics onBack={()=>setStatistics(false)} />}<div hidden={statistics}>{settingsView}{editView}{!editing&&!options&&addView}</div></div></fieldset>;
 }
