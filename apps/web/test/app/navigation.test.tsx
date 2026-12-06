@@ -1,7 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { expect, test, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, expect, test, vi } from 'vitest';
 import App from '../../src/app/App.js';
 import { deferred, expenseClient, preview } from '../support/expenses.js';
+import { About } from '../../src/features/about/About.js';
+import { publicationDate } from '../../src/features/about/release.js';
 import type { ApiResult, ExpensePreview } from '../../src/api/expenses.js';
 
 function setup() {
@@ -18,7 +20,7 @@ function settings() { fireEvent.click(screen.getByRole('button', { name: 'Option
 test('Settings round trip preserves Add review and Home returns to draft', async () => {
   const { expenses } = setup(); await fill(); fireEvent.click(screen.getByRole('button', { name: 'Add amount' })); fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '10' } }); fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
   await screen.findByRole('heading', { name: 'Review expense' }); settings(); expect(screen.getByRole('heading', { name: 'Settings' })).toHaveFocus(); fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-  expect(screen.getByRole('heading', { name: 'Review expense' })).toHaveFocus(); fireEvent.click(screen.getByRole('button', { name: 'Home' })); expect(screen.getByRole('button',{name:'Remove 10 AED'})).toBeVisible(); expect(expenses.preview).toHaveBeenCalledOnce(); expect(expenses.save).not.toHaveBeenCalled();
+  expect(screen.getByRole('heading', { name: 'Review expense' })).toHaveFocus(); fireEvent.click(screen.getByRole('button', { name: 'Home' })); expect(screen.getByRole('button',{name:'Remove 10.00 AED'})).toBeVisible(); expect(expenses.preview).toHaveBeenCalledOnce(); expect(expenses.save).not.toHaveBeenCalled();
 });
 test('pending Add preview blocks Home, Settings and logout through its automatic save', async () => {
   const { auth, expenses } = setup(); const pending = deferred<ApiResult<ExpensePreview>>(); const saving=deferred<Awaited<ReturnType<typeof expenses.save>>>(); expenses.preview.mockReturnValueOnce(pending.promise); expenses.save.mockReturnValueOnce(saving.promise); await fill(); fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
@@ -30,4 +32,28 @@ test('pending logout blocks expense submission and failed logout retains draft',
   expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled(); fireEvent.click(screen.getByRole('button', { name: 'Submit' })); expect(expenses.preview).not.toHaveBeenCalled();
   expect(screen.getByRole('status')).toHaveTextContent('Signing out');
   await act(async () => pending.resolve('failed')); expect(await screen.findByRole('alert')).toHaveTextContent('Could not sign out'); expect(screen.getByLabelText('Amount')).toHaveValue('5');
+});
+
+afterEach(() => vi.unstubAllEnvs());
+test('About follows Sign out and returns to the preserved draft', async () => {
+ const { auth }=setup(); await fill(); fireEvent.click(screen.getByRole('button',{name:'Options'}));
+ const panel = document.querySelector<HTMLElement>('.app-navigation__panel')!; const buttons = within(panel).getAllByRole('button');
+ expect(buttons.at(-2)).toHaveAccessibleName('Sign out'); expect(buttons.at(-1)).toHaveAccessibleName('About');
+ fireEvent.click(screen.getByRole('button',{name:'About'})); expect(screen.getByRole('heading',{name:'About'})).toHaveFocus();
+ expect(screen.getByText(/Version 2.0.0/)).toBeVisible(); expect(screen.getByText(/Publication pending/)).toBeVisible();
+ expect(screen.getByText('The yearly spending chart now shows monthly totals in KZT or CHF. Statistics and expense screens display amounts to two decimal places while preserving the precision of saved values.')).toBeVisible();
+ fireEvent.click(screen.getByRole('button',{name:'Back'})); expect(screen.getByLabelText('Amount')).toHaveValue('5'); expect(screen.getByRole('heading',{name:'Add an expense'})).toHaveFocus(); expect(auth.logout).not.toHaveBeenCalled();
+});
+test.each([['2026-12-06','6 December 2026'],['2024-02-29','29 February 2024'],['2025-02-29','Publication pending'],['2026-13-01','Publication pending'],['not-a-date','Publication pending'],['','Publication pending']])('About publication date %s displays %s', (value, expected) => { expect(publicationDate(value)).toBe(expected); });
+
+test('About returns to Settings and Home closes About without losing the draft', async () => {
+ setup(); await fill(); settings(); fireEvent.click(screen.getByRole('button',{name:'Options'})); fireEvent.click(screen.getByRole('button',{name:'About'}));
+ fireEvent.click(screen.getByRole('button',{name:'Back'})); expect(screen.getByRole('heading',{name:'Settings'})).toHaveFocus();
+ fireEvent.click(screen.getByRole('button',{name:'Options'})); fireEvent.click(screen.getByRole('button',{name:'About'})); fireEvent.click(screen.getByRole('button',{name:'Home'}));
+ expect(screen.getByLabelText('Amount')).toHaveValue('5');
+});
+
+test('About renders an injected production publication date', () => {
+ render(<About publishedOn="2026-12-06" onBack={()=>{}} />);
+ expect(screen.getByText(/Production publication: 6 December 2026/)).toBeVisible();
 });

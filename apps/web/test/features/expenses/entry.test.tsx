@@ -29,13 +29,13 @@ test('invalid pending input blocks Submit instead of silently discarding it',asy
  expect(screen.getByLabelText('Amount')).toHaveAttribute('aria-invalid','true');expect(client.preview).not.toHaveBeenCalled();
 });
 test('Remove edits the queue and the subtotal stays decimal-exact',async()=>{
- open();await choose();add('0.1');add('0.2');expect(screen.getByText('Entry total: 0.3 AED')).toBeVisible();fireEvent.click(screen.getByRole('button',{name:'Remove 0.1 AED'}));expect(screen.getByText('Entry total: 0.2 AED')).toBeVisible();
+ open();await choose();add('0.1');add('0.2');expect(screen.getByText('Entry total: 0.30 AED')).toBeVisible();fireEvent.click(screen.getByRole('button',{name:'Remove 0.10 AED'}));expect(screen.getByText('Entry total: 0.20 AED')).toBeVisible();
 });
 test('gear Options, explicit appearance and Back preserve the draft and write only the theme enum',async()=>{
  const {storage,client,navigation}=open();await choose();add('5');fireEvent.change(screen.getByLabelText('Comment (optional)'),{target:{value:'Keep me'}});
  act(()=>navigation.current?.settings());fireEvent.click(screen.getByRole('radio',{name:'Dark'}));
  expect(document.documentElement).toHaveAttribute('data-theme','dark');expect(storage.setItem).toHaveBeenCalledExactlyOnceWith('expences-record.appearance','dark');
- fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByLabelText('Comment (optional)')).toHaveValue('Keep me');expect(screen.getByRole('button',{name:'Remove 5 AED'})).toBeVisible();expect(client.preview).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'Back'}));expect(screen.getByLabelText('Comment (optional)')).toHaveValue('Keep me');expect(screen.getByRole('button',{name:'Remove 5.00 AED'})).toBeVisible();expect(client.preview).not.toHaveBeenCalled();
 });
 test('blocked theme storage reports a temporary setting without losing the draft',async()=>{
  const storage={getItem:vi.fn().mockReturnValue('light'),setItem:vi.fn().mockImplementation(()=>{throw new Error('blocked');})};const {navigation}=open(expenseClient(),today,storage);await choose();

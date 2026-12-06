@@ -159,7 +159,7 @@ test('CHF bindings read selected month and annual values including zero and miss
   f.reader.readCells.mockImplementation(async (_id,title,b) => (title === 'Totals' ? [{row:17,column:11,value:42},{row:16,column:11,value:0}] : [{row:37,column:5,value:0}]).filter(c=>c.row>=b.startRow&&c.row<=b.endRow&&c.column>=b.startColumn&&c.column<=b.endColumn));
   const query = new GetExpenseStatistics('owner',()=>({mapping,statistics:stats}),f.credentials,f.reader);
   expect((await query.execute('owner',2099,'01')).data).toMatchObject({chf:{total:0}});
-  expect((await query.execute('owner',2099,'year')).data).toMatchObject({chf:{total:42,core:0,ticketsAndHotels:null}});
+  expect((await query.execute('owner',2099,'year')).data).toMatchObject({chf:{total:42,core:0,ticketsAndHotels:null}, chfPoints: [{ key: '2099-01', amount: 0 }, ...Array.from({length: 11}, (_, i) => ({ key: `2099-${String(i + 2).padStart(2, '0')}`, amount: null }))]});
 });
 
 test('annual category CHF rate maps finite signed values without affecting monthly reads', async () => {
@@ -192,4 +192,20 @@ test('annual CHF-base categories do not read a redundant CHF rate', async () => 
   const query = new GetExpenseStatistics('owner', () => ({ mapping: chfMapping, statistics: stats }), f.credentials, f.reader);
   await query.execute('owner', 2099, 'year', 'category');
   expect(f.reader.readCells.mock.calls.every(call => call[2].startColumn !== 10)).toBe(true);
+});
+
+test('monthly CHF points do not depend on an annual CHF binding and reads remain bounded', async () => {
+  const f = fixture();
+  const template = mapping.years[0]!.months[0]!;
+  const months = Array.from({ length: 12 }, (_, i) => ({ ...template, month: i + 1 }));
+  const statistics = months.map(m => ({ month: m.month, dailyTotalColumn: 2, monthlyTotalCell: { row: 38, column: 2 }, monthlyChfTotalCell: { row: 37, column: 5 } }));
+  let active = 0; let max = 0;
+  f.reader.readCells.mockImplementation(async (_id, title, bounds) => {
+    active++; max = Math.max(max, active); await new Promise(resolve => setTimeout(resolve, 1)); active--;
+    return title !== 'Totals' && bounds.startRow === 37 ? [{ row: 37, column: 5, value: -2 }] : [];
+  });
+  const query = new GetExpenseStatistics('owner', () => ({ mapping: { years: [{ ...mapping.years[0]!, months }] }, statistics: { years: [{ ...configuration.years[0]!, months: statistics }] } }), f.credentials, f.reader);
+  const result = await query.execute('owner', 2099, 'year');
+  expect(result.data).toMatchObject({ chfPoints: Array.from({ length: 12 }, (_, i) => ({ key: `2099-${String(i + 1).padStart(2, '0')}`, amount: -2 })) });
+  expect(f.reader.readCells).toHaveBeenCalledTimes(25); expect(max).toBe(4);
 });

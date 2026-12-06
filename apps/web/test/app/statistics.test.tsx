@@ -279,3 +279,79 @@ test('annual category currency selector preserves chart and sort order', async (
   expect(document.querySelector('.statistics-pie')!.getAttribute('style')).toBe(chart); expect(rows()).toEqual(before);
   fireEvent.change(screen.getByLabelText('Period'),{target:{value:'11'}}); await screen.findByText('20.00 KZT'); expect(section.queryByLabelText('Currency')).toBeNull();
 });
+
+test('annual time chart selects CHF with independent headline and matching signed, zero and missing points', async () => {
+  vi.setSystemTime(new Date(2026, 10, 27, 12));
+  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+    const query = new URL(String(url), 'http://localhost').searchParams;
+    const period = query.get('period')!;
+    const value = response(2026, period);
+    return json(period === 'year' ? { ...value, data: { ...value.data, chf: { total: 88 }, chfPoints: value.data.points.map((point, index) => ({ ...point, amount: [0, -2, null, 3][index] })) } } : value);
+  }));
+  await open(); await screen.findByText('99.25 KZT');
+  expect(within(screen.getByRole('region', { name: 'Statistics' })).queryByLabelText('Currency')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Period'), { target: { value: 'year' } });
+  const selector = await within(screen.getByRole('region', { name: 'Statistics' })).findByLabelText('Currency');
+  fireEvent.change(selector, { target: { value: 'CHF' } });
+  expect(screen.getByText('88.00 CHF')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Jan · 0.00 CHF' })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Feb · -2.00 CHF' }));
+  expect(screen.getByText('Feb · -2.00 CHF')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Mar · Unavailable' })).toBeVisible();
+  fireEvent.change(selector, { target: { value: 'KZT' } });
+  expect(screen.getByText('99.25 KZT')).toBeVisible();
+});
+
+test('invalid or unavailable annual CHF points preserve the base chart', async () => {
+  vi.setSystemTime(new Date(2026, 10, 27, 12));
+  let invalid = true;
+  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+    const query = new URL(String(url), 'http://localhost').searchParams; const period = query.get('period')!;
+    const value = response(2026, period);
+    const chfPoints = value.data.points.map(point => ({ ...point, amount: null }));
+    if (invalid) chfPoints[0]!.key = 'wrong';
+    return json({ ...value, data: { ...value.data, chfPoints } });
+  }));
+  await open(); await screen.findByText('99.25 KZT');
+  fireEvent.change(screen.getByLabelText('Period'), { target: { value: 'year' } });
+  await screen.findByRole('button', { name: 'Jan · 12.50 KZT' });
+  expect(within(screen.getByRole('region', { name: 'Statistics' })).queryByLabelText('Currency')).not.toBeInTheDocument();
+  invalid = false;
+  fireEvent.change(screen.getByLabelText('Period'), { target: { value: '11' } });
+  fireEvent.change(screen.getByLabelText('Period'), { target: { value: 'year' } });
+  await screen.findByRole('button', { name: 'Jan · 12.50 KZT' });
+  expect(within(screen.getByRole('region', { name: 'Statistics' })).queryByLabelText('Currency')).not.toBeInTheDocument();
+});
+
+test('annual CHF chart remains selectable when the separate headline is unavailable', async () => {
+  vi.setSystemTime(new Date(2026, 10, 27, 12));
+  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+    const period = new URL(String(url), 'http://localhost').searchParams.get('period')!;
+    const value = response(2026, period);
+    return json({ ...value, data: { ...value.data, chfPoints: value.data.points.map(point => ({ ...point, amount: 0 })) } });
+  }));
+  await open(); await screen.findByText('99.25 KZT');
+  fireEvent.change(screen.getByLabelText('Period'), { target: { value: 'year' } });
+  const selector = await within(screen.getByRole('region', { name: 'Statistics' })).findByLabelText('Currency');
+  fireEvent.change(selector, { target: { value: 'CHF' } });
+  expect(screen.getByText('Unavailable')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Jan · 0.00 CHF' })).toBeVisible();
+});
+
+test('statistics displays two decimals while bar geometry and category order retain precision', async () => {
+  vi.setSystemTime(new Date(2026, 10, 27, 12));
+  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+    const query = new URL(String(url), 'http://localhost').searchParams;
+    if (query.get('view') === 'category') return json({ availableYears: [2026], year: 2026, period: '11', data: { currency: 'KZT', categories: [{ label: 'Smaller', amount: 1.231 }, { label: 'Larger', amount: 1.234 }] } });
+    const value = response(2026, '11', [1.231, 1.234, -1234567.899, 0]);
+    value.data.total = 1234567.896; return json(value);
+  }));
+  await open(); expect(await screen.findByText('1,234,567.90 KZT')).toBeVisible();
+  const bars = screen.getAllByRole('button', { name: /Nov · 1.23 KZT/ });
+  expect(bars).toHaveLength(2); expect(bars[0]!.querySelector('span')!.style.height).not.toBe(bars[1]!.querySelector('span')!.style.height);
+  expect(screen.getByRole('button', { name: /3 Nov · -1,234,567.90 KZT/ })).toBeVisible();
+  fireEvent.change(screen.getByLabelText('View'), { target: { value: 'category' } });
+  const list = (await screen.findAllByText('Larger')).find(element => element.closest('ul'))!.closest('ul')!;
+  expect(within(list).getAllByText('1.23 KZT')).toHaveLength(2);
+  expect(within(list).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Larger1.23 KZT', 'Smaller1.23 KZT']);
+});
