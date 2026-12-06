@@ -1,6 +1,6 @@
 # ExpencesRecord
 
-ExpencesRecord is a private iPhone app for recording everyday expenses in an existing Google Sheets workbook. Open it from the Home Screen, sign in with the owner's Google account, and pick a date, category and currency. For example, you can add several amounts in AED to Supermarket for the same day, attach a comment, and deduct that day’s Alcohol category through a live spreadsheet formula. You can also review and edit an existing cell.
+ExpencesRecord is a private iPhone app for recording everyday expenses in an existing Google Sheets workbook. Open it from the Home Screen, sign in with an approved household Google account, and pick a date, category and currency. For example, you can add several amounts in AED to Supermarket for the same day, attach a comment, and deduct that day’s Alcohol category through a live spreadsheet formula. You can also review and edit an existing cell.
 
 Google Sheets stores the expenses and calculates FX conversions and totals. On mobile, Settings remembers favorite categories, favorite currencies and how the Currency field should start. Those choices stay in the current app’s browser storage on the phone. Separate browser or Home Screen installations can have separate settings.
 
