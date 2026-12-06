@@ -22,22 +22,29 @@ export function statisticsController(query?: StatisticsQuery) {
       const result = q.view === 'category'
         ? await query.execute(subject, Number(q.year), q.period, 'category')
         : await query.execute(subject, Number(q.year), q.period);
+      const data = result.data;
+      let projected: unknown = null;
+      if (data && 'categories' in data) {
+        projected = {
+          currency: data.currency,
+          categories: data.categories.map(({ label, amount, chfAmount }) => ({
+            label, amount, ...(chfAmount === undefined ? {} : { chfAmount }),
+          })),
+        };
+      } else if (data && 'points' in data) {
+        projected = {
+          currency: data.currency,
+          total: data.total,
+          ...(data.chf ? { chf: { total: data.chf.total, ...(data.chf.core === undefined ? {} : { core: data.chf.core }), ...(data.chf.ticketsAndHotels === undefined ? {} : { ticketsAndHotels: data.chf.ticketsAndHotels }) } } : {}),
+          ...(data.chfPoints ? { chfPoints: data.chfPoints.map(({ key, amount }) => ({ key, amount })) } : {}),
+          points: data.points.map(({ key, amount }) => ({ key, amount })),
+        };
+      }
       return reply.send({
         availableYears: result.availableYears,
         year: result.year,
         period: result.period,
-        data: result.data && 'categories' in result.data ? {
-          currency: result.data.currency,
-          categories: result.data.categories.map(({ label, amount, chfAmount }) => ({
-            label, amount, ...(chfAmount === undefined ? {} : { chfAmount }),
-          })),
-        } : result.data ? {
-          currency: result.data.currency,
-          total: result.data.total,
-          ...(result.data.chf ? { chf: { total: result.data.chf.total, ...(result.data.chf.core === undefined ? {} : { core: result.data.chf.core }), ...(result.data.chf.ticketsAndHotels === undefined ? {} : { ticketsAndHotels: result.data.chf.ticketsAndHotels }) } } : {}),
-          ...(result.data.chfPoints ? { chfPoints: result.data.chfPoints.map(({ key, amount }) => ({ key, amount })) } : {}),
-          points: result.data.points.map(({ key, amount }) => ({ key, amount })),
-        } : null,
+        data: projected,
       });
     } catch (error) {
       if (!(error instanceof MappingError)) {
