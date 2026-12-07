@@ -1,6 +1,6 @@
 # Ongoing tasks
 
-Planned [CHF chart, amount display and release information](statistics-and-release-info-checklist.md) — annual Over time CHF, two-decimal amounts and About for version 2.0.0.
+Released [CHF chart, amount display and release information](statistics-and-release-info-checklist.md) in 2.0.0 on 2026-12-06. Production and branch cleanup are verified. Signed-in iPhone review remains open.
 
 Completed and archived [two-person expense entry](archive/two-person-expense-entry-checklist.md). Five steps cover the new Google client, access for two accounts, changed-cell review, test-workbook checks and the Production switch.
 
