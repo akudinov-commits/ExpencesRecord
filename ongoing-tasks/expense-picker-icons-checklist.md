@@ -20,7 +20,8 @@ See [feature architecture](expense-picker-icons/feature-architecture.md).
 - [x] [01 — Implement and verify shared pickers](expense-picker-icons/01-expense-picker-icons-shared-pickers.md)
 - [x] [02 — Publish checked Preview](expense-picker-icons/02-expense-picker-icons-preview.md)
 - [x] [03 — Refine airplane artwork](expense-picker-icons/03-expense-picker-icons-airplane-artwork.md)
-- [ ] [04 — Refine vehicle artwork](expense-picker-icons/04-expense-picker-icons-vehicle-artwork.md)
+- [x] [04 — Refine vehicle artwork](expense-picker-icons/04-expense-picker-icons-vehicle-artwork.md)
+- [ ] [05 — Draw the Supermarket trolley](expense-picker-icons/05-expense-picker-icons-shopping-trolley.md)
 
 ## Notes
 
@@ -43,3 +44,6 @@ See [feature architecture](expense-picker-icons/feature-architecture.md).
 - [GitHub Foundation run 47755554193](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/47755554193) passed checks (1,107 tests) and Preview for c4d9e5c85b139841c9873b447ceb084989b3a589. Stable Preview points to READY deployment dpl_3Vc9DTehF7bhbc6jRJKS7wnhjfCF. Its 2.1.0 bundle contains the new path and omits the old path. Production alias targets the same prior deployment. The new icon awaits phone review.
 - Step 04 tracks the requested side-profile Car and Taxi icons and the checked Preview refresh.
 - Step 04: Terra updated only Car and Taxi SVG paths and added synthetic gallery options. The existing picker suite passed all 9 tests. Sol verified both 20 px outlines at 320 px in the option list and selected value, distinguished the taxi roof sign, and observed no console errors. The change is visual-only.
+- [GitHub Foundation run 47756196643](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/47756196643) passed checks and Preview for 2f920fec365bc12bc7a56bbeb7dc97dc58bc71a3, with 1,107 tests across 78 files. Stable Preview targets READY deployment dpl_7HumTK8is8UrFXQYZkRCx2XT5Hrg. Its 2.1.0 bundle matches both side-profile paths. Production stays on the prior deployment. Physical iPhone review of the vehicle artwork is pending.
+- Step 05 records the requested supermarket trolley and checked Preview refresh.
+- Step 05: Terra changed only the Supermarket and groceries SVG path values. The existing picker suite passed all 9 tests. Sol visually verified the trolley at 20 px in a 320 px synthetic gallery, with matching art in the option and selected value and no browser errors. The change is visual-only.
