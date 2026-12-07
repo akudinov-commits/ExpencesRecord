@@ -21,7 +21,8 @@ See [feature architecture](expense-picker-icons/feature-architecture.md).
 - [x] [02 — Publish checked Preview](expense-picker-icons/02-expense-picker-icons-preview.md)
 - [x] [03 — Refine airplane artwork](expense-picker-icons/03-expense-picker-icons-airplane-artwork.md)
 - [x] [04 — Refine vehicle artwork](expense-picker-icons/04-expense-picker-icons-vehicle-artwork.md)
-- [ ] [05 — Draw the Supermarket trolley](expense-picker-icons/05-expense-picker-icons-shopping-trolley.md)
+- [x] [05 — Draw the Supermarket trolley](expense-picker-icons/05-expense-picker-icons-shopping-trolley.md)
+- [ ] [06 — Publish 2.1.0 to Production](expense-picker-icons/06-expense-picker-icons-production-release.md)
 
 ## Notes
 
@@ -47,3 +48,5 @@ See [feature architecture](expense-picker-icons/feature-architecture.md).
 - [GitHub Foundation run 47756196643](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/47756196643) passed checks and Preview for 2f920fec365bc12bc7a56bbeb7dc97dc58bc71a3, with 1,107 tests across 78 files. Stable Preview targets READY deployment dpl_7HumTK8is8UrFXQYZkRCx2XT5Hrg. Its 2.1.0 bundle matches both side-profile paths. Production stays on the prior deployment. Physical iPhone review of the vehicle artwork is pending.
 - Step 05 records the requested supermarket trolley and checked Preview refresh.
 - Step 05: Terra changed only the Supermarket and groceries SVG path values. The existing picker suite passed all 9 tests. Sol visually verified the trolley at 20 px in a 320 px synthetic gallery, with matching art in the option and selected value and no browser errors. The change is visual-only.
+- [GitHub Foundation run 47760659312](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/47760659312) passed checks and Preview for 1ab73ff4993f09559b791b932d72dbd80e3f0fb9. Stable Preview targets READY deployment dpl_59ADcQA7UdATvwKtmcURbGpbQ5DX. Its 2.1.0 bundle contains the new trolley path for both category IDs and omits the basket. Physical iPhone review of this artwork is pending.
+- The owner approved publishing the reviewed 2.1.0 feature to Production. The stable Preview is on dpl_59ADcQA7UdATvwKtmcURbGpbQ5DX and the prior Production deployment dpl_AWyXkBj2uhuS4zQ6Une5e87kf39Q is the rollback target. The release uses existing workbook, auth and environment settings.
