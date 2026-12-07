@@ -19,7 +19,8 @@ See [feature architecture](expense-picker-icons/feature-architecture.md).
 
 - [x] [01 — Implement and verify shared pickers](expense-picker-icons/01-expense-picker-icons-shared-pickers.md)
 - [x] [02 — Publish checked Preview](expense-picker-icons/02-expense-picker-icons-preview.md)
-- [ ] [03 — Refine airplane artwork](expense-picker-icons/03-expense-picker-icons-airplane-artwork.md)
+- [x] [03 — Refine airplane artwork](expense-picker-icons/03-expense-picker-icons-airplane-artwork.md)
+- [ ] [04 — Refine vehicle artwork](expense-picker-icons/04-expense-picker-icons-vehicle-artwork.md)
 
 ## Notes
 
@@ -39,3 +40,6 @@ See [feature architecture](expense-picker-icons/feature-architecture.md).
 - Production still points to dpl_AWyXkBj2uhuS4zQ6Une5e87kf39Q. Signed-in physical iPhone review remains open. Hosted evidence is kept locally for the next authorized Git update so recording it does not redeploy Preview.
 - The first iPhone Preview confirmed the Tickets and Hotels icon reads as a cross. Step 03 tracks the requested visual correction and checked Preview refresh.
 - Step 03: Terra redrew the airplane outline as a visual-only SVG path update. The existing picker suite passed all 9 tests. Sol inspected the 20 px airplane in the open list and selected value at a 320 px browser viewport using the synthetic gallery. The shape matches in both locations and the browser reported no errors.
+- [GitHub Foundation run 47755554193](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/47755554193) passed checks (1,107 tests) and Preview for c4d9e5c85b139841c9873b447ceb084989b3a589. Stable Preview points to READY deployment dpl_3Vc9DTehF7bhbc6jRJKS7wnhjfCF. Its 2.1.0 bundle contains the new path and omits the old path. Production alias targets the same prior deployment. The new icon awaits phone review.
+- Step 04 tracks the requested side-profile Car and Taxi icons and the checked Preview refresh.
+- Step 04: Terra updated only Car and Taxi SVG paths and added synthetic gallery options. The existing picker suite passed all 9 tests. Sol verified both 20 px outlines at 320 px in the option list and selected value, distinguished the taxi roof sign, and observed no console errors. The change is visual-only.

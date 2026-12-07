@@ -16,7 +16,7 @@ export function Gallery() {
       <Field id="invalid" label="Invalid field" error="Enter a positive amount">{control => <TextInput {...control} defaultValue="0" />}</Field>
       <Field id="disabled" label="Disabled field">{control => <TextInput {...control} value="Unavailable" disabled />}</Field>
       <Field id="select" label="Example selection">{control => <Select {...control} defaultValue="one"><option value="one">First choice</option><option value="two">Second choice</option></Select>}</Field>
-      <Field id="gallery-category" label="Category">{control => <CategoryPicker {...control} value={category} onValueChange={setCategory} options={[{value:'supermarket',label:'Supermarket'},{value:'category-t',label:'Travel'},{value:'unknown',label:'Other'}]} />}</Field>
+      <Field id="gallery-category" label="Category">{control => <CategoryPicker {...control} value={category} onValueChange={setCategory} options={[{value:'supermarket',label:'Supermarket'},{value:'category-t',label:'Travel'},{value:'category-o',label:'Car'},{value:'category-x',label:'Taxi'},{value:'unknown',label:'Other'}]} />}</Field>
       <div className="expense-amount-row"><Field id="gallery-amount" label="Amount">{control=><TextInput {...control} value="5" readOnly />}</Field><Field id="gallery-currency" label="Currency">{control=><CurrencyPicker {...control} value={currency} onValueChange={setCurrency} options={['KZT','CHF','AED','JPY','ZZZ'].map(code=>({value:code,label:code}))} />}</Field></div>
       <Field id="comment" label="Example comment">{control => <TextArea {...control} defaultValue="Safe multiline text" />}</Field>
     </Card>
