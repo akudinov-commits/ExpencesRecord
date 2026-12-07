@@ -1,3 +1,4 @@
+import { choosePicker, waitForPicker } from '../../support/pickers.js';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -10,11 +11,11 @@ afterEach(()=>{delete document.documentElement.dataset.theme;});
 function open(client=expenseClient(),now=today,storage={getItem:vi.fn().mockReturnValue('light'),setItem:vi.fn()}){
  const navigation=createRef<ExpenseNavigation>();render(<ExpenseScreen ref={navigation} client={client} csrfToken="memory-csrf" now={now} appearanceSetting={createAppearanceSetting(storage,()=>false)} />);return {client,storage,navigation};
 }
-async function choose(){await screen.findByRole('option',{name:'Supermarket'});fireEvent.change(screen.getByLabelText('Category'),{target:{value:'groceries'}});fireEvent.change(screen.getByLabelText('Currency'),{target:{value:'AED'}});}
+async function choose(){await waitForPicker();choosePicker('Category','groceries');choosePicker('Currency','AED');}
 function add(value:string){fireEvent.change(screen.getByLabelText('Amount'),{target:{value}});fireEvent.click(screen.getByRole('button',{name:'Add amount'}));}
 test('entry defaults to the local calendar date/weekday and shows only the selected category monthly note',async()=>{
  open();await choose();expect(screen.getByText('Today · Fri, 27 Nov 2026')).toBeVisible();expect(screen.getByText(/November 2026.*12,500/)).toHaveTextContent('KZT');
- fireEvent.change(screen.getByLabelText('Category'),{target:{value:'electronics'}});expect(screen.getByText(/November 2026.*0.00 KZT/)).toBeVisible();
+ choosePicker('Category','electronics');expect(screen.getByText(/November 2026.*0.00 KZT/)).toBeVisible();
  expect(screen.getByLabelText('Amount')).toHaveAttribute('inputmode','decimal');
 });
 test('stack Add, Enter and unfinished Submit preserve separate normalized amounts and one group',async()=>{
@@ -87,7 +88,7 @@ test('Today uses tap-time local date after rollover and preserves the draft with
  let current=new Date(2026,10,27,23,59);const client=expenseClient();open(client,()=>current);await choose();fireEvent.change(screen.getByLabelText('Date'),{target:{value:'2026-10-15'}});await waitFor(()=>expect(client.context).toHaveBeenCalledWith('2026-10-15'));fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'12'}});fireEvent.change(screen.getByLabelText('Comment (optional)'),{target:{value:'Keep receipt'}});const showPicker=vi.fn();Object.defineProperty(screen.getByLabelText('Date'),'showPicker',{value:showPicker,configurable:true});current=new Date(2026,10,28,0,1);fireEvent.click(screen.getByRole('button',{name:'Go to today'}));expect(screen.getByLabelText('Date')).toHaveValue('2026-11-28');expect(screen.getByText('Today · Sat, 28 Nov 2026')).toBeVisible();await waitFor(()=>expect(client.context).toHaveBeenCalledWith('2026-11-28'));expect(screen.getByLabelText('Amount')).toHaveValue('12');expect(screen.getByLabelText('Comment (optional)')).toHaveValue('Keep receipt');expect(showPicker).not.toHaveBeenCalled();expect(client.preview).not.toHaveBeenCalled();expect(client.save).not.toHaveBeenCalled();
 });
 test('Today on the selected date preserves the same-day deduction and avoids reload',async()=>{
- const client=expenseClient();client.context.mockImplementation(async date=>({state:'ok',value:{...context,date,categories:[{...context.categories[0]!,deduction:{state:'none'}},{...context.categories[1]!,recordedExpense:{date,status:'empty'}}]}}));open(client);await choose();fireEvent.change(screen.getByLabelText('Deduct category (optional)'),{target:{value:'electronics'}});const calls=client.context.mock.calls.length;fireEvent.click(screen.getByRole('button',{name:'Go to today'}));expect(screen.getByLabelText('Deduct category (optional)')).toHaveValue('electronics');expect(client.context).toHaveBeenCalledTimes(calls);expect(client.preview).not.toHaveBeenCalled();
+ const client=expenseClient();client.context.mockImplementation(async date=>({state:'ok',value:{...context,date,categories:[{...context.categories[0]!,deduction:{state:'none'}},{...context.categories[1]!,recordedExpense:{date,status:'empty'}}]}}));open(client);await choose();choosePicker('Deduct category (optional)','electronics');const calls=client.context.mock.calls.length;fireEvent.click(screen.getByRole('button',{name:'Go to today'}));expect(screen.getByLabelText('Deduct category (optional)')).toHaveAttribute('data-value','electronics');expect(client.context).toHaveBeenCalledTimes(calls);expect(client.preview).not.toHaveBeenCalled();
 });
 
 test('groups pasted amount while sending plain value to preview',async()=>{
@@ -106,4 +107,8 @@ test('keeps caret around grouping spaces for insertion, replacement and deletion
 test('fraction spaces remain invalid and modifier deletion is left to the browser',async()=>{
  const {client}=open();await choose();const input=screen.getByLabelText('Amount') as HTMLInputElement;fireEvent.change(input,{target:{value:'1.2 3'}});expect(input).toHaveValue('1.2 3');fireEvent.click(screen.getByRole('button',{name:'Submit'}));expect(input).toHaveAttribute('aria-invalid','true');expect(client.preview).not.toHaveBeenCalled();input.setSelectionRange(4,4);expect(fireEvent.keyDown(input,{key:'Backspace'})).toBe(true);expect(input).toHaveValue('1.2 3');
  fireEvent.change(input,{target:{value:'1234'}});input.setSelectionRange(2,2);expect(fireEvent.keyDown(input,{key:'Backspace',ctrlKey:true})).toBe(true);expect(input).toHaveValue('1 234');
+});
+
+test('category picker displays decorative icons in its selected value and options and supports keyboard dismissal',async()=>{
+ open(); const picker=screen.getByRole('combobox',{name:'Category'}); await waitFor(()=>expect(picker).toBeEnabled()); expect(picker.querySelector('svg[aria-hidden="true"]')).not.toBeNull(); picker.focus(); fireEvent.keyDown(picker,{key:'ArrowDown'}); expect(screen.getByRole('listbox')).toBeVisible(); expect(screen.getByRole('option',{name:'Supermarket'}).querySelector('svg[aria-hidden="true"]')).not.toBeNull(); fireEvent.keyDown(picker,{key:'Escape'}); expect(screen.queryByRole('listbox')).not.toBeInTheDocument(); expect(picker).toHaveFocus();
 });

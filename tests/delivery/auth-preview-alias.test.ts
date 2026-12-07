@@ -1,10 +1,10 @@
 import { expect, test, vi } from 'vitest';
 import { assignAuthPreview, planAuthPreview } from '../../scripts/assign-auth-preview.js';
-const input = { branchRef: 'refs/heads/feature/statistics-and-release-info', alias: 'expences-record-auth-preview.vercel.app', deploymentUrl: 'https://expences-record-synthetic123-akudinov-7567.vercel.app' };
-test('plans the approved statistics and release information transition only for the existing checked Preview alias', () => {
+const input = { branchRef: 'refs/heads/feature/expense-picker-icons', alias: 'expences-record-auth-preview.vercel.app', deploymentUrl: 'https://expences-record-synthetic123-akudinov-7567.vercel.app' };
+test('plans the approved expense picker icons transition only for the existing checked Preview alias', () => {
   expect(planAuthPreview(input)).toEqual({ alias: input.alias, deploymentUrl: input.deploymentUrl });
 });
-test.each(['refs/heads/feature/two-person-expense-entry', 'refs/heads/feature/statistics-chf-totals', 'refs/heads/feature/expense-amount-formatting', 'refs/heads/feature/statistics-category-sort', 'refs/heads/feature/expense-statistics', 'refs/heads/feature/expense-save-deduction-follow-up', 'refs/heads/feature/mobile-expense-preferences', 'refs/heads/feature/same-day-category-deductions', 'refs/heads/feature/app-navigation', 'refs/heads/feature/expense-cell-edit', 'refs/heads/feature/daily-expense-entry-ui', 'refs/heads/feature/safe-expense-registration-backend', 'refs/heads/feature/spreadsheet-mapping-configuration', 'refs/heads/feature/google-login-private-access', 'refs/heads/main', 'refs/heads/feature/another-feature', 'refs/pull/1/merge'])('branch %s cannot move the auth Preview alias', (branchRef) => {
+test.each(['refs/heads/feature/statistics-and-release-info', 'refs/heads/feature/two-person-expense-entry', 'refs/heads/feature/statistics-chf-totals', 'refs/heads/feature/expense-amount-formatting', 'refs/heads/feature/statistics-category-sort', 'refs/heads/feature/expense-statistics', 'refs/heads/feature/expense-save-deduction-follow-up', 'refs/heads/feature/mobile-expense-preferences', 'refs/heads/feature/same-day-category-deductions', 'refs/heads/feature/app-navigation', 'refs/heads/feature/expense-cell-edit', 'refs/heads/feature/daily-expense-entry-ui', 'refs/heads/feature/safe-expense-registration-backend', 'refs/heads/feature/spreadsheet-mapping-configuration', 'refs/heads/feature/google-login-private-access', 'refs/heads/main', 'refs/heads/feature/another-feature', 'refs/pull/1/merge'])('branch %s cannot move the auth Preview alias', (branchRef) => {
   const run = vi.fn(() => 0);
   expect(planAuthPreview({ ...input, branchRef })).toBeNull();
   expect(assignAuthPreview({ ...input, branchRef }, run)).toBeUndefined();

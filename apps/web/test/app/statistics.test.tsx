@@ -1,3 +1,4 @@
+import { choosePicker } from '../support/pickers.js';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import App from '../../src/app/App.js';
@@ -274,7 +275,7 @@ test('annual category currency selector preserves chart and sort order', async (
   await screen.findByText('20.00 KZT'); const chart=document.querySelector('.statistics-pie')!.getAttribute('style'); const rows=()=>Array.from(document.querySelectorAll('.statistics-category-list .statistics-category-label'),x=>x.textContent);
   const before=rows();
   const section = within(screen.getByRole('region',{name:'Statistics'}));
-  expect(section.getByLabelText('Currency')).toHaveValue('KZT'); fireEvent.change(section.getByLabelText('Currency'),{target:{value:'CHF'}});
+  expect(section.getByLabelText('Currency')).toHaveAttribute('data-value','KZT'); choosePicker('Currency','CHF');
   expect(screen.getByText('5.00 CHF')).toBeVisible(); expect(screen.getByText('0.00 CHF')).toBeVisible(); expect(screen.getByText(/annual.*rate/i)).toBeVisible();
   expect(document.querySelector('.statistics-pie')!.getAttribute('style')).toBe(chart); expect(rows()).toEqual(before);
   fireEvent.change(screen.getByLabelText('Period'),{target:{value:'11'}}); await screen.findByText('20.00 KZT'); expect(section.queryByLabelText('Currency')).toBeNull();
@@ -291,14 +292,14 @@ test('annual time chart selects CHF with independent headline and matching signe
   await open(); await screen.findByText('99.25 KZT');
   expect(within(screen.getByRole('region', { name: 'Statistics' })).queryByLabelText('Currency')).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Period'), { target: { value: 'year' } });
-  const selector = await within(screen.getByRole('region', { name: 'Statistics' })).findByLabelText('Currency');
-  fireEvent.change(selector, { target: { value: 'CHF' } });
+  await within(screen.getByRole('region', { name: 'Statistics' })).findByLabelText('Currency');
+  choosePicker('Currency','CHF');
   expect(screen.getByText('88.00 CHF')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Jan · 0.00 CHF' })).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Feb · -2.00 CHF' }));
   expect(screen.getByText('Feb · -2.00 CHF')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Mar · Unavailable' })).toBeVisible();
-  fireEvent.change(selector, { target: { value: 'KZT' } });
+  choosePicker('Currency','KZT');
   expect(screen.getByText('99.25 KZT')).toBeVisible();
 });
 
@@ -332,8 +333,8 @@ test('annual CHF chart remains selectable when the separate headline is unavaila
   }));
   await open(); await screen.findByText('99.25 KZT');
   fireEvent.change(screen.getByLabelText('Period'), { target: { value: 'year' } });
-  const selector = await within(screen.getByRole('region', { name: 'Statistics' })).findByLabelText('Currency');
-  fireEvent.change(selector, { target: { value: 'CHF' } });
+  await within(screen.getByRole('region', { name: 'Statistics' })).findByLabelText('Currency');
+  choosePicker('Currency','CHF');
   expect(screen.getByText('Unavailable')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Jan · 0.00 CHF' })).toBeVisible();
 });

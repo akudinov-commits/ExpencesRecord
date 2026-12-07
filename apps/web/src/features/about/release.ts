@@ -1,6 +1,6 @@
 export const release = {
-  version: '2.0.0',
-  summary: 'The yearly spending chart now shows monthly totals in KZT or CHF. Statistics and expense screens display amounts to two decimal places while preserving the precision of saved values.',
+  version: '2.1.0',
+  summary: 'Category pickers now show icons alongside category names. Currency pickers show flags alongside currency codes.',
 } as const;
 
 export function publicationDate(value: string | undefined): string {

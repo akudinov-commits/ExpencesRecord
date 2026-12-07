@@ -1,3 +1,4 @@
+import { CurrencyPicker } from '../../ui/pickers.js';
 import { displayAmount } from '../../ui/displayAmount.js';
 import { LabeledPie } from './LabeledPie.js';
 import { useEffect, useRef, useState } from 'react';
@@ -121,9 +122,7 @@ export function Statistics({ onBack }: { onBack: () => void }) {
       </> : !categoryData ? <Notice occurrence={`${year}:${period}:${view}`}>No categories available</Notice> : <>
         {slices.length ? <LabeledPie slices={slices} background={`conic-gradient(${slices.map(slice => `${slice.color} ${slice.start}% ${slice.end}%`).join(', ')})`} /> : <Notice occurrence={`${year}:${period}:${view}:empty`}>No positive category amounts</Notice>}
         {hasCategoryChf && <><Field id="statistics-currency" label="Currency">{control =>
-          <Select {...control} value={showCategoryChf ? 'CHF' : categoryData.currency} onChange={event => setCategoryCurrency(event.target.value === 'CHF' ? 'CHF' : 'base')}>
-            <option value={categoryData.currency}>{categoryData.currency}</option><option value="CHF">CHF</option>
-          </Select>
+          <CurrencyPicker {...control} value={showCategoryChf ? 'CHF' : categoryData.currency} onValueChange={value => setCategoryCurrency(value === 'CHF' ? 'CHF' : 'base')} options={[{value:categoryData.currency,label:categoryData.currency},{value:'CHF',label:'CHF'}]} />
         }</Field><p className="u-help">CHF equivalents use the annual summary rate.</p></>}
         <Field id="statistics-sort" label="Sort by amount">{control =>
           <Select {...control} value={sortOrder} onChange={event => setSortOrder(event.target.value === 'lowest' ? 'lowest' : 'highest')}>
@@ -153,9 +152,7 @@ export function Statistics({ onBack }: { onBack: () => void }) {
       <section className="statistics-chart" aria-label={chartTitle}>
         <h3>{chartTitle}</h3>
         {hasTimeChf && <Field id="statistics-time-currency" label="Currency">{control =>
-          <Select {...control} value={showTimeChf ? 'CHF' : data.currency} onChange={event => setTimeCurrency(event.target.value === 'CHF' ? 'CHF' : 'base')}>
-            <option value={data.currency}>{data.currency}</option><option value="CHF">CHF</option>
-          </Select>
+          <CurrencyPicker {...control} value={showTimeChf ? 'CHF' : data.currency} onValueChange={value => setTimeCurrency(value === 'CHF' ? 'CHF' : 'base')} options={[{value:data.currency,label:data.currency},{value:'CHF',label:'CHF'}]} />
         }</Field>}
         <div className="statistics-plot">
           <div className="statistics-baseline" style={{ top: `${baseline}%` }} />
