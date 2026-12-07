@@ -28,4 +28,8 @@ Use `ExpenseDateField` for the native expense date selector and its adjacent ico
 
 ### Amount input
 
-`AmountInput` reuses `TextInput` and its field semantics with a decimal keyboard. It groups integer digits with spaces while preserving the typed decimal separator and precision. Its change handler receives ungrouped text, including when pasted grouping spaces are nonbreaking. Use it for expense amounts; formula and currency inputs retain their existing controls.
+`AmountInput` reuses `TextInput` and its field semantics with a decimal keyboard. It groups integer digits with spaces while preserving the typed decimal separator and precision. Its change handler receives ungrouped text, including when pasted grouping spaces are nonbreaking. Use it for expense amounts; formula inputs retain their existing controls.
+
+### Category and currency pickers
+
+`CategoryPicker` and `CurrencyPicker` present the supplied options in order with decorative local icons beside both the selected label and each option. They retain the Field label, error and disabled properties; callers own values and filtering. Keyboard users can open the list, move the active option with arrows, Home/End or typing, select with Enter or Space, commit on Tab, and dismiss with Escape; outside pointer input dismisses the list. Unknown category IDs use a tag outline and unknown currencies use a globe. Icons never replace readable labels or ISO codes. The development gallery contains synthetic picker examples.

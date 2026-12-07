@@ -1,6 +1,7 @@
+import { CategoryPicker, CurrencyPicker } from '../../ui/pickers.js';
 import { useState } from 'react';
 import type { ExpenseContext } from '../../api/expenses.js';
-import { Button, Field, IconButton, Notice, Select } from '../../ui/components.js';
+import { Button, Field, IconButton, Notice } from '../../ui/components.js';
 import './expensePreferences.css';
 import type { Preferences } from './preferenceStorage.js';
 
@@ -40,9 +41,7 @@ export function ExpensePreferences({ value, context, temporary, onChange, onRese
   const fixedAvailable = context?.currencies.some(item => item.code === value.fixed);
   return <div className="u-stack expense-preferences"><h3>Expense preferences</h3>
     <div><h4>Favorite categories</h4>{favorites('categories')}
-      <div className="preference-picker"><Select id="favorite-category" aria-label="Add favorite category" value={category} onChange={event => setCategory(event.target.value)}>
-        <option value="">Choose category</option>{context?.categories.filter(item => !value.categories.includes(item.id)).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-      </Select>
+      <div className="preference-picker"><CategoryPicker id="favorite-category" aria-label="Add favorite category" value={category} onValueChange={setCategory} options={[{value:'',label:'Choose category'},...(context?.categories.filter(item => !value.categories.includes(item.id)).map(item => ({value:item.id,label:item.label})) ?? [])]} />
       <Button aria-label="Add category" disabled={!category || value.categories.length >= 128} onClick={() => {
         if (context?.categories.some(item => item.id === category) && !value.categories.includes(category)) {
           onChange({ ...value, categories: [...value.categories, category] }); setCategory('');
@@ -50,9 +49,7 @@ export function ExpensePreferences({ value, context, temporary, onChange, onRese
       }}>Add</Button></div>
     </div>
     <div><h4>Favorite currencies</h4>{favorites('currencies')}
-      <div className="preference-picker"><Select id="favorite-currency" aria-label="Add favorite currency" value={currency} onChange={event => setCurrency(event.target.value)}>
-        <option value="">Choose currency</option>{context?.currencies.filter(item => !value.currencies.includes(item.code)).map(item => <option key={item.code}>{item.code}</option>)}
-      </Select>
+      <div className="preference-picker"><CurrencyPicker id="favorite-currency" aria-label="Add favorite currency" value={currency} onValueChange={setCurrency} options={[{value:'',label:'Choose currency'},...(context?.currencies.filter(item => !value.currencies.includes(item.code)).map(item => ({value:item.code,label:item.code})) ?? [])]} />
       <Button aria-label="Add currency" disabled={!currency || value.currencies.length >= 128} onClick={() => {
         if (context?.currencies.some(item => item.code === currency) && !value.currencies.includes(currency)) {
           onChange({ ...value, currencies: [...value.currencies, currency] }); setCurrency('');
@@ -65,11 +62,11 @@ export function ExpensePreferences({ value, context, temporary, onChange, onRese
       <label><input type="radio" name="currency-mode" value="fixed" checked={value.mode === 'fixed'} onChange={() => onChange({ ...value, mode: 'fixed' })} />Always start with</label>
       {value.mode === 'fixed' && <div className="preference-currency__fixed">
         {value.fixed && !fixedAvailable && <p className="u-help">{value.fixed} (unavailable)</p>}
-        <Field id="fixed-currency" label="Fixed currency">{control => <Select {...control} value={fixedAvailable ? value.fixed : ''} onChange={event => {
+        <Field id="fixed-currency" label="Fixed currency">{control => <CurrencyPicker {...control} value={fixedAvailable ? value.fixed : ''} onValueChange={code => {
           const next = { ...value };
-          if (event.target.value) next.fixed = event.target.value; else delete next.fixed;
+          if (code) next.fixed = code; else delete next.fixed;
           onChange(next);
-        }}><option value="">Choose currency</option>{context?.currencies.map(item => <option key={item.code}>{item.code}</option>)}</Select>}</Field>
+        }} options={[{value:'',label:'Choose currency'},...(context?.currencies.map(item => ({value:item.code,label:item.code})) ?? [])]} />}</Field>
       </div>}
       <label><input type="radio" name="currency-mode" value="ask" checked={value.mode === 'ask'} onChange={() => onChange({ ...value, mode: 'ask' })} />Ask each time</label>
     </fieldset>

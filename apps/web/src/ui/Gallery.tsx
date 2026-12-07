@@ -1,9 +1,12 @@
+import { CategoryPicker, CurrencyPicker } from './pickers.js';
 import { useState } from 'react';
 import { Button, Card, Field, IconButton, Notice, RadioGroup, Select, Status, TextArea, TextInput } from './components.js';
 import { AppNavigation } from './AppNavigation.js';
 export function Gallery() {
   const [theme, setTheme] = useState('light');
   const [text, setText] = useState('Synthetic example');
+  const [category, setCategory] = useState('supermarket');
+  const [currency, setCurrency] = useState('KZT');
   return <main className="u-surface gallery" aria-label="Component gallery" data-theme={theme}>
     <h1>Component gallery</h1><p>Apple-inspired · synthetic examples</p>
     <AppNavigation homeCurrent onHome={() => {}} actions={[{ label: 'Settings', icon: 'settings', onSelect: () => {} }, { label: 'Sign out', icon: 'exit', separated: true, onSelect: () => {} }]} />
@@ -13,6 +16,8 @@ export function Gallery() {
       <Field id="invalid" label="Invalid field" error="Enter a positive amount">{control => <TextInput {...control} defaultValue="0" />}</Field>
       <Field id="disabled" label="Disabled field">{control => <TextInput {...control} value="Unavailable" disabled />}</Field>
       <Field id="select" label="Example selection">{control => <Select {...control} defaultValue="one"><option value="one">First choice</option><option value="two">Second choice</option></Select>}</Field>
+      <Field id="gallery-category" label="Category">{control => <CategoryPicker {...control} value={category} onValueChange={setCategory} options={[{value:'supermarket',label:'Supermarket'},{value:'category-t',label:'Travel'},{value:'unknown',label:'Other'}]} />}</Field>
+      <div className="expense-amount-row"><Field id="gallery-amount" label="Amount">{control=><TextInput {...control} value="5" readOnly />}</Field><Field id="gallery-currency" label="Currency">{control=><CurrencyPicker {...control} value={currency} onValueChange={setCurrency} options={['KZT','CHF','AED','JPY','ZZZ'].map(code=>({value:code,label:code}))} />}</Field></div>
       <Field id="comment" label="Example comment">{control => <TextArea {...control} defaultValue="Safe multiline text" />}</Field>
     </Card>
     <div className="u-actions"><Button>Primary action</Button><Button variant="secondary">Secondary action</Button><Button variant="quiet">Back</Button><IconButton label="Options"><span aria-hidden="true">⚙</span></IconButton><Button loading>Saving…</Button></div>

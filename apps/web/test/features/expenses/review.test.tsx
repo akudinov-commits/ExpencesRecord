@@ -1,3 +1,4 @@
+import { choosePicker, waitForPicker } from '../../support/pickers.js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { ExpenseReview } from '../../../src/features/expenses/ExpenseReview.js';
@@ -39,8 +40,8 @@ test('review omits the comment section when no optional text was supplied',()=>{
  expect(screen.queryByRole('heading',{name:'Your comment'})).not.toBeInTheDocument();
 });
 async function stack(client=expenseClient()){
- render(<ExpenseScreen client={client} csrfToken="csrf" now={today} />);await screen.findByRole('option',{name:'Supermarket'});
- fireEvent.change(screen.getByLabelText('Category'),{target:{value:'groceries'}});fireEvent.change(screen.getByLabelText('Currency'),{target:{value:'AED'}});
+ render(<ExpenseScreen client={client} csrfToken="csrf" now={today} />);await waitForPicker();
+ choosePicker('Category','groceries');choosePicker('Currency','AED');
  for(const value of ['5','10']){fireEvent.change(screen.getByLabelText('Amount'),{target:{value}});fireEvent.click(screen.getByRole('button',{name:'Add amount'}));}
  return client;
 }
@@ -54,8 +55,8 @@ test('Back preserves draft and editing requires a new preview version',async()=>
 });
 test('editing during an in-flight preview discards the obsolete review completely',async()=>{
  const client=expenseClient();const pending=deferred<ApiResult<ExpensePreview>>();client.preview.mockReturnValueOnce(pending.promise);await stack(client);
- fireEvent.click(screen.getByRole('button',{name:'Submit'}));fireEvent.change(screen.getByLabelText('Currency'),{target:{value:'KZT'}});
- await act(async()=>{pending.resolve({state:'ok',value:preview});});expect(screen.queryByRole('heading',{name:'Review expense'})).not.toBeInTheDocument();expect(client.save).not.toHaveBeenCalled();expect(screen.getByLabelText('Currency')).toHaveValue('KZT');
+ fireEvent.click(screen.getByRole('button',{name:'Submit'}));choosePicker('Currency','KZT');
+ await act(async()=>{pending.resolve({state:'ok',value:preview});});expect(screen.queryByRole('heading',{name:'Review expense'})).not.toBeInTheDocument();expect(client.save).not.toHaveBeenCalled();expect(screen.getByLabelText('Currency')).toHaveAttribute('data-value','KZT');
 });
 test('review shows the backend warnings without inventing duplicate certainty',()=>{
  render(<ExpenseReview review={{draft,preview:{...preview,warnings:['existing_data','possible_duplicate','duplicate_check_inconclusive']},revision:1}} now={today()} onBack={()=>{}} onConfirm={()=>{}} />);
@@ -63,8 +64,8 @@ test('review shows the backend warnings without inventing duplicate certainty',(
 });
 
 test('precise stacked amounts display rounded while input and submitted amounts remain exact', async () => {
- const client=expenseClient(); render(<ExpenseScreen client={client} csrfToken="csrf" now={today} />); await screen.findByRole('option',{name:'Supermarket'});
- fireEvent.change(screen.getByLabelText('Category'),{target:{value:'groceries'}}); fireEvent.change(screen.getByLabelText('Currency'),{target:{value:'AED'}});
+ const client=expenseClient(); render(<ExpenseScreen client={client} csrfToken="csrf" now={today} />); await waitForPicker();
+ choosePicker('Category','groceries'); choosePicker('Currency','AED');
  for(const value of ['1234567.891234','0.004999']) { fireEvent.change(screen.getByLabelText('Amount'),{target:{value}}); expect(screen.getByLabelText('Amount')).toHaveValue(value.replace('1234567','1 234 567')); fireEvent.click(screen.getByRole('button',{name:'Add amount'})); }
  expect(screen.getByRole('button',{name:'Remove 1,234,567.89 AED'})).toBeVisible(); expect(screen.getByText('Entry total: 1,234,567.90 AED')).toBeVisible();
  fireEvent.click(screen.getByRole('button',{name:'Submit'})); await screen.findByRole('heading',{name:'Review expense'});

@@ -1,3 +1,4 @@
+import { choosePicker, waitForPicker } from '../../support/pickers.js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import App from '../../../src/app/App.js';
@@ -5,7 +6,7 @@ import { ExpenseScreen } from '../../../src/features/expenses/ExpenseScreen.js';
 import { context, deferred, expenseClient, preview, today } from '../../support/expenses.js';
 import type { ApiResult, ExpenseOutcome, ExpensePreview } from '../../../src/api/expenses.js';
 async function fill(values=['5'],comment='Receipt'){
- await screen.findByRole('option',{name:'Supermarket'});fireEvent.change(screen.getByLabelText('Category'),{target:{value:'groceries'}});fireEvent.change(screen.getByLabelText('Currency'),{target:{value:'AED'}});
+ await waitForPicker();choosePicker('Category','groceries');choosePicker('Currency','AED');
  for(const value of values){fireEvent.change(screen.getByLabelText('Amount'),{target:{value}});fireEvent.click(screen.getByRole('button',{name:'Add amount'}));}
  fireEvent.change(screen.getByLabelText('Comment (optional)'),{target:{value:comment}});fireEvent.click(screen.getByRole('button',{name:'Submit'}));
 }
@@ -15,7 +16,7 @@ test('a single empty-cell Submit waits for preview then saves once without showi
  await act(async()=>{pending.resolve({state:'ok',value:preview});});
  await waitFor(()=>expect(client.save).toHaveBeenCalledExactlyOnceWith({date:'2026-11-27',amounts:['5'],categoryId:'groceries',currency:'AED',comment:'Receipt',expectedVersion:preview.expectedVersion},'memory-csrf'));
  expect(screen.queryByRole('button',{name:'Confirm amounts'})).not.toBeInTheDocument();expect(await screen.findByText('Expense saved.')).toBeVisible();
- expect(screen.getByLabelText('Amount')).toHaveValue('');expect(screen.getByLabelText('Comment (optional)')).toHaveValue('');expect(screen.getByLabelText('Category')).toHaveValue('groceries');expect(screen.getByLabelText('Currency')).toHaveValue('AED');
+ expect(screen.getByLabelText('Amount')).toHaveValue('');expect(screen.getByLabelText('Comment (optional)')).toHaveValue('');expect(screen.getByLabelText('Category')).toHaveAttribute('data-value','groceries');expect(screen.getByLabelText('Currency')).toHaveAttribute('data-value','AED');
 });
 test('reviewed stack confirms the displayed flags once and disables Back and Sign out while saving',async()=>{
  const client=expenseClient();client.preview.mockResolvedValue({state:'ok',value:{...preview,currentCell:{...preview.currentCell,hasData:true,calculatedTotal:0},warnings:['existing_data','possible_duplicate','duplicate_check_inconclusive']}});
@@ -103,11 +104,11 @@ test('partial comment outcome remains after five seconds and preserves recovery'
  const client=expenseClient();const pending=deferred<ApiResult<ExpenseOutcome>>();client.save.mockReturnValueOnce(pending.promise);open(client);await fill();await waitFor(()=>expect(client.save).toHaveBeenCalledOnce());vi.useFakeTimers();try{await act(async()=>{pending.resolve({state:'ok',value:{expense:'saved',comment:'failed'}});});act(()=>vi.advanceTimersByTime(6000));expect(screen.getByText('Expense saved. Comment was not added.')).toBeVisible();expect(screen.getByRole('button',{name:'Review comment only'})).toBeVisible();}finally{vi.useRealTimers();}
 });
 test('dismissing a saved message preserves the next draft and selections',async()=>{
- const client=expenseClient();open(client);await fill();const message=await screen.findByText('Expense saved.');fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'12'}});fireEvent.click(message.parentElement!.parentElement!.querySelector('button')!);expect(screen.queryByText('Expense saved.')).not.toBeInTheDocument();expect(screen.getByLabelText('Amount')).toHaveValue('12');expect(screen.getByLabelText('Category')).toHaveValue('groceries');expect(screen.getByLabelText('Currency')).toHaveValue('AED');
+ const client=expenseClient();open(client);await fill();const message=await screen.findByText('Expense saved.');fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'12'}});fireEvent.click(message.parentElement!.parentElement!.querySelector('button')!);expect(screen.queryByText('Expense saved.')).not.toBeInTheDocument();expect(screen.getByLabelText('Amount')).toHaveValue('12');expect(screen.getByLabelText('Category')).toHaveAttribute('data-value','groceries');expect(screen.getByLabelText('Currency')).toHaveAttribute('data-value','AED');
 });
 
 test('an older success timer cannot remove a later confirmed success',async()=>{
- const client=expenseClient();const first=deferred<ApiResult<ExpenseOutcome>>(),second=deferred<ApiResult<ExpenseOutcome>>();client.save.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);open(client);await fill();await waitFor(()=>expect(client.save).toHaveBeenCalledTimes(1));vi.useFakeTimers();try{await act(async()=>{first.resolve({state:'ok',value:{expense:'saved',comment:'not_requested'}});});act(()=>vi.advanceTimersByTime(4000));fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'7'}});fireEvent.change(screen.getByLabelText('Comment (optional)'),{target:{value:'New receipt'}});await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Submit'}));});expect(client.save).toHaveBeenCalledTimes(2);await act(async()=>{second.resolve({state:'ok',value:{expense:'saved',comment:'saved'}});});expect(screen.getByText('Expense saved. Comment added.')).toBeVisible();act(()=>vi.advanceTimersByTime(1000));expect(screen.getByText('Expense saved. Comment added.')).toBeVisible();expect(screen.getByLabelText('Category')).toHaveValue('groceries');expect(screen.getByLabelText('Currency')).toHaveValue('AED');act(()=>vi.advanceTimersByTime(4000));expect(screen.queryByText('Expense saved. Comment added.')).not.toBeInTheDocument();}finally{vi.useRealTimers();}
+ const client=expenseClient();const first=deferred<ApiResult<ExpenseOutcome>>(),second=deferred<ApiResult<ExpenseOutcome>>();client.save.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);open(client);await fill();await waitFor(()=>expect(client.save).toHaveBeenCalledTimes(1));vi.useFakeTimers();try{await act(async()=>{first.resolve({state:'ok',value:{expense:'saved',comment:'not_requested'}});});act(()=>vi.advanceTimersByTime(4000));fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'7'}});fireEvent.change(screen.getByLabelText('Comment (optional)'),{target:{value:'New receipt'}});await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Submit'}));});expect(client.save).toHaveBeenCalledTimes(2);await act(async()=>{second.resolve({state:'ok',value:{expense:'saved',comment:'saved'}});});expect(screen.getByText('Expense saved. Comment added.')).toBeVisible();act(()=>vi.advanceTimersByTime(1000));expect(screen.getByText('Expense saved. Comment added.')).toBeVisible();expect(screen.getByLabelText('Category')).toHaveAttribute('data-value','groceries');expect(screen.getByLabelText('Currency')).toHaveAttribute('data-value','AED');act(()=>vi.advanceTimersByTime(4000));expect(screen.queryByText('Expense saved. Comment added.')).not.toBeInTheDocument();}finally{vi.useRealTimers();}
 });
 
 test('stale Add immediately refreshes the current cell without replaying the draft',async()=>{
