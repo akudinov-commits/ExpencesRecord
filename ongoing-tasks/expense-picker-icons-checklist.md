@@ -18,7 +18,8 @@ See [feature architecture](expense-picker-icons/feature-architecture.md).
 ## Steps
 
 - [x] [01 — Implement and verify shared pickers](expense-picker-icons/01-expense-picker-icons-shared-pickers.md)
-- [ ] [02 — Publish checked Preview](expense-picker-icons/02-expense-picker-icons-preview.md)
+- [x] [02 — Publish checked Preview](expense-picker-icons/02-expense-picker-icons-preview.md)
+- [ ] [03 — Refine airplane artwork](expense-picker-icons/03-expense-picker-icons-airplane-artwork.md)
 
 ## Notes
 
@@ -33,3 +34,8 @@ See [feature architecture](expense-picker-icons/feature-architecture.md).
 - Sol reviewed the actual diff, links and whitespace. Implementation is locally accepted. Physical iPhone review and hosted delivery remain separate.
 - User authorized checked Preview publication on the current feature branch. Terra owns the alias guard and focused delivery tests for step 02. Sol owns the push and release verification.
 - Step 02 RED: the focused auth-preview-alias suite failed on the requested new branch and previous branch denial before the guard change. GREEN: the auth-preview-alias and pipeline suites passed all 36 tests. Sol reviewed the exact branch transfer and confirmed the approved alias and URL guards.
+- [GitHub Foundation run 47754151793](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/47754151793) passed checks and Preview for 45b15c1462eaf71ac66eab0de59aab22bc1d1bc0, including 1,107 tests across 78 files.
+- The stable Preview alias points to READY deployment dpl_7ocR85Ktt7Psh4gB9AQpVR8xTsQD. The hosted assets show 2.1.0, the two release sentences, the picker logic and styling, and Publication pending. Authenticated Vercel operator checks without an app session returned HTTP 200 for the shell/health and HTTP 401 for session and expense context. Unauthenticated Vercel-level requests redirect to Vercel sign-in.
+- Production still points to dpl_AWyXkBj2uhuS4zQ6Une5e87kf39Q. Signed-in physical iPhone review remains open. Hosted evidence is kept locally for the next authorized Git update so recording it does not redeploy Preview.
+- The first iPhone Preview confirmed the Tickets and Hotels icon reads as a cross. Step 03 tracks the requested visual correction and checked Preview refresh.
+- Step 03: Terra redrew the airplane outline as a visual-only SVG path update. The existing picker suite passed all 9 tests. Sol inspected the 20 px airplane in the open list and selected value at a 320 px browser viewport using the synthetic gallery. The shape matches in both locations and the browser reported no errors.
