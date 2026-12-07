@@ -22,7 +22,7 @@ See [feature architecture](expense-picker-icons/feature-architecture.md).
 - [x] [03 — Refine airplane artwork](expense-picker-icons/03-expense-picker-icons-airplane-artwork.md)
 - [x] [04 — Refine vehicle artwork](expense-picker-icons/04-expense-picker-icons-vehicle-artwork.md)
 - [x] [05 — Draw the Supermarket trolley](expense-picker-icons/05-expense-picker-icons-shopping-trolley.md)
-- [ ] [06 — Publish 2.1.0 to Production](expense-picker-icons/06-expense-picker-icons-production-release.md)
+- [x] [06 — Publish 2.1.0 to Production](expense-picker-icons/06-expense-picker-icons-production-release.md)
 
 ## Notes
 
@@ -50,3 +50,6 @@ See [feature architecture](expense-picker-icons/feature-architecture.md).
 - Step 05: Terra changed only the Supermarket and groceries SVG path values. The existing picker suite passed all 9 tests. Sol visually verified the trolley at 20 px in a 320 px synthetic gallery, with matching art in the option and selected value and no browser errors. The change is visual-only.
 - [GitHub Foundation run 47760659312](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/47760659312) passed checks and Preview for 1ab73ff4993f09559b791b932d72dbd80e3f0fb9. Stable Preview targets READY deployment dpl_59ADcQA7UdATvwKtmcURbGpbQ5DX. Its 2.1.0 bundle contains the new trolley path for both category IDs and omits the basket. Physical iPhone review of this artwork is pending.
 - The owner approved publishing the reviewed 2.1.0 feature to Production. The stable Preview is on dpl_59ADcQA7UdATvwKtmcURbGpbQ5DX and the prior Production deployment dpl_AWyXkBj2uhuS4zQ6Une5e87kf39Q is the rollback target. The release uses existing workbook, auth and environment settings.
+- [Main checks run 47761374013](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/47761374013) passed for eb669294119ee8ae400d3f861c801239447f480e. All 1,107 tests across 78 files passed with types, lint, boundaries and builds. The source tree matched the checked Preview for all runtime and check paths.
+- Published 2.1.0 on 2026-12-07 at 14:17 Asia/Qyzylorda. Production points to READY deployment dpl_3ESBgXnzoTmpFRv5UAikswhjTmib. Verified the live version, publication date, final artwork, health, exact Google redirect callback and 401 responses for anonymous session and expense context. Preview remains on dpl_59ADcQA7UdATvwKtmcURbGpbQ5DX. READY rollback dpl_AWyXkBj2uhuS4zQ6Une5e87kf39Q was retained. Fresh signed-in iPhone verification is pending.
+- Removed the merged picker branch locally and on GitHub after checking ancestry, worktrees, dependent branches and open pull requests. Removed the transient release source export.
