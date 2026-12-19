@@ -1,5 +1,7 @@
 # Ongoing tasks
 
+Active [category entry preferences](category-entry-preferences-checklist.md): three phone-local category modes matching currency, implemented locally for 2.2.0. All 1,114 tests and the final quality gate passed; Preview and owner review pending.
+
 Released [category icons and currency flags](expense-picker-icons-checklist.md) in 2.1.0 on 2026-12-07. Production and branch cleanup are verified. Signed-in iPhone review remains open.
 
 Released [CHF chart, amount display and release information](statistics-and-release-info-checklist.md) in 2.0.0 on 2026-12-06. Production and branch cleanup are verified. Signed-in iPhone review remains open.
