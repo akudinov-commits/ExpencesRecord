@@ -4,8 +4,8 @@
 Allow each phone to remember the last category, start with an explicitly selected category, or ask for a category on every new Add entry.
 
 ## Scope
-- **In scope:** mobile-local category mode, fixed and last-saved category IDs, existing Settings controls and Add draft behavior, compatible preference restore, About version 2.2.0, checked stable Preview publication.
-- **Out of scope:** new storage, synchronization, backend changes, Edit changes, workbook and cloud configuration, Production publication.
+- **In scope:** mobile-local category mode, fixed and last-saved category IDs, existing Settings controls and Add draft behavior, compatible preference restore, About version 2.2.0, checked stable Preview and Production publication.
+- **Out of scope:** new storage, synchronization, backend changes, Edit changes, workbook and cloud configuration changes.
 - **Dependencies:** [Mobile expense preferences](mobile-expense-preferences-checklist.md), [ADR 005](../adr/005-mobile-local-preferences.md), existing category picker and registration workflow.
 
 ## Architecture
@@ -16,6 +16,8 @@ See [feature-architecture.md](category-entry-preferences/feature-architecture.md
 - [x] [02 — Version and final quality checks](category-entry-preferences/02-category-entry-preferences-release-record-and-checks.md)
 
 - [x] [03 — Checked Preview publication](category-entry-preferences/03-category-entry-preferences-checked-preview.md)
+
+- [ ] [04 — Production release](category-entry-preferences/04-category-entry-preferences-production-release.md)
 
 ## Notes
 - User requested category preferences matching the three existing currency modes. Favorites govern ordering; fixed selections are independent of favorites. Default category mode is Remember last used, with no initial category until a confirmed Add save.
@@ -28,3 +30,4 @@ See [feature-architecture.md](category-entry-preferences/feature-architecture.md
 - User explicitly requested Push to preview. Scope extended by step 03 to transfer the existing guard, commit/push the feature branch and verify checked stable Preview. Production remains separately authorized.
 - Step 03 Terra assignment /root/category_preferences_terra (gpt-6.1-terra): guarded alias transfer only. RED pinned Node 24.22.3 with VITEST_MAX_WORKERS=1, `npx vitest run tests/delivery/auth-preview-alias.test.ts --reporter=dot`, 13 failed / 18 passed: new branch returned null and prior branch returned plan. GREEN after exact guard transition: same command 31/31 passed; typecheck and focused ESLint passed. Sol inspected both diffs: only branch authorization transferred, all existing host/URL/alias restrictions retained. Exact pushed source will run full Foundation checks remotely. Baseline stable Preview dpl_59ADcQA7UdATvwKtmcURbGpbQ5DX; Production dpl_3ESBgXnzoTmpFRv5UAikswhjTmib. Remote main at 761fc00338dbe21bf68bfc9e1cbf6bac007d6ff2; feature branch absent before push.
 - Checked Preview publication (2026-12-19): pushed feature commit 3fe153a4fc00a50b98891d5522a30fc8d04166e7. Terra read-only monitoring verified [Foundation run 50450649137](https://github.com/akudinov-commits/ExpencesRecord/actions/runs/50450649137) checks and checked Preview jobs succeeded for exact commit. Sol independently verified [stable Preview](https://expences-record-auth-preview.vercel.app) points to READY dpl_GRE1EYf8afxo71xEoAis35Rknorv (expences-record-1nrrw9c40-akudinov-7567.vercel.app), Vercel metadata exact githubCommitSha 3fe153a4fc00a50b98891d5522a30fc8d04166e7 and githubCommitRef feature/category-entry-preferences. Existing authorized Vercel operator verification: root and /assets/index-Cf6GaUzA.js 200; served JS contains 2.2.0, Expense category, all three persisted category attributes and exact About summary; /api/health 200 and correct health payload; anonymous /api/auth/session and /api/expense-context 401. No app session manufactured, no spreadsheet operations. Production alias remains dpl_3ESBgXnzoTmpFRv5UAikswhjTmib. Step 03 accepted. Signed-in owner iPhone review remains pending; no main merge, Production, or archive. Delivery evidence recorded locally without another deployment.
+- User explicitly approved Production publication of 2.2.0 after checked Preview. Existing owner-auth and workbook configuration will be used. Prior Production dpl_3ESBgXnzoTmpFRv5UAikswhjTmib is rollback, stable Preview dpl_GRE1EYf8afxo71xEoAis35Rknorv. Feature local tip e93e141c9d7f362f3a9331dc284e3cb254d526f6 differs from reviewed Preview only in two evidence documents; remote main and local main both 761fc00338dbe21bf68bfc9e1cbf6bac007d6ff2. Fresh signed-in iPhone review remains unreported.
