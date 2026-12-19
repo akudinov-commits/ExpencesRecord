@@ -5,7 +5,7 @@ import type { ReviewedExpense } from './ExpenseReview.js';
 import { requiresConfirmation, reviewedMutation } from './confirmation.js';
 import { expenseMessage } from './messages.js';
 export interface PendingComment { id: number; draft: ExpenseDraft; categoryLabel: string; status: 'failed' | 'unknown'; preview: ExpensePreview | null }
-export function useExpenseRegistration(client: ExpenseClient, csrf: string, draft: ReturnType<typeof useExpenseDraft>, blocked: {current:boolean}, onBusyChange: ((busy:boolean)=>void)|undefined, navigationBlocked: {current:boolean}, onSaved?: (currency:string)=>void) {
+export function useExpenseRegistration(client: ExpenseClient, csrf: string, draft: ReturnType<typeof useExpenseDraft>, blocked: {current:boolean}, onBusyChange: ((busy:boolean)=>void)|undefined, navigationBlocked: {current:boolean}, onSaved?: (currency:string, category:string)=>void) {
   const [review,setReview]=useState<ReviewedExpense|null>(null);const [previewing,setPreviewing]=useState(false);const [saving,setSaving]=useState(false);
   const [feedback,setFeedback]=useState<{text:string;tone:'success'|'warning'|'error';expires?:boolean}|null>(null);const [unknownExpense,setUnknownExpense]=useState(0);const [dismissedUnknown,setDismissedUnknown]=useState(0);const [authRequired,setAuthRequired]=useState(false);
   const [comments,setComments]=useState<PendingComment[]>([]);const nextComment=useRef(0);const pending=useRef(false);const forceReview=useRef(false);const mounted=useRef(true);
@@ -22,7 +22,7 @@ export function useExpenseRegistration(client: ExpenseClient, csrf: string, draf
     if(!mounted.current){endMutation();return;}
     setReview(null);
     if(response.state==='ok'&&response.value.expense==='saved'){
-      const comment=response.value.comment;onSaved?.(selected.draft.currency);setUnknownExpense(0);setDismissedUnknown(0);forceReview.current=false;draft.clear();draft.refresh();
+      const comment=response.value.comment;onSaved?.(selected.draft.currency, selected.draft.categoryId);setUnknownExpense(0);setDismissedUnknown(0);forceReview.current=false;draft.clear();draft.refresh();
       setFeedback({expires:comment==='saved'||comment==='not_requested',tone:comment==='failed'||comment==='unknown'?'warning':'success',text:comment==='saved'?'Expense saved. Comment added.':comment==='failed'?'Expense saved. Comment was not added.':comment==='unknown'?'Expense saved. The comment result could not be confirmed.':'Expense saved.'});
       if(selected.draft.comment&&(comment==='failed'||comment==='unknown'))setComments(values=>[...values,{id:++nextComment.current,draft:selected.draft,categoryLabel:selected.categoryLabel??selected.draft.categoryId,status:comment,preview:null}]);
     }else if(response.state==='error'){

@@ -1,6 +1,6 @@
 export const release = {
-  version: '2.1.0',
-  summary: 'Category pickers now show icons alongside category names. Currency pickers show flags alongside currency codes.',
+  version: '2.2.0',
+  summary: 'Choose a default category for new expenses. Remember the last category, choose a fixed category, or ask each time.',
 } as const;
 
 export function publicationDate(value: string | undefined): string {

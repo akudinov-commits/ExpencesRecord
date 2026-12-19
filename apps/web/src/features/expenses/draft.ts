@@ -17,7 +17,7 @@ export function inputTotal(values: string[]): string {
 }
 export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked: {current:boolean}, preferences: Preferences|null = null) {
   const [date,setDate]=useState(()=>localDate(now()));const [clock,setClock]=useState(now);
-  const [categoryId,setCategory]=useState('');
+  const [heldCategory,setCategory]=useState<string | null>(() => preferences ? null : '');
   const [heldCurrency, setHeldCurrency] = useState<string | null>(() => preferences ? null : '');
   const [amount,setAmount]=useState('');const [amounts,setAmounts]=useState<string[]>([]);const [comment,setComment]=useState('');
   const [deductionCategoryId,setDeduction]=useState('');
@@ -30,7 +30,7 @@ export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked:
     void client.context(date).then(result=>{
       if(!active)return;setCatalog({date,result});
       if(result.state==='ok'){
-        setCategory(value=>result.value.categories.some(category=>category.id===value)?value:'');
+        if (!preferences) setCategory(value=>result.value.categories.some(category=>category.id===value)?value:'');
         if (!preferences) {
           setHeldCurrency(value => result.value.currencies.some(currency => currency.code === value) ? value : '');
         }
@@ -44,6 +44,9 @@ export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked:
     return()=>{window.removeEventListener('focus',wake);document.removeEventListener('visibilitychange',wake);};
   },[now,blocked]);
   const context=catalog.date===date && catalog.result?.state==='ok' ? catalog.result.value : null;
+  const preferredCategory = preferences?.categoryMode === 'fixed' ? preferences.fixedCategory : preferences?.categoryMode === 'remember' ? preferences.lastUsedCategory : undefined;
+  const selectedCategory = heldCategory ?? preferredCategory ?? '';
+  const categoryId = !preferences ? selectedCategory : context?.categories.some(item => item.id === selectedCategory) ? selectedCategory : '';
   const preferredCurrency = preferences?.mode === 'fixed' ? preferences.fixed
     : preferences?.mode === 'remember' ? preferences.lastUsed : undefined;
   const currency = heldCurrency ?? (preferredCurrency && context?.currencies.some(item => item.code === preferredCurrency) ? preferredCurrency : '');
@@ -52,6 +55,7 @@ export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked:
     invalidate();
     setErrors({});
     if (name === 'date' || name === 'categoryId') setDeduction('');
+    if (preferences && name !== 'date' && name !== 'categoryId' && heldCategory === null) setCategory(preferredCategory ?? '');
     if (preferences && name !== 'date' && name !== 'categoryId' && heldCurrency === null) {
       setHeldCurrency(context ? currency : preferredCurrency ?? '');
     }
@@ -80,7 +84,7 @@ export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked:
     invalidate();setAmounts(list);setAmount('');return {date,categoryId,currency,amounts:list,...(text?{comment:text}:{}),...(deductionCategoryId?{deductionCategoryId}:{})};
   }
   function clear() {
-    if (preferences) setHeldCurrency(null);
+    if (preferences) { setHeldCurrency(null); setCategory(null); }
     invalidate();
     setAmounts([]); setAmount(''); setComment(''); setDeduction(''); setErrors({});
   }

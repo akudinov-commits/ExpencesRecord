@@ -43,7 +43,7 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
   }
   const mutationBlocked=useRef(false);const blocked=useMemo(()=>({get current(){return mutationBlocked.current||!!logoutPending?.current;},set current(value:boolean){mutationBlocked.current=value;}}),[logoutPending]);const localNavigationBlocked=useRef(false);const navigationBlocked=externalBlocked??localNavigationBlocked;const draft = useExpenseDraft(client, now, blocked, phone ? preferences : null);
   const workflow = useExpenseRegistration(client, csrfToken, draft, blocked, onBusyChange, navigationBlocked,
-    phone ? currency => savePreferences({ ...preferences, lastUsed: currency }) : undefined);
+    phone ? (currency, category) => savePreferences({ ...preferences, lastUsed: currency, lastUsedCategory: category }) : undefined);
   const {saving,previewing}=workflow;const [options,setOptions]=useState(false);
   const [statistics,setStatistics]=useState(false);
   const [about,setAbout]=useState(false);

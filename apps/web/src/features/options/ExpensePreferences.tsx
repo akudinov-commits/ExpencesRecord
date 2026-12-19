@@ -57,6 +57,20 @@ export function ExpensePreferences({ value, context, temporary, onChange, onRese
       }}>Add</Button></div>
     </div>
     <fieldset className="u-radio-group preference-currency">
+      <legend>Expense category</legend>
+      <label><input type="radio" name="category-mode" value="remember" checked={value.categoryMode === 'remember'} onChange={() => onChange({ ...value, categoryMode: 'remember' })} />Remember last used</label>
+      <label><input type="radio" name="category-mode" value="fixed" checked={value.categoryMode === 'fixed'} onChange={() => onChange({ ...value, categoryMode: 'fixed' })} />Always start with</label>
+      {value.categoryMode === 'fixed' && <div className="preference-currency__fixed">
+        {value.fixedCategory && !context?.categories.some(item => item.id === value.fixedCategory) && <p className="u-help">{value.fixedCategory} (unavailable)</p>}
+        <Field id="fixed-category" label="Fixed category">{control => <CategoryPicker {...control} value={context?.categories.some(item => item.id === value.fixedCategory) ? value.fixedCategory : ''} onValueChange={id => {
+          const next = { ...value };
+          if (id) next.fixedCategory = id; else delete next.fixedCategory;
+          onChange(next);
+        }} options={[{value:'',label:'Choose category'},...(context?.categories.map(item => ({value:item.id,label:item.label})) ?? [])]} />}</Field>
+      </div>}
+      <label><input type="radio" name="category-mode" value="ask" checked={value.categoryMode === 'ask'} onChange={() => onChange({ ...value, categoryMode: 'ask' })} />Ask each time</label>
+    </fieldset>
+    <fieldset className="u-radio-group preference-currency">
       <legend>Expense currency</legend>
       <label><input type="radio" name="currency-mode" value="remember" checked={value.mode === 'remember'} onChange={() => onChange({ ...value, mode: 'remember' })} />Remember last used</label>
       <label><input type="radio" name="currency-mode" value="fixed" checked={value.mode === 'fixed'} onChange={() => onChange({ ...value, mode: 'fixed' })} />Always start with</label>

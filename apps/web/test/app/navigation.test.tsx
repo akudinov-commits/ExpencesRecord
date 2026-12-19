@@ -43,8 +43,8 @@ test('About follows Sign out and returns to the preserved draft', async () => {
  const about=screen.getByRole('button',{name:'About'}); expect(about).toHaveClass('app-navigation__action--compact');
  expect(about.querySelector('[aria-hidden="true"]')).toHaveTextContent('ⓘ'); expect(buttons.at(-2)).not.toHaveClass('app-navigation__action--compact');
  fireEvent.click(screen.getByRole('button',{name:'About'})); expect(screen.getByRole('heading',{name:'About'})).toHaveFocus();
- expect(screen.getByText(/Version 2.1.0/)).toBeVisible(); expect(screen.getByText(/Publication pending/)).toBeVisible();
- expect(screen.getByText('Category pickers now show icons alongside category names. Currency pickers show flags alongside currency codes.')).toBeVisible();
+ expect(screen.getByText(/Version 2.2.0/)).toBeVisible(); expect(screen.getByText(/Publication pending/)).toBeVisible();
+ expect(screen.getByText('Choose a default category for new expenses. Remember the last category, choose a fixed category, or ask each time.')).toBeVisible();
  fireEvent.click(screen.getByRole('button',{name:'Back'})); expect(screen.getByLabelText('Amount')).toHaveValue('5'); expect(screen.getByRole('heading',{name:'Add an expense'})).toHaveFocus(); expect(auth.logout).not.toHaveBeenCalled();
 });
 test.each([['2026-12-06','6 December 2026'],['2024-02-29','29 February 2024'],['2025-02-29','Publication pending'],['2026-13-01','Publication pending'],['not-a-date','Publication pending'],['','Publication pending']])('About publication date %s displays %s', (value, expected) => { expect(publicationDate(value)).toBe(expected); });
@@ -61,5 +61,5 @@ test('About renders an injected production publication date', () => {
  expect(screen.getByText('Published 6 December 2026')).toBeVisible();
  const heading=screen.getByRole('heading',{name:'About'}); const back=screen.getByRole('button',{name:'Back'});
  expect(heading.parentElement).toBe(back.parentElement);
- expect(screen.getByText('Version 2.1.0').parentElement).toBe(screen.getByText('Published 6 December 2026').parentElement); expect(screen.getByText(/Category pickers now show icons/)).toHaveTextContent('Currency pickers show flags');
+ expect(screen.getByText('Version 2.2.0').parentElement).toBe(screen.getByText('Published 6 December 2026').parentElement); expect(screen.getByText(/Choose a default category/)).toHaveTextContent('Remember the last category, choose a fixed category, or ask each time.');
 });

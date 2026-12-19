@@ -6,7 +6,7 @@ test('phone eligibility uses mobile user agent independent of width and excludes
 import { createPreferences, defaults } from '../../../src/features/options/preferenceStorage.js';
 test('restores bounded valid preferences and rejects invalid records',()=>{
  const storage={getItem:()=>JSON.stringify({version:1,categories:['food'],currencies:['USD'],mode:'fixed',fixed:'USD',lastUsed:'KZT'}),setItem:()=>{},removeItem:()=>{}};
- expect(createPreferences(storage).read()).toEqual({version:1,categories:['food'],currencies:['USD'],mode:'fixed',fixed:'USD',lastUsed:'KZT'});
+ expect(createPreferences(storage).read()).toEqual({version:1,categories:['food'],currencies:['USD'],mode:'fixed',fixed:'USD',lastUsed:'KZT',categoryMode:'remember'});
  expect(createPreferences({...storage,getItem:()=>'{bad'}).read()).toEqual(defaults());
  expect(createPreferences({...storage,getItem:()=>JSON.stringify({version:2})}).read()).toEqual(defaults());
 });
@@ -25,4 +25,14 @@ test('bounds records and safely handles blocked storage',()=>{
  for(const value of invalidRecords){const store={getItem:()=>JSON.stringify(value),setItem:()=>{},removeItem:()=>{}};expect(createPreferences(store).read()).toEqual(defaults());expect(createPreferences(store).save(value)).toBe(false);}
  const blocked={getItem:()=>{throw new Error('blocked');},setItem:()=>{throw new Error('blocked');},removeItem:()=>{throw new Error('blocked');}};expect(createPreferences(blocked).read()).toEqual(defaults());expect(createPreferences(blocked).save(defaults())).toBe(false);expect(createPreferences(blocked).reset()).toBe(false);
  expect(createPreferences({getItem:()=> ' '.repeat(32769),setItem:()=>{},removeItem:()=>{}}).read()).toEqual(defaults());
+});
+
+test('validates category settings and migrates legacy records',()=>{
+ const base={version:1,categories:['food'],currencies:['USD'],mode:'fixed',fixed:'USD'};
+ const read=(v:unknown)=>createPreferences({getItem:()=>JSON.stringify(v),setItem:()=>{},removeItem:()=>{}}).read();
+ expect(read(base)).toEqual({...base,categoryMode:'remember'});
+ expect(read({...base,categoryMode:'fixed',fixedCategory:'food',lastUsedCategory:'travel'})).toEqual({...base,categoryMode:'fixed',fixedCategory:'food',lastUsedCategory:'travel'});
+ expect(read({...base,categoryMode:'bad'})).toEqual(defaults());
+ expect(read({...base,categoryMode:'fixed',fixedCategory:'INVALID'})).toEqual(defaults());
+ expect(read({...base,categoryMode:'remember',lastUsedCategory:'bad id'})).toEqual(defaults());
 });
