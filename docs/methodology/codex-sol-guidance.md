@@ -7,6 +7,7 @@ Use [AGENTS.md](../../AGENTS.md) and [agent coordination](codex-agent-coordinati
 2. Sol decides requirements, plan, architecture, acceptance criteria, risks and release boundaries. Author these decisions directly. Do not delegate judgment to an unreviewed worker summary.
 3. Default to one actual Terra worker per cohesive step. Reuse it for bounded corrections and related routine work. Do not create an agent per command, test or tiny edit. Parallelize only disjoint work that earns the coordination cost.
 4. Give a compact self-contained handoff: approved goal, relevant paths/decisions, owned files, commands/checks, existing authorization, exclusions and return format. Include required project rules, not the entire chat or unrelated historical logs. Use actual model selection and the current no-history fork requirement.
+5. If Terra returns without attempting the assigned work, distinguish a verified runtime/tool blocker from premature completion using observable status, tool results and available non-content runtime metadata. Reuse the existing worker with a concrete bounded next action and avoid rereading unchanged rules; confirm actual edits/checks before declaring recovery.
 
 ## Delegate execution to Terra
 - Implementation/TDD, scoped bug fixes, types, formatting and approved labels/spacing using existing components/tokens.

@@ -1,3 +1,5 @@
+import type { ApiResult } from '../api/expenses.js';
+import type { OverviewResult } from '../api/expense-overview.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createAuthClient } from '../api/auth.js';
 import type { AuthClient, SessionResult } from '../api/auth.js';
@@ -21,7 +23,7 @@ function callbackMessage(): string {
   }
 }
 
-export default function App({ client = defaultClient, expenseClient = defaultExpenseClient }: { client?: AuthClient; expenseClient?: ExpenseClient }) {
+export default function App({ client = defaultClient, expenseClient = defaultExpenseClient, overviewReader }: { client?: AuthClient; expenseClient?: ExpenseClient; overviewReader?: (month: string) => Promise<ApiResult<OverviewResult>> }) {
   const [view, setView] = useState<View>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [message, setMessage] = useState(callbackMessage);
@@ -52,8 +54,8 @@ export default function App({ client = defaultClient, expenseClient = defaultExp
   const alert = view.state === 'denied' ? 'This Google account does not have access.'
     : view.state === 'unavailable' ? 'Could not check your sign-in. Try again.' : message;
 
-  if (view.state === 'allowed') return <main className="expense-shell"><AppNavigation homeCurrent={homeCurrent} disabled={expenseBusy||signingOut} onHome={()=>{if(!busy.current)navigation.current?.home();}} actions={[{label:'Settings',icon:'settings',onSelect:()=>{if(!busy.current)navigation.current?.settings();}},{label:'Statistics',icon:'statistics',onSelect:()=>{if(!busy.current)navigation.current?.statistics();}},{label:'Sign out',icon:'exit',separated:true,onSelect:()=>{void logout();}},{label:'About',icon:'info',compact:true,onSelect:()=>{if(!busy.current)navigation.current?.about();}}]} />
-    {signingOut&&<Status busy>Signing out…</Status>}{alert&&<Notice occurrence={alertOccurrence} tone="error">{alert}</Notice>}<ExpenseScreen ref={navigation} client={expenseClient} csrfToken={view.csrfToken} onBusyChange={onBusyChange} externalBlocked={busy} logoutPending={logoutPending} locked={signingOut} onHomeCurrentChange={setHomeCurrent} /></main>;
+  if (view.state === 'allowed') return <main className="expense-shell"><AppNavigation homeCurrent={homeCurrent} disabled={expenseBusy||signingOut} onHome={()=>{if(!busy.current)navigation.current?.home();}} actions={[{label:'Settings',icon:'settings',onSelect:()=>{if(!busy.current)navigation.current?.settings();}},{label:'Statistics',icon:'statistics',onSelect:()=>{if(!busy.current)navigation.current?.statistics();}},{label:'Expense overview',icon:'overview',onSelect:()=>{if(!busy.current)navigation.current?.overview();}},{label:'Sign out',icon:'exit',separated:true,onSelect:()=>{void logout();}},{label:'About',icon:'info',compact:true,onSelect:()=>{if(!busy.current)navigation.current?.about();}}]} />
+    {signingOut&&<Status busy>Signing out…</Status>}{alert&&<Notice occurrence={alertOccurrence} tone="error">{alert}</Notice>}<ExpenseScreen ref={navigation} {...(overviewReader ? { overviewReader } : {})} client={expenseClient} csrfToken={view.csrfToken} onBusyChange={onBusyChange} externalBlocked={busy} logoutPending={logoutPending} locked={signingOut} onHomeCurrentChange={setHomeCurrent} /></main>;
 
   return (
     <main className="shell">

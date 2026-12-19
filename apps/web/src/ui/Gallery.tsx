@@ -1,7 +1,13 @@
+import { ExpenseOverview } from '../features/overview/ExpenseOverview.js';
+import type { OverviewResult } from '../api/expense-overview.js';
 import { CategoryPicker, CurrencyPicker } from './pickers.js';
 import { useState } from 'react';
 import { Button, Card, Field, IconButton, Notice, RadioGroup, Select, Status, TextArea, TextInput } from './components.js';
 import { AppNavigation } from './AppNavigation.js';
+const galleryOverview: OverviewResult = { month: '2026-12', categories: [{ id: 'supermarket', label: 'Supermarket', currency: 'KZT' }, { id: 'electronics', label: 'Electronics', currency: 'KZT' }, { id: 'category-x', label: 'Taxi', currency: 'KZT' }], rows: Array.from({ length: 31 }, (_, i) => ({ date: `2026-12-${String(i + 1).padStart(2, '0')}`, mapped: true, cells: [{ status: 'recorded' as const, amount: (i + 1) * 1250 }, { status: 'empty' as const }, { status: 'recorded' as const, amount: i * 50 }] })), totals: [{ status: 'available', amount: 145950, currency: 'KZT' }, { status: 'available', amount: 50000, currency: 'KZT' }, { status: 'unavailable' }] };
+const galleryNow = () => new Date(2026, 11, 19, 12);
+const galleryFavorites = ['supermarket', 'electronics', 'category-x'];
+const galleryRead = async (month: string) => month === galleryOverview.month ? { state: 'ok' as const, value: galleryOverview } : { state: 'error' as const, code: 'month_not_configured' as const };
 export function Gallery() {
   const [theme, setTheme] = useState('light');
   const [text, setText] = useState('Synthetic example');
@@ -24,6 +30,7 @@ export function Gallery() {
     <span className="u-date">Today · Fri, 27 Nov 2026</span><span className="u-date u-date--past">Past date · Wed, 25 Nov 2026</span>
     <p className="u-help">Nov 2026 · 12,500.00 KZT already recorded</p>
     <Notice>Information with a dismiss action.</Notice><Notice tone="warning">An existing entry needs review. Long messages wrap within the available width and leave the close target accessible.</Notice><Notice tone="error">An example error.</Notice><Notice tone="success">A confirmed result.</Notice>
+    <Card><h2>Synthetic expense overview</h2><ExpenseOverview active favoriteIds={galleryFavorites} now={galleryNow} readMonth={galleryRead} onAdd={() => {}}/></Card>
     <Status>{text}</Status>
   </main>;
 }

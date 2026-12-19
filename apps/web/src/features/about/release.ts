@@ -1,6 +1,6 @@
 export const release = {
-  version: '2.2.0',
-  summary: 'Choose a default category for new expenses. Remember the last category, choose a fixed category, or ask each time.',
+  version: '2.3.0',
+  summary: 'Expense overview shows daily category amounts and monthly totals in a frozen grid. Double-tap a cell to reveal an Add shortcut.',
 } as const;
 
 export function publicationDate(value: string | undefined): string {

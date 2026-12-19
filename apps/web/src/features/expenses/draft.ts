@@ -88,6 +88,7 @@ export function useExpenseDraft(client: ExpenseClient, now: () => Date, blocked:
     invalidate();
     setAmounts([]); setAmount(''); setComment(''); setDeduction(''); setErrors({});
   }
+  function startAt(target: { date: string; categoryId: string }) { if (blocked.current) return; invalidate(); setClock(now()); setRefresh(value => value + 1); setDate(target.date); setCategory(target.categoryId); setHeldCurrency(preferences ? null : heldCurrency); setAmounts([]); setAmount(''); setComment(''); setDeduction(''); setErrors({}); }
   const result=catalog.date===date?catalog.result:null;
-  return {date,clock,categoryId,currency,amount,amounts,comment,deductionCategoryId,errors,context,result,revision,edit,today,queue,remove,prepare,clear,invalidate,refresh:()=>setRefresh(value=>value+1)};
+  return {date,clock,categoryId,currency,amount,amounts,comment,deductionCategoryId,errors,context,result,revision,edit,today,queue,remove,prepare,clear,startAt,invalidate,refresh:()=>setRefresh(value=>value+1)};
 }

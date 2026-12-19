@@ -1,3 +1,4 @@
+import { GetExpenseOverview } from '../application/expense-overview.js';
 import { OAuth2Client } from 'google-auth-library';
 import { GetExpenseContext } from '../application/expense-context.js';
 import { GetExpenseEntryContext } from '../application/expense-entry-context.js';
@@ -10,7 +11,7 @@ import { systemClock } from '../infrastructure/auth-crypto.js';
 import { MappingConfigurationError, parseMappingConfiguration } from './mapping-config.js';
 import type { AuthRuntimeConfiguration } from './auth-config.js';
 export interface MappingDependencies { reader?: SheetReader; credentials?: SheetsCredentials }
-export function createMappingQuery(environment: NodeJS.ProcessEnv, auth: Pick<AuthRuntimeConfiguration, 'allowedSubject' | 'secondAllowedSubject' | 'clientId' | 'clientSecret'>, dependencies: MappingDependencies = {}) {
+function createReadDependencies(environment: NodeJS.ProcessEnv, auth: Pick<AuthRuntimeConfiguration, 'allowedSubject' | 'secondAllowedSubject' | 'clientId' | 'clientSecret'>, dependencies: MappingDependencies = {}) {
   let loaded = false; let configuration: MappingConfiguration | null = null;
   const raw = environment.EXPENSE_WORKBOOKS_JSON; const refreshToken = environment.GOOGLE_SHEETS_REFRESH_TOKEN?.trim();
   const source = { get: () => {
@@ -28,5 +29,13 @@ export function createMappingQuery(environment: NodeJS.ProcessEnv, auth: Pick<Au
     return adapter.get();
   } };
   const reader = dependencies.reader ?? new GoogleSheetReader();
-  return new GetExpenseEntryContext(new GetExpenseContext(auth.allowedSubject, source, credentials, reader, auth.secondAllowedSubject), credentials, reader, auth.allowedSubject);
+  return { source, credentials, reader };
+}
+export function createMappingQuery(environment: NodeJS.ProcessEnv, auth: Pick<AuthRuntimeConfiguration, 'allowedSubject' | 'secondAllowedSubject' | 'clientId' | 'clientSecret'>, dependencies: MappingDependencies = {}) {
+ const { source, credentials, reader } = createReadDependencies(environment, auth, dependencies);
+ return new GetExpenseEntryContext(new GetExpenseContext(auth.allowedSubject, source, credentials, reader, auth.secondAllowedSubject), credentials, reader, auth.allowedSubject);
+}
+export function createOverviewQuery(environment: NodeJS.ProcessEnv, auth: Pick<AuthRuntimeConfiguration, 'allowedSubject' | 'secondAllowedSubject' | 'clientId' | 'clientSecret'>, dependencies: MappingDependencies = {}) {
+ const { source, credentials, reader } = createReadDependencies(environment, auth, dependencies);
+ return new GetExpenseOverview(auth.allowedSubject, source, credentials, reader, auth.secondAllowedSubject);
 }

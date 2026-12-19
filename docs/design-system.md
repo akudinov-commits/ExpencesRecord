@@ -33,3 +33,9 @@ Use `ExpenseDateField` for the native expense date selector and its adjacent ico
 ### Category and currency pickers
 
 `CategoryPicker` and `CurrencyPicker` present the supplied options in order with decorative local icons beside both the selected label and each option. They retain the Field label, error and disabled properties; callers own values and filtering. Keyboard users can open the list, move the active option with arrows, Home/End or typing, select with Enter or Space, commit on Tab, and dismiss with Escape; outside pointer input dismisses the list. Unknown category IDs use a tag outline and unknown currencies use a globe. Icons never replace readable labels or ISO codes. The development gallery contains synthetic picker examples.
+
+### Checkbox dropdown and expense overview grid
+
+`CheckboxDropdown` is a controlled reusable multiple-choice component. Supply stable IDs, readable labels, optional decorative icons, selected IDs and an update handler. Native checkboxes retain keyboard access and 44 px touch rows. The trigger shows the count of available selected options; Escape, outside interaction or disabling dismisses the panel. The expense overview uses shared `CategoryIcon` artwork and its existing favorite ID order.
+
+`ExpenseOverviewGrid` presents mapped calendar rows and selected category columns in a two-axis scroll region. The date column, icon/label/currency header, existing monthly totals footer and both left corners stay visible during scrolling. Empty, unavailable and numeric zero remain distinct; amounts use the shared two-decimal formatter. A stationary double-tap reveals one explicit Add action. Scroll, movement, another selection, Escape or new data dismisses it. The visible glyph has a 44 px touch target; keyboard/assistive activation reveals the same action. The synthetic gallery demonstrates the full overview, including the checkbox dropdown and frozen totals.
