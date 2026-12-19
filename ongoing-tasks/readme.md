@@ -1,6 +1,6 @@
 # Ongoing tasks
 
-Active [category entry preferences](category-entry-preferences-checklist.md): three phone-local category modes matching currency, implemented locally for 2.2.0. All local and exact checked GitHub quality gates passed. [Stable Preview](https://expences-record-auth-preview.vercel.app) serves 2.2.0; owner iPhone review pending.
+Released [category entry preferences](category-entry-preferences-checklist.md) in 2.2.0 on 2026-12-19. Checked Production, stable Preview and merged branch cleanup verified. Owner iPhone review pending.
 
 Released [category icons and currency flags](expense-picker-icons-checklist.md) in 2.1.0 on 2026-12-07. Production and branch cleanup are verified. Signed-in iPhone review remains open.
 
