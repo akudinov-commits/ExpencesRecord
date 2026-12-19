@@ -7,6 +7,9 @@
 .overview-grid thead .overview-grid__corner { z-index: 5; }
 .overview-grid tfoot th, .overview-grid tfoot td { position: sticky; bottom: 0; z-index: 3; }
 .overview-grid tfoot .overview-grid__corner { z-index: 5; }
+.overview-grid .overview-grid__weekend th, .overview-grid .overview-grid__weekend td { background: color-mix(in srgb, var(--ui-warning-surface) 40%, var(--ui-surface)); }
+.overview-grid .overview-grid__weekend .overview-grid__date { color: var(--ui-warning); }
+.overview-grid .overview-grid__today .overview-grid__date { color: var(--ui-accent); }
 .overview-grid .overview-grid__today th, .overview-grid .overview-grid__today td { background: var(--ui-soft); }
 .overview-grid__date span { display: block; color: var(--ui-accent); }
 .overview-grid__cell { display: flex; align-items: center; justify-content: flex-end; }
