@@ -24,6 +24,7 @@ function Icon({kind,value}:{kind:'category'|'currency';value:string | undefined}
  }
  return <svg className="picker-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={paths[value ?? ''] ?? 'M3 4h9l9 9-8 8-10-10zm4 4h.1'} /></svg>;
 }
+export function CategoryIcon({ value }: { value: string | undefined }) { return <Icon kind="category" value={value}/>; }
 function Picker({ kind, value, disabled, onValueChange, options, ...props }: Props & { kind: 'category' | 'currency' }) {
  const search = useRef({ text: '', time: 0 });
  const id = useId();
@@ -81,13 +82,13 @@ function Picker({ kind, value, disabled, onValueChange, options, ...props }: Pro
    role="combobox" aria-expanded={open} aria-controls={open ? id : undefined} aria-activedescendant={open ? `${id}-${active}` : undefined}
    aria-haspopup="listbox" disabled={disabled} onBlur={event => { if (event.relatedTarget && !root.current?.contains(event.relatedTarget)) setOpen(false); }}
    onClick={() => open ? setOpen(false) : show()} onKeyDown={keyDown}>
-   <Icon kind={kind} value={value}/><span className="picker__label">{chosen?.label ?? ''}</span><span aria-hidden="true">▾</span>
+   {kind === 'category' ? <CategoryIcon value={value}/> : <Icon kind="currency" value={value}/>}<span className="picker__label">{chosen?.label ?? ''}</span><span aria-hidden="true">▾</span>
   </button>
   {open && <div role="listbox" id={id} aria-labelledby={props.id ?? `${id}-button`} className="picker__list">
    {options.map((item, index) => <div id={`${id}-${index}`} key={item.value} role="option" data-value={item.value} aria-selected={index === active}
     className={`picker__option ${index === active ? 'picker__option--active' : ''}`}
     onPointerMove={event => { if (event.pointerType === 'mouse') setActive(index); }} onClick={() => commit(index)}>
-    <Icon kind={kind} value={item.value}/><span>{item.label}</span>
+    {kind === 'category' ? <CategoryIcon value={item.value}/> : <Icon kind="currency" value={item.value}/>}<span>{item.label}</span>
    </div>)}
   </div>}
  </div>;

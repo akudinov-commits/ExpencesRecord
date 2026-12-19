@@ -10,13 +10,13 @@ function openDatePicker(input: HTMLInputElement) {
   }
 }
 
-export function ExpenseDateField({ date, clock, disabled, onChange, onToday }: {
-  date: string; clock: Date; disabled: boolean; onChange: (date: string) => void; onToday: () => void;
+export function ExpenseDateField({ id = 'expense-date', date, clock, disabled, onChange, onToday }: {
+  id?: string; date: string; clock: Date; disabled: boolean; onChange: (date: string) => void; onToday: () => void;
 }) {
-  return <Field id="expense-date" label="Date">{control => <div className="expense-date-row">
+  return <Field id={id} label="Date">{control => <div className="expense-date-row">
     <div className={`expense-date-control u-date ${date < localDate(clock) ? 'u-date--past' : ''}`} data-disabled={disabled}>
-      <span id="expense-date-display">{selectedDateLabel(date, clock)}</span><span aria-hidden="true">▾</span>
-      <TextInput {...control} type="date" aria-describedby="expense-date-display" disabled={disabled} value={date}
+      <span id={`${id}-display`}>{selectedDateLabel(date, clock)}</span><span aria-hidden="true">▾</span>
+      <TextInput {...control} type="date" aria-describedby={`${id}-display`} disabled={disabled} value={date}
         onChange={event => onChange(event.target.value)} onClick={event => openDatePicker(event.currentTarget)}
         onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDatePicker(event.currentTarget); } }} />
     </div>

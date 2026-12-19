@@ -1,3 +1,6 @@
+import { ExpenseOverview } from '../overview/ExpenseOverview.js';
+import type { OverviewResult } from '../../api/expense-overview.js';
+import type { ApiResult } from '../../api/expenses.js';
 import { CategoryPicker, CurrencyPicker } from '../../ui/pickers.js';
 import { displayAmount } from '../../ui/displayAmount.js';
 import { AmountInput } from '../../ui/AmountInput.js';
@@ -13,7 +16,7 @@ import type { Preferences } from '../options/preferenceStorage.js';
 import { ExpensePreferences } from '../options/ExpensePreferences.js';
 import type { Appearance } from '../options/appearance.js';
 import { Button, Card, Field, IconButton, Notice, RadioGroup, Status, TextArea } from '../../ui/components.js';
-import { inputTotal, monthLabel, systemNow, useExpenseDraft } from './draft.js';
+import { inputTotal, localDate, monthLabel, systemNow, useExpenseDraft } from './draft.js';
 import { ExpenseReview } from './ExpenseReview.js';
 import { expenseMessage } from './messages.js';
 import { useExpenseRegistration } from './registration.js';
@@ -30,9 +33,9 @@ function ordered<T>(items: T[], favorites: string[], id: (item: T) => string): T
   const rank = new Map(favorites.map((value, index) => [value, index]));
   return [...items].sort((a, b) => (rank.get(id(a)) ?? favorites.length) - (rank.get(id(b)) ?? favorites.length));
 }
-export interface ExpenseNavigation { home: () => void; settings: () => void; statistics: () => void; about: () => void }
-export interface ExpenseScreenProps { client: ExpenseClient; editClient?:EditClient; csrfToken: string; now?: () => Date; appearanceSetting?: AppearanceSetting; onBusyChange?: (busy:boolean)=>void; externalBlocked?:RefObject<boolean>; logoutPending?:RefObject<boolean>; locked?:boolean; onHomeCurrentChange?:(current:boolean)=>void; ref?:Ref<ExpenseNavigation> }
-export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now=systemNow,appearanceSetting,onBusyChange,externalBlocked,logoutPending,locked=false,onHomeCurrentChange,ref}: ExpenseScreenProps) {
+export interface ExpenseNavigation { home: () => void; settings: () => void; statistics: () => void; about: () => void; overview: () => void }
+export interface ExpenseScreenProps { client: ExpenseClient; overviewReader?: (month: string) => Promise<ApiResult<OverviewResult>>; editClient?:EditClient; csrfToken: string; now?: () => Date; appearanceSetting?: AppearanceSetting; onBusyChange?: (busy:boolean)=>void; externalBlocked?:RefObject<boolean>; logoutPending?:RefObject<boolean>; locked?:boolean; onHomeCurrentChange?:(current:boolean)=>void; ref?:Ref<ExpenseNavigation> }
+export function ExpenseScreen({client,overviewReader,editClient=defaultEditClient,csrfToken,now=systemNow,appearanceSetting,onBusyChange,externalBlocked,logoutPending,locked=false,onHomeCurrentChange,ref}: ExpenseScreenProps) {
   const [phone] = useState(() => isPhone(navigator.userAgent));
   const [preferenceStorage] = useState(() => phone ? browserPreferences() : null);
   const [preferences, setPreferences] = useState(() => preferenceStorage?.read() ?? defaults());
@@ -47,6 +50,9 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
   const {saving,previewing}=workflow;const [options,setOptions]=useState(false);
   const [statistics,setStatistics]=useState(false);
   const [about,setAbout]=useState(false);
+  const [overview,setOverview]=useState(false); const [overviewMounted,setOverviewMounted]=useState(false); const overviewContainer=useRef<HTMLDivElement>(null); const [handoff,setHandoff]=useState<{date:string;categoryId:string}|null>(null); const [editNotice,setEditNotice]=useState(false); const handoffRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{if(handoff)handoffRef.current?.focus();},[handoff]);
+  useEffect(()=>{ if(overview) { const heading=overviewContainer.current?.querySelector('h2'); if(heading){heading.tabIndex=-1;heading.focus();} } },[overview]);
   const underlying=useRef<HTMLDivElement>(null); const wasAbout=useRef(false);
   useEffect(()=>{if(!about&&wasAbout.current){const heading=underlying.current?.querySelector<HTMLElement>('section:not([hidden]) h2'); if(heading){heading.tabIndex=-1;heading.focus();}}wasAbout.current=about;},[about]);
   const [editing,setEditing]=useState<{date:string;categoryId:string}|null>(null);
@@ -55,8 +61,8 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
   useEffect(()=>{document.documentElement.dataset.theme=appearance;},[appearance]);
   useEffect(()=>{if(options)optionsHeading.current?.focus();else if(wasOptions.current){const heading=editContainer.current?.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus();}else if(!activeReview)document.getElementById('expense-amount')?.focus();}wasOptions.current=options;},[options]);
   const activeReview=workflow.review?.revision===draft.revision.current?workflow.review:null;
-  useEffect(()=>{onHomeCurrentChange?.(!about&&!options&&!statistics&&!editing&&!activeReview);},[onHomeCurrentChange,about,options,statistics,editing,activeReview]);
-  useImperativeHandle(ref,()=>({settings:()=>{if(navigationBlocked.current)return;setAbout(false);setStatistics(false);setOptions(true);},statistics:()=>{if(navigationBlocked.current)return;setAbout(false);setStatistics(true);},about:()=>{if(navigationBlocked.current)return;setAbout(true);},home:()=>{if(navigationBlocked.current)return;setAbout(false);if(statistics)setStatistics(false);if(options)setOptions(false);if(editing){editNavigation.current?.home();return;}if(activeReview)workflow.back();}}));
+  useEffect(()=>{onHomeCurrentChange?.(!about&&!options&&!statistics&&!overview&&!editing&&!activeReview);},[onHomeCurrentChange,about,options,statistics,overview,editing,activeReview]);
+  useImperativeHandle(ref,()=>({settings:()=>{if(navigationBlocked.current)return;setOverview(false);setHandoff(null);setEditNotice(false);setAbout(false);setStatistics(false);setOptions(true);},statistics:()=>{if(navigationBlocked.current)return;setOverview(false);setHandoff(null);setEditNotice(false);setAbout(false);setStatistics(true);},about:()=>{if(navigationBlocked.current)return;setOverview(false);setHandoff(null);setEditNotice(false);setAbout(true);},overview:()=>{if(navigationBlocked.current)return;setAbout(false);setOptions(false);setStatistics(false);setEditNotice(false);setOverviewMounted(true);setOverview(true);},home:()=>{if(navigationBlocked.current)return;if(overview){setOverview(false);setHandoff(null);setEditNotice(false);}setAbout(false);if(statistics)setStatistics(false);if(options)setOptions(false);if(editing){editNavigation.current?.home();return;}if(activeReview)workflow.back();}}));
   const wasReview=useRef(false);
   useEffect(()=>{if(!activeReview&&wasReview.current&&!options)document.getElementById('expense-amount')?.focus();wasReview.current=!!activeReview;},[activeReview,options]);
   const category=draft.context?.categories.find(category=>category.id===draft.categoryId);const total=category?.monthlyTotal;
@@ -99,5 +105,7 @@ export function ExpenseScreen({client,editClient=defaultEditClient,csrfToken,now
       </fieldset>
     </form>
   </section>;
-  return <fieldset disabled={locked} style={{border:0,padding:0,margin:0,minWidth:0}}>{about && <About onBack={()=>setAbout(false)} />}<div ref={underlying} hidden={about}>{statistics && <Statistics onBack={()=>setStatistics(false)} />}<div hidden={statistics}>{settingsView}{editView}{!editing&&!options&&addView}</div></div></fieldset>;
+  function openTarget(target:{date:string;categoryId:string}) { if(navigationBlocked.current || blocked.current || locked || saving || previewing) return; if(editing){setEditNotice(true);return;} if(activeReview || draft.amount || draft.amounts.length || draft.comment || draft.deductionCategoryId){setHandoff(target);return;} startTarget(target); }
+  function startTarget(target:{date:string;categoryId:string}) { if(!overview || navigationBlocked.current || blocked.current || locked || editing || !/^\d{4}-\d{2}-\d{2}$/.test(target.date) || target.date > localDate(now()) || (handoff && (handoff.date !== target.date || handoff.categoryId !== target.categoryId))) return; workflow.back(); draft.startAt(target); setHandoff(null); setOverview(false); }
+  return <fieldset className={overview ? "month-view-active" : undefined} disabled={locked} style={{border:0,padding:0,margin:0,minWidth:0}}>{overviewMounted&&<div ref={overviewContainer} className="month-view-wrapper" hidden={!overview}>{editNotice&&<Notice onDismiss={()=>setEditNotice(false)}>Finish or cancel Edit before starting another expense.</Notice>}{handoff&&<div ref={handoffRef} tabIndex={-1} role="dialog" aria-label="Discard draft?" onKeyDown={event=>{if(event.key==="Escape")setHandoff(null);}}><Notice onDismiss={()=>setHandoff(null)}>Discard the current draft and open this expense?</Notice><Button variant="secondary" onClick={()=>setHandoff(null)}>Keep draft</Button><Button onClick={()=>startTarget(handoff)}>Discard and open</Button></div>}<ExpenseOverview active={overview} favoriteIds={preferences.categories} now={now} {...(overviewReader?{readMonth:overviewReader}:{})} disabled={locked||!!handoff} onAdd={openTarget}/></div>}<div hidden={overview}>{about && <About onBack={()=>setAbout(false)} />}<div ref={underlying} hidden={about}>{statistics && <Statistics onBack={()=>setStatistics(false)} />}<div hidden={statistics}>{settingsView}{editView}{!editing&&!options&&addView}</div></div></div></fieldset>;
 }
