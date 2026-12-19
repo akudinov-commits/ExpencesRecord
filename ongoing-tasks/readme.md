@@ -1,6 +1,6 @@
 # Ongoing tasks
 
-[Expense overview](expense-overview-checklist.md) 2.3.0 is live on checked [stable Preview](https://expences-record-auth-preview.vercel.app). Read-only monthly grid, favorite category icons, reusable checkbox dropdown, frozen date/header/totals and deliberate double-tap Add handoff. Local 1,167 tests and exact checked GitHub delivery passed; owner review and Production pending.
+[Month view](expense-overview-checklist.md) 2.3.0 is live on checked [stable Preview](https://expences-record-auth-preview.vercel.app). Read-only monthly grid, favorite category icons, reusable checkbox dropdown, frozen date/header/visible totals and deliberate double-tap Add handoff. iPhone feedback corrections checked and published to Preview. Local 1,167 tests and exact checked GitHub delivery passed; owner review and Production pending.
 
 Released [category entry preferences](category-entry-preferences-checklist.md) in 2.2.0 on 2026-12-19. Checked Production, stable Preview and merged branch cleanup verified. Owner iPhone review pending.
 
