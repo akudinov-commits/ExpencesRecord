@@ -1,6 +1,6 @@
 export const release = {
   version: '2.3.0',
-  summary: 'Expense overview shows daily category amounts and monthly totals in a frozen grid. Double-tap a cell to reveal an Add shortcut.',
+  summary: 'Month view shows daily category amounts and monthly totals in a frozen grid. Double-tap a cell to reveal an Add shortcut.',
 } as const;
 
 export function publicationDate(value: string | undefined): string {

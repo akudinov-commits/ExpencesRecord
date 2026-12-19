@@ -44,7 +44,7 @@ test('About follows Sign out and returns to the preserved draft', async () => {
  expect(about.querySelector('[aria-hidden="true"]')).toHaveTextContent('ⓘ'); expect(buttons.at(-2)).not.toHaveClass('app-navigation__action--compact');
  fireEvent.click(screen.getByRole('button',{name:'About'})); expect(screen.getByRole('heading',{name:'About'})).toHaveFocus();
  expect(screen.getByText(/Version 2.3.0/)).toBeVisible(); expect(screen.getByText(/Publication pending/)).toBeVisible();
- expect(screen.getByText('Expense overview shows daily category amounts and monthly totals in a frozen grid. Double-tap a cell to reveal an Add shortcut.')).toBeVisible();
+ expect(screen.getByText('Month view shows daily category amounts and monthly totals in a frozen grid. Double-tap a cell to reveal an Add shortcut.')).toBeVisible();
  fireEvent.click(screen.getByRole('button',{name:'Back'})); expect(screen.getByLabelText('Amount')).toHaveValue('5'); expect(screen.getByRole('heading',{name:'Add an expense'})).toHaveFocus(); expect(auth.logout).not.toHaveBeenCalled();
 });
 test.each([['2026-12-06','6 December 2026'],['2024-02-29','29 February 2024'],['2025-02-29','Publication pending'],['2026-13-01','Publication pending'],['not-a-date','Publication pending'],['','Publication pending']])('About publication date %s displays %s', (value, expected) => { expect(publicationDate(value)).toBe(expected); });
@@ -61,5 +61,5 @@ test('About renders an injected production publication date', () => {
  expect(screen.getByText('Published 6 December 2026')).toBeVisible();
  const heading=screen.getByRole('heading',{name:'About'}); const back=screen.getByRole('button',{name:'Back'});
  expect(heading.parentElement).toBe(back.parentElement);
- expect(screen.getByText('Version 2.3.0').parentElement).toBe(screen.getByText('Published 6 December 2026').parentElement); expect(screen.getByText(/Expense overview shows/)).toHaveTextContent('Double-tap a cell to reveal an Add shortcut.');
+ expect(screen.getByText('Version 2.3.0').parentElement).toBe(screen.getByText('Published 6 December 2026').parentElement); expect(screen.getByText(/Month view shows/)).toHaveTextContent('Double-tap a cell to reveal an Add shortcut.');
 });
