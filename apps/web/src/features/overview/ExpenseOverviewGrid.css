@@ -20,3 +20,6 @@
 .overview-grid__viewer-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .overview-grid__viewer-text { max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .overview-grid__viewer-text p + p { margin-top: var(--ui-space-3); }
+.overview-grid__viewer-title:focus { outline: none; }
+.overview-grid__viewer .overview-grid__viewer-add { min-width: 44px; min-height: 44px; padding: .25rem .5rem; font-weight: 500; }
+.overview-grid__viewer .overview-grid__viewer-close { min-width: 44px; min-height: 44px; padding: .25rem; font-weight: 400; }

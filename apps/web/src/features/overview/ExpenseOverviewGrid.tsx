@@ -12,7 +12,7 @@ type Gesture = { key: string; pointer: number; x: number; y: number; moved: bool
 export function ExpenseOverviewGrid({ result, selectedIds, today, date, disabled = false, onAdd }: { result: OverviewResult; selectedIds: string[]; today: string; date: string; disabled?: boolean; onAdd: (target: { date: string; categoryId: string }) => void }) {
  const [details, setDetails] = useState<Details | null>(null);
  const scroll = useRef<HTMLDivElement>(null); const selectedRow = useRef<HTMLTableRowElement>(null);
- const dialog = useRef<HTMLDialogElement>(null); const closeButton = useRef<HTMLButtonElement>(null); const origin = useRef<HTMLButtonElement | null>(null);
+ const dialog = useRef<HTMLDialogElement>(null); const dialogTitle = useRef<HTMLElement>(null); const origin = useRef<HTMLButtonElement | null>(null);
  const gesture = useRef<Gesture | null>(null); const last = useRef<{ key: string; time: number } | null>(null);
  const pointerClick = useRef<{ target: HTMLButtonElement; time: number; ready: boolean } | null>(null);
  const selectionKey = selectedIds.join('\u0000');
@@ -23,7 +23,7 @@ export function ExpenseOverviewGrid({ result, selectedIds, today, date, disabled
   const node = dialog.current;
   if (!node || !details) return;
   if (typeof node.showModal === 'function') node.showModal(); else node.setAttribute('open', '');
-  closeButton.current?.focus({ preventScroll: true });
+  dialogTitle.current?.focus({ preventScroll: true });
   return () => { if (node.open && typeof node.close === 'function') node.close(); else node.removeAttribute('open'); };
  }, [details]);
  useEffect(() => {
@@ -74,10 +74,10 @@ export function ExpenseOverviewGrid({ result, selectedIds, today, date, disabled
    <tfoot><tr><th scope="row" className="overview-grid__corner">Total</th>{columns.map(({ category, index }) => { const total = result.totals[index]; return <td key={category.id}>{total?.status === 'available' ? `${displayAmount(total.amount)} ${total.currency}` : 'Unavailable'}</td>; })}</tr></tfoot>
   </table>
   {details && <dialog ref={dialog} className="overview-grid__viewer" aria-label={`Details ${details.label} ${details.date}`} onCancel={event => { event.preventDefault(); closeDetails(); }} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); closeDetails(); } }}>
-   <div className="overview-grid__viewer-header"><strong>{details.label} · {details.date}</strong><IconButton ref={closeButton} label="Close" onClick={closeDetails}><span aria-hidden="true">×</span></IconButton></div>
+   <div className="overview-grid__viewer-header"><strong ref={dialogTitle} tabIndex={-1} className="overview-grid__viewer-title">{details.label} · {details.date}</strong><IconButton className="overview-grid__viewer-close" label="Close" onClick={closeDetails}><span aria-hidden="true">×</span></IconButton></div>
    <p>{details.cell.status === 'recorded' ? `${displayAmount(details.cell.amount)} ${details.currency}` : details.cell.status === 'empty' ? 'Empty' : 'Unavailable'}</p>
    <div className="overview-grid__viewer-text">{details.cell.comments?.map((comment, index) => <p key={index}>{comment}</p>)}</div>
-   {details.canAdd && <Button onClick={() => { const target = { date: details.date, categoryId: details.categoryId }; closeDetails(); onAdd(target); }}><span aria-hidden="true">+</span> Add</Button>}
+   {details.canAdd && <Button variant="quiet" className="overview-grid__viewer-add" onClick={() => { const target = { date: details.date, categoryId: details.categoryId }; closeDetails(); onAdd(target); }}><span aria-hidden="true">+</span> Add</Button>}
   </dialog>}
  </div>;
 }
