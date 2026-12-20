@@ -1,3 +1,4 @@
+import {GoogleSheetReader} from '../../src/infrastructure/sheet-reader.js';
 import {expect,test,vi} from 'vitest';
 import {GoogleExpenseCommentReader} from '../../src/infrastructure/expense-comment-reader.js';
 import {GoogleExpenseWriter} from '../../src/infrastructure/expense-writer.js';
@@ -30,4 +31,26 @@ test('insert and update are mutually exclusive; unknown update is never replayed
  const writer=new GoogleExpenseWriter(request),commentUpdate={commentId:'thread',postId:'head',content:'text'};
  await writer.execute({...target,comment:'new',commentUpdate},'synthetic-token');expect(request).not.toHaveBeenCalled();
  expect(await writer.execute({...target,commentUpdate},'synthetic-token')).toMatchObject({expense:'unchanged',comment:'unknown'});expect(request).toHaveBeenCalledOnce();
+});
+
+test('sheet reader requests one bounded rectangle of native comments',async()=>{
+ const request=vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(payload)));
+ const reader=new GoogleSheetReader(request);
+ const result=await reader.readComments(target.spreadsheetId,target.sheetTitle,target.sheetId,{startRow:15,endRow:17,startColumn:2,endColumn:4},'synthetic-token');
+ expect(result).toHaveLength(1);expect(request).toHaveBeenCalledOnce();
+ const url=new URL(String(request.mock.calls[0]![0]));
+ expect(url.searchParams.get('ranges')).toBe("'Synthetic January'!B15:D17");
+ expect(url.searchParams.get('commentsViewMode')).toBe('COMMENTS_VIEW_MODE_INCLUDED');
+});
+
+
+test.each([
+ {startRow:0,endRow:1,startColumn:1,endColumn:1},
+ {startRow:1,endRow:201,startColumn:1,endColumn:100},
+ {startRow:2,endRow:1,startColumn:1,endColumn:1},
+ {startRow:1,endRow:1,startColumn:1,endColumn:18279},
+])('rejects invalid comment rectangle before any request: %j',async rectangle=>{
+ const request=vi.fn<typeof fetch>();
+ await expect(new GoogleSheetReader(request).readComments(target.spreadsheetId,target.sheetTitle,target.sheetId,rectangle,'synthetic-token')).rejects.toHaveProperty('code','unavailable');
+ expect(request).not.toHaveBeenCalled();
 });

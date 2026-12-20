@@ -12,7 +12,7 @@ test('returns mapped observations and authoritative totals for a synthetic month
     { row: 5, column: 2, value: 12 },
   ]) };
   const result = await new GetExpenseOverview('owner', { get: () => config }, credentials, reader).execute('owner', '2099-01');
-  expect(result).toEqual({ month: '2099-01', categories: [{ id: 'food', label: 'Food', currency: 'USD' }, { id: 'taxi', label: 'Taxi', currency: 'KZT' }], rows: Array.from({ length: 31 }, (_, i) => ({ date: `2099-01-${String(i + 1).padStart(2, '0')}`, mapped: i < 2, cells: i === 0 ? [{ status: 'recorded', amount: 0 }, { status: 'recorded', amount: -4 }] : i === 1 ? [{ status: 'unavailable' }, { status: 'empty' }] : [{ status: 'unavailable' }, { status: 'unavailable' }] })), totals: [{ status: 'available', amount: 12, currency: 'USD' }, { status: 'unavailable' }] });
+  expect(result).toEqual({ commentsStatus: 'unavailable', month: '2099-01', categories: [{ id: 'food', label: 'Food', currency: 'USD' }, { id: 'taxi', label: 'Taxi', currency: 'KZT' }], rows: Array.from({ length: 31 }, (_, i) => ({ date: `2099-01-${String(i + 1).padStart(2, '0')}`, mapped: i < 2, cells: i === 0 ? [{ status: 'recorded', amount: 0 }, { status: 'recorded', amount: -4 }] : i === 1 ? [{ status: 'unavailable' }, { status: 'empty' }] : [{ status: 'unavailable' }, { status: 'unavailable' }] })), totals: [{ status: 'available', amount: 12, currency: 'USD' }, { status: 'unavailable' }] });
   expect(reader.readCells).toHaveBeenCalledOnce();
 });
 
@@ -62,4 +62,45 @@ test('unavailable total is not fabricated', async () => {
   expect((await f.query.execute('owner', '2099-01')).totals).toEqual([{ status: 'unavailable' }]);
   f.reader.readCells.mockResolvedValue([{ row: 1, column: 2, value: 'Food' }, { row: 4, column: 2, value: 1, error: 'REF' }]);
   expect((await f.query.execute('owner', '2099-01')).totals).toEqual([{ status: 'unavailable' }]);
+});
+
+test('reads bounded visible comments for mapped cells', async () => {
+ const f = edgeFixture();
+ const readComments = vi.fn().mockResolvedValue([{id:'private',anchorId:'private',range:{sheetId:7,startRow:2,endRow:2,startColumn:2,endColumn:2},status:'OPEN',head:{content:'Hello',deleted:false},replies:[{content:'Reply',deleted:false}]}]);
+ f.reader.listSheets.mockResolvedValue([{title:'Jan',rowCount:20000,columnCount:2,sheetId:7}]);
+ const query = new GetExpenseOverview('owner',{get:()=>f.config},f.credentials,{...f.reader,readComments},'second');
+ const result = await query.execute('second','2099-01');
+ expect(readComments).toHaveBeenCalledWith('book','Jan',7,{startRow:2,endRow:2,startColumn:2,endColumn:2},'token');
+ expect(result.commentsStatus).toBe('available'); expect(result.rows[0]!.cells[0]).toEqual({status:'empty',comments:['Hello','Reply']});
+});
+
+test('comment failure is soft and invalid mapping never triggers comment reads', async () => {
+ const f=edgeFixture(); const readComments=vi.fn().mockRejectedValue(new Error('private'));
+ f.reader.listSheets.mockResolvedValue([{title:'Jan',rowCount:20000,columnCount:2,sheetId:7}]);
+ const q=new GetExpenseOverview('owner',{get:()=>f.config},f.credentials,{...f.reader,readComments});
+ expect((await q.execute('owner','2099-01')).commentsStatus).toBe('unavailable');
+ f.cells[0]!.value='bad'; await expect(q.execute('owner','2099-01')).rejects.toMatchObject({code:'mapping_invalid'});
+ await expect(q.execute('stranger','2099-01')).rejects.toMatchObject({code:'access_denied'}); expect(readComments).toHaveBeenCalledTimes(1);
+});
+
+test('rejects malformed relevant post and projected comments exceeding budget', async () => {
+ const f=edgeFixture(); f.reader.listSheets.mockResolvedValue([{title:'Jan',rowCount:20000,columnCount:2,sheetId:7}]);
+ const thread={id:'x',anchorId:'x',range:{sheetId:7,startRow:2,endRow:2,startColumn:2,endColumn:2},status:'OPEN',head:{content:'ok',deleted:false},replies:[] as {content:string;deleted:boolean}[]};
+ const readComments=vi.fn().mockResolvedValue([thread]); const q=new GetExpenseOverview('owner',{get:()=>f.config},f.credentials,{...f.reader,readComments});
+ readComments.mockResolvedValueOnce([{...thread,head:{content:4,deleted:false}}]); expect((await q.execute('owner','2099-01')).commentsStatus).toBe('unavailable');
+ readComments.mockResolvedValueOnce([{...thread,head:{content:'"'.repeat(8192),deleted:false},replies:Array.from({length:15},()=>({content:'"'.repeat(8192),deleted:false}))}]);
+ expect((await q.execute('owner','2099-01')).commentsStatus).toBe('unavailable');
+});
+
+test('matches spanning anchors and ignores resolved, deleted, foreign and outside threads',async()=>{
+ const f=edgeFixture(); f.cells.push({row:3,column:1,value:'2099-01-02'}); f.reader.listSheets.mockResolvedValue([{title:'Jan',rowCount:20000,columnCount:2,sheetId:7}]);
+ const base={id:'x',anchorId:'x',range:{sheetId:7,startRow:2,endRow:3,startColumn:2,endColumn:2},status:'OPEN',head:{content:'visible',deleted:false},replies:[{content:'deleted',deleted:true}]};
+ const readComments=vi.fn().mockResolvedValue([base,{...base,status:'RESOLVED'},{...base,range:{...base.range,sheetId:8}},{...base,range:{...base.range,startRow:9,endRow:9}}]);
+ const result=await new GetExpenseOverview('owner',{get:()=>f.config},f.credentials,{...f.reader,readComments}).execute('owner','2099-01');
+ expect(result.rows[0]!.cells[0]).toEqual({status:'empty',comments:['visible']}); expect(result.rows[1]!.cells[0]).toEqual({status:'empty',comments:['visible']});
+});
+test('does not read comments without mapped dates',async()=>{
+ const f=edgeFixture(); f.cells[1]!.value=''; f.reader.listSheets.mockResolvedValue([{title:'Jan',rowCount:20000,columnCount:2,sheetId:7}]); const readComments=vi.fn();
+ const result=await new GetExpenseOverview('owner',{get:()=>f.config},f.credentials,{...f.reader,readComments}).execute('owner','2099-01');
+ expect(result.commentsStatus).toBe('available'); expect(readComments).not.toHaveBeenCalled();
 });

@@ -1,5 +1,7 @@
 # Ongoing tasks
 
+[Month view follow-up](month-view-follow-up-checklist.md) 2.4.0 is live on checked [stable Preview](https://expences-record-auth-preview.vercel.app): reliable cell gestures, explicit cancel, weekend foreground only and existing comment display. All 1,200 local tests and exact GitHub checks succeeded; owner iPhone review and Production pending.
+
 Released [Month view](expense-overview-checklist.md) in 2.3.0 on 2026-12-19. Read-only monthly grid, favorite category icons, reusable checkbox dropdown, frozen date/header/visible totals, warmer weekend date cells and deliberate double-tap Add handoff. Exact checked Production release, stable Preview and merged branch cleanup verified. Owner Production iPhone review pending.
 
 Released [category entry preferences](category-entry-preferences-checklist.md) in 2.2.0 on 2026-12-19. Checked Production, stable Preview and merged branch cleanup verified. Owner iPhone review pending.

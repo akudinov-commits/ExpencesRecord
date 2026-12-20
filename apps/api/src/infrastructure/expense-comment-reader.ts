@@ -1,3 +1,4 @@
+import type { Rectangle } from '../application/ports/workbook.js';
 import type { CellComment, CommentPost, EditTarget, ExpenseCommentReader } from '../application/ports/expense-cell-edit.js';
 import { SheetsAccessError } from '../application/ports/sheets-access.js';
 const unavailable=():never=>{throw new SheetsAccessError('unavailable');};
@@ -13,13 +14,18 @@ function post(value:unknown):CommentPost {
 export class GoogleExpenseCommentReader implements ExpenseCommentReader {
   constructor(private readonly request:typeof fetch=fetch) {}
   async read(target:EditTarget,token:string):Promise<CellComment[]> {
+    return this.readRectangle(target.spreadsheetId,target.sheetTitle,target.sheetId,{startRow:target.row,endRow:target.row,startColumn:target.column,endColumn:target.column},token);
+  }
+  async readRectangle(spreadsheetId:string,sheetTitle:string,sheetId:number,rectangle:Rectangle,token:string):Promise<CellComment[]> {
     try {
-      if(!/^[A-Za-z0-9_-]{10,200}$/.test(target.spreadsheetId)||!token||/\s/.test(token)||!target.sheetTitle||target.sheetTitle.length>100)return unavailable();
-      if(index(target.row)<1||index(target.column,18278)<1) return unavailable();index(target.sheetId,2147483647);
-      let column='',n=target.column;while(n>0){column=String.fromCharCode(65+(n-1)%26)+column;n=Math.floor((n-1)/26);}
+      const target={spreadsheetId,sheetTitle,sheetId};
+      if(!/^[A-Za-z0-9_-]{10,200}$/.test(target.spreadsheetId)||!token||/\s/.test(token)||!target.sheetTitle||target.sheetTitle.length>100||[...target.sheetTitle].some(c=>c.charCodeAt(0)<32))return unavailable();
+      const {startRow,endRow,startColumn,endColumn}=rectangle;
+      if(index(startRow)<1||index(endRow)<startRow||index(startColumn,18278)<1||index(endColumn,18278)<startColumn||(endRow-startRow+1)*(endColumn-startColumn+1)>20000)return unavailable();index(target.sheetId,2147483647);
+      const letters=(value:number):string=>{let column='',n=value;while(n>0){column=String.fromCharCode(65+(n-1)%26)+column;n=Math.floor((n-1)/26);}return column;};
       const url=new URL(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(target.spreadsheetId)}`);
       url.searchParams.set('commentsViewMode','COMMENTS_VIEW_MODE_INCLUDED');
-      url.searchParams.set('ranges',`'${target.sheetTitle.replaceAll("'","''")}'!${column}${target.row}:${column}${target.row}`);
+      url.searchParams.set('ranges',`'${target.sheetTitle.replaceAll("'","''")}'!${letters(startColumn)}${startRow}:${letters(endColumn)}${endRow}`);
       url.searchParams.set('includeGridData','false');
       url.searchParams.set('fields','commentsViewMode,sheets(properties(sheetId,title),commentAnchors(anchorId,range)),comments(commentId,anchorId,status,headPost(postId,content,author(me),createTime,updateTime,deleted,commentAction),replies(postId,content,author(me),createTime,updateTime,deleted,commentAction))');
       const response=await this.request(url.toString(),{method:'GET',redirect:'error',headers:{Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(15000)});

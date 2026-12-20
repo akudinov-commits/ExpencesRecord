@@ -4,9 +4,9 @@ import { SheetsAccessError } from './ports/sheets-access.js';
 import type { SheetsCredentials } from './ports/sheets-access.js';
 import type { MappingConfigurationSource, Rectangle, SheetCell, SheetReader } from './ports/workbook.js';
 
-export type OverviewCell = { status: 'empty' | 'unavailable' } | { status: 'recorded'; amount: number };
+export type OverviewCell = ({ status: 'empty' | 'unavailable' } | { status: 'recorded'; amount: number }) & { comments?: string[] };
 export type OverviewTotal = { status: 'unavailable' } | { status: 'available'; amount: number; currency: string };
-export interface OverviewResult { month: string; categories: { id: string; label: string; currency: string }[]; rows: { date: string; mapped: boolean; cells: OverviewCell[] }[]; totals: OverviewTotal[] }
+export interface OverviewResult { commentsStatus?: 'available' | 'unavailable'; month: string; categories: { id: string; label: string; currency: string }[]; rows: { date: string; mapped: boolean; cells: OverviewCell[] }[]; totals: OverviewTotal[] }
 export interface ExpenseOverviewQuery { execute(subject: string, month: string): Promise<OverviewResult> }
 const invalid = (): never => { throw new MappingError('mapping_invalid'); };
 const area = (r: Rectangle) => (r.endRow - r.startRow + 1) * (r.endColumn - r.startColumn + 1);
@@ -64,10 +64,37 @@ export class GetExpenseOverview implements ExpenseOverviewQuery {
           catch (error) { if (!(error instanceof SheetsAccessError) || error.code !== 'unavailable') throw error; }
         }
       }
+      let commentsStatus: 'available' | 'unavailable' = 'available';
+      const comments = new Map<string, string[]>();
+      if (dates.size && month.categories.length) {
+        if (sheet.sheetId === undefined || !this.reader.readComments) commentsStatus = 'unavailable';
+        else try {
+          const rectangle = { startRow: Math.min(...dates.values()), endRow: Math.max(...dates.values()), startColumn: Math.min(...month.categories.map(c => c.column)), endColumn: Math.max(...month.categories.map(c => c.column)) };
+          const threads = await this.reader.readComments(year.spreadsheetId, month.sheetTitle, sheet.sheetId, rectangle, credential.accessToken);
+          let bytes = 0; const encoder = new TextEncoder();
+          for (const thread of threads) {
+            if (thread.status !== 'OPEN') continue;
+            const r = thread.range;
+            if (!r || !Number.isSafeInteger(r.sheetId) || !Number.isSafeInteger(r.startRow) || !Number.isSafeInteger(r.endRow) || !Number.isSafeInteger(r.startColumn) || !Number.isSafeInteger(r.endColumn) || r.startRow < 1 || r.startColumn < 1 || r.endRow < r.startRow || r.endColumn < r.startColumn) throw new Error('invalid anchor');
+            if (r.sheetId !== sheet.sheetId || r.endRow < rectangle.startRow || r.startRow > rectangle.endRow || r.endColumn < rectangle.startColumn || r.startColumn > rectangle.endColumn) continue;
+            if (!thread.head || !Array.isArray(thread.replies)) throw new Error('invalid post');
+            const posts = [thread.head, ...thread.replies];
+            if (posts.some(p => !p || typeof p.deleted !== 'boolean' || typeof p.content !== 'string')) throw new Error('invalid post');
+            const visible = posts.filter(p => !p.deleted && p.content.trim());
+            if (visible.some(p => p.content.length > 8192)) throw new Error('invalid comment');
+            for (const row of dates.values()) for (const category of month.categories) {
+              if (row < thread.range.startRow || row > thread.range.endRow || category.column < thread.range.startColumn || category.column > thread.range.endColumn) continue;
+              const key = `${row}:${category.column}`; const list = comments.get(key) ?? [];
+              for (const post of visible) { if (!list.length) bytes += encoder.encode(',"comments":[]').length; else bytes++; list.push(post.content); bytes += encoder.encode(JSON.stringify(post.content)).length; if (list.length > 512 || bytes > 262144) throw new Error('comment limit'); }
+              if (list.length) comments.set(key, list);
+            }
+          }
+        } catch { comments.clear(); commentsStatus = 'unavailable'; }
+      }
       const days = new Date(Date.UTC(Number(match[1]), Number(match[2]), 0)).getUTCDate();
-      return { month: period, categories: month.categories.map(c => ({ id: c.id, label: c.label, currency: c.storageCurrency ?? year.baseCurrency })), rows: Array.from({ length: days }, (_, i) => {
+      return { commentsStatus, month: period, categories: month.categories.map(c => ({ id: c.id, label: c.label, currency: c.storageCurrency ?? year.baseCurrency })), rows: Array.from({ length: days }, (_, i) => {
         const date = `${period}-${String(i + 1).padStart(2, '0')}`; const row = dates.get(date);
-        return { date, mapped: row !== undefined, cells: month.categories.map(c => row === undefined ? { status: 'unavailable' as const } : observation(cells.get(`${row}:${c.column}`))) };
+        return { date, mapped: row !== undefined, cells: month.categories.map(c => row === undefined ? { status: 'unavailable' as const } : { ...observation(cells.get(`${row}:${c.column}`)), ...(comments.has(`${row}:${c.column}`) ? { comments: comments.get(`${row}:${c.column}`)! } : {}) }) };
       }), totals: month.categories.map(c => {
         const t = c.monthlyTotal; if (!t || !validTotals.includes(c)) return { status: 'unavailable' as const };
         const key = `${t.row}:${c.column}`; const cell = cells.get(key) ?? extra.get(key);
