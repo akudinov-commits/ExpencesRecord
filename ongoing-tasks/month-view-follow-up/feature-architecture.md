@@ -36,3 +36,6 @@ Preserve current reusable grid, picker, Notice and IconButton components and exi
 
 ## 6. Verification
 Observed behavioral RED/GREEN/refactor for each change. Synthetic narrow touch-capable full-shell checks in light/dark, stable table dimensions on reveal/dismiss, scroll safety, first/middle/last category activation, cancel, comment viewer, Today and frozen totals. No financial test writes. Actual phone review in stable Preview after explicit publication approval.
+
+## 7. Preview correction — commented cell gesture
+The amount button and independent comment-marker button share the eligible cell key and stationary double-tap state. Defer a single pointer marker activation until the pair window expires, cancel it on a second valid tap, motion, cancellation, scrolling, selection/data changes and unmount. Double-tap on either target or across both reveals stable Add/Cancel only. Keyboard/assistive marker activation remains immediate; ineligible cells retain read-only comment activation. No new component boundary or storage.
