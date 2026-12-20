@@ -1,3 +1,4 @@
+import { GoogleExpenseCommentReader } from './expense-comment-reader.js';
 import type { Rectangle, SheetCell, SheetMetadata, SheetReader } from '../application/ports/workbook.js';
 import { SheetsAccessError } from '../application/ports/sheets-access.js';
 const unavailable = (): never => { throw new SheetsAccessError('unavailable'); };
@@ -76,6 +77,10 @@ export class GoogleSheetReader implements SheetReader {
       if (error instanceof SheetsAccessError) throw error;
       return unavailable();
     }
+  }
+  async readComments(spreadsheetId: string, sheetTitle: string, sheetId: number, rectangle: Rectangle, accessToken: string) {
+    bounds(rectangle); title(sheetTitle);
+    return new GoogleExpenseCommentReader(this.request).readRectangle(spreadsheetId, sheetTitle, sheetId, rectangle, accessToken);
   }
   async listSheets(spreadsheetId: string, accessToken: string): Promise<SheetMetadata[]> {
     const result = await this.get(spreadsheetId, accessToken, 'sheets(properties(sheetId,title,gridProperties(rowCount,columnCount)))');

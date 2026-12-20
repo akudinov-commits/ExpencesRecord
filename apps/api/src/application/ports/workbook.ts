@@ -1,3 +1,4 @@
+import type { CellComment } from './expense-cell-edit.js';
 export interface Rectangle { startRow: number; endRow: number; startColumn: number; endColumn: number }
 export interface CellReference { sheetTitle: string; row: number; column: number }
 export interface RateReference extends CellReference { operation: 'multiply' | 'divide' }
@@ -15,6 +16,7 @@ export interface MappingConfigurationSource { get(): MappingConfiguration | null
 export interface SheetMetadata { title: string; rowCount: number; columnCount: number; sheetId?: number }
 export interface SheetCell { row: number; column: number; value: string | number | boolean | null; formula?: string; error?: string }
 export interface SheetReader {
+  readComments?(spreadsheetId: string, sheetTitle: string, sheetId: number, rectangle: Rectangle, accessToken: string): Promise<CellComment[]>;
   listSheets(spreadsheetId: string, accessToken: string): Promise<SheetMetadata[]>;
   readCells(spreadsheetId: string, sheetTitle: string, rectangle: Rectangle, accessToken: string): Promise<SheetCell[]>;
 }

@@ -1,6 +1,6 @@
 export const release = {
-  version: '2.3.0',
-  summary: 'Month view shows daily category amounts and monthly totals in a frozen grid. Double-tap a cell to reveal an Add shortcut.',
+  version: '2.4.0',
+  summary: 'Month view has more reliable cell activation, a Cancel action and simpler weekend styling. It also shows existing spreadsheet comments.',
 } as const;
 
 export function publicationDate(value: string | undefined): string {
