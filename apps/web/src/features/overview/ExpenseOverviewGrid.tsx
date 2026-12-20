@@ -1,53 +1,83 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
-import type { OverviewResult } from '../../api/expense-overview.js';
+import type { OverviewCell, OverviewResult } from '../../api/expense-overview.js';
 import { CategoryIcon } from '../../ui/pickers.js';
 import { displayAmount } from '../../ui/displayAmount.js';
+import { Button, IconButton } from '../../ui/components.js';
 import './ExpenseOverviewGrid.css';
-export function ExpenseOverviewGrid({ result, selectedIds, today, date, disabled = false, onAdd }: { result: OverviewResult; selectedIds: string[]; today: string; date: string; disabled?: boolean; onAdd: (target: {date:string;categoryId:string})=>void }) {
- const [revealed, setRevealed] = useState<string | null>(null);
- const [viewer, setViewer] = useState<{ date: string; label: string; comments: string[] } | null>(null); const markerRef = useRef<HTMLButtonElement | null>(null); const viewerClose = useRef<HTMLButtonElement>(null);
+
+type Details = { date: string; categoryId: string; label: string; currency: string; cell: OverviewCell; canAdd: boolean };
+type Gesture = { key: string; pointer: number; x: number; y: number; moved: boolean };
+
+export function ExpenseOverviewGrid({ result, selectedIds, today, date, disabled = false, onAdd }: { result: OverviewResult; selectedIds: string[]; today: string; date: string; disabled?: boolean; onAdd: (target: { date: string; categoryId: string }) => void }) {
+ const [details, setDetails] = useState<Details | null>(null);
  const scroll = useRef<HTMLDivElement>(null); const selectedRow = useRef<HTMLTableRowElement>(null);
- const gesture = useRef<{ key: string; x: number; y: number; pointer: number; moved: boolean } | null>(null);
- const markerTimer = useRef<ReturnType<typeof setTimeout> | null>(null); const pointerClick = useRef<{ target: HTMLButtonElement; time: number } | null>(null);
- const last = useRef<{ key: string; time: number } | null>(null); const actionArmed = useRef<{ pointer: number; x: number; y: number; ready: boolean } | null>(null);
- useEffect(() => { if (viewer) viewerClose.current?.focus({ preventScroll: true }); }, [viewer]);
+ const dialog = useRef<HTMLDialogElement>(null); const closeButton = useRef<HTMLButtonElement>(null); const origin = useRef<HTMLButtonElement | null>(null);
+ const gesture = useRef<Gesture | null>(null); const last = useRef<{ key: string; time: number } | null>(null);
+ const pointerClick = useRef<{ target: HTMLButtonElement; time: number; ready: boolean } | null>(null);
  const selectionKey = selectedIds.join('\u0000');
- useEffect(() => { setRevealed(null); setViewer(null); markerRef.current = null; last.current = null; gesture.current = null; actionArmed.current = null; pointerClick.current = null; if (markerTimer.current) clearTimeout(markerTimer.current); markerTimer.current = null; return () => { if (markerTimer.current) clearTimeout(markerTimer.current); markerTimer.current = null; }; }, [result, date, selectionKey, disabled]);
- useEffect(() => { const container = scroll.current, row = selectedRow.current; if (!container || !row) return; const bounds = container.getBoundingClientRect(), target = row.getBoundingClientRect(); const top = bounds.top + (container.querySelector("thead")?.getBoundingClientRect().height ?? 0), bottom = bounds.bottom - (container.querySelector("tfoot")?.getBoundingClientRect().height ?? 0); if (target.top < top) container.scrollTop += target.top - top; else if (target.bottom > bottom) container.scrollTop += target.bottom - bottom; }, [date, result.month]);
+ const resetGesture = () => { gesture.current = null; last.current = null; if (pointerClick.current) pointerClick.current.ready = false; };
+ function closeDetails() { if (dialog.current?.open && typeof dialog.current.close === 'function') dialog.current.close(); setDetails(null); resetGesture(); origin.current?.focus({ preventScroll: true }); origin.current = null; }
+ useEffect(() => { setDetails(null); origin.current = null; resetGesture(); pointerClick.current = null; }, [result, date, selectionKey, disabled]);
+ useEffect(() => {
+  const node = dialog.current;
+  if (!node || !details) return;
+  if (typeof node.showModal === 'function') node.showModal(); else node.setAttribute('open', '');
+  closeButton.current?.focus({ preventScroll: true });
+  return () => { if (node.open && typeof node.close === 'function') node.close(); else node.removeAttribute('open'); };
+ }, [details]);
+ useEffect(() => {
+  const container = scroll.current, row = selectedRow.current; if (!container || !row) return;
+  const bounds = container.getBoundingClientRect(), target = row.getBoundingClientRect();
+  const top = bounds.top + (container.querySelector('thead')?.getBoundingClientRect().height ?? 0);
+  const bottom = bounds.bottom - (container.querySelector('tfoot')?.getBoundingClientRect().height ?? 0);
+  if (target.top < top) container.scrollTop += target.top - top; else if (target.bottom > bottom) container.scrollTop += target.bottom - bottom;
+ }, [date, result.month]);
  const columns = selectedIds.flatMap(id => { const index = result.categories.findIndex(c => c.id === id); return index < 0 ? [] : [{ category: result.categories[index]!, index }]; });
- const closeViewer = () => { setViewer(null); markerRef.current?.focus({ preventScroll: true }); };
- const clearMarkerTimer = () => { if (markerTimer.current) clearTimeout(markerTimer.current); markerTimer.current = null; };
- const dismiss = () => { clearMarkerTimer(); setRevealed(null); gesture.current = null; last.current = null; actionArmed.current = null; };
- const consumePointerClick = (target: HTMLButtonElement) => {
-  const previous = pointerClick.current;
-  pointerClick.current = null;
-  return !!previous && previous.target === target && Date.now() - previous.time <= 1000;
- };
- const down = (event: PointerEvent<HTMLButtonElement>, key: string) => {
-  pointerClick.current = { target: event.currentTarget, time: Date.now() };
-  if (event.button !== 0 || event.isPrimary === false || (gesture.current && gesture.current.pointer !== event.pointerId)) { dismiss(); return; }
-  clearMarkerTimer();
+ function down(event: PointerEvent<HTMLButtonElement>, key: string) {
+  pointerClick.current = { target: event.currentTarget, time: Date.now(), ready: false };
+  if (details || event.button !== 0 || event.isPrimary === false || (gesture.current && gesture.current.pointer !== event.pointerId)) { resetGesture(); return; }
   if (last.current?.key !== key) last.current = null;
-  actionArmed.current = null;
-  setRevealed(null);
-  gesture.current = { key, x: event.clientX, y: event.clientY, pointer: event.pointerId, moved: false };
- };
- const move = (event: PointerEvent<HTMLButtonElement>) => {
-  const g = gesture.current;
-  if (g && g.pointer === event.pointerId && Math.hypot(event.clientX - g.x, event.clientY - g.y) > 12) {
-   g.moved = true; clearMarkerTimer(); last.current = null; setRevealed(null);
-  }
- }; const up = (event: PointerEvent<HTMLButtonElement>, key: string, marker?: { date: string; label: string; comments: string[] }) => {
-  const g = gesture.current; gesture.current = null;
-  if (!g || g.pointer !== event.pointerId || g.key !== key || g.moved || Math.hypot(event.clientX - g.x, event.clientY - g.y) > 12) { dismiss(); return; }
+  gesture.current = { key, pointer: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+ }
+ function move(event: PointerEvent<HTMLButtonElement>) {
+  const current = gesture.current;
+  if (current && (current.pointer !== event.pointerId || Math.hypot(event.clientX - current.x, event.clientY - current.y) > 12)) { current.moved = true; last.current = null; }
+ }
+ function up(event: PointerEvent<HTMLButtonElement>, key: string) {
+  const current = gesture.current; gesture.current = null;
+  if (!current || current.pointer !== event.pointerId || current.key !== key || current.moved || Math.hypot(event.clientX - current.x, event.clientY - current.y) > 12) { resetGesture(); return; }
   const now = Date.now();
-  if (last.current?.key === key && now - last.current.time <= 550) { clearMarkerTimer(); setRevealed(key); last.current = null; return; }
-  last.current = { key, time: now };
-  if (marker) {
-   markerRef.current = event.currentTarget;
-   markerTimer.current = setTimeout(() => { markerTimer.current = null; last.current = null; setRevealed(null); actionArmed.current = null; setViewer(marker); }, 550);
-  }
- };
- return <div className="overview-grid" role="region" aria-label="Month view" ref={scroll} onPointerDownCapture={event => { const target = event.target as HTMLElement; if (target.closest(".overview-grid__actions")) { clearMarkerTimer(); last.current = null; } if (viewer && !target.closest(".overview-grid__viewer")) { setViewer(null); markerRef.current = null; dismiss(); } if (!target.closest(".overview-grid__amount, .overview-grid__comment, .overview-grid__actions")) dismiss(); }} onScroll={dismiss} onKeyDown={event => { if (event.key === "Escape") { if (viewer) { closeViewer(); return; } const target = (event.target as HTMLElement).closest("td")?.querySelector<HTMLButtonElement>(".overview-grid__amount"); dismiss(); target?.focus({ preventScroll: true }); } }}><table><thead><tr><th scope="col" className="overview-grid__corner">Date</th>{columns.map(({ category }) => <th scope="col" key={category.id}><CategoryIcon value={category.id}/><span>{category.label}</span><span>{category.currency}</span></th>)}</tr></thead><tbody>{result.rows.map(row => <tr key={row.date} ref={row.date === date ? selectedRow : undefined} className={[row.date === today ? 'overview-grid__today' : '', [0, 6].includes(new Date(row.date + 'T00:00:00Z').getUTCDay()) ? 'overview-grid__weekend' : ''].filter(Boolean).join(' ') || undefined}><th scope="row" className="overview-grid__date">{row.date === today && <span>Today</span>}{row.date.slice(8)} {new Date(`${row.date}T00:00:00Z`).toLocaleDateString('en', { weekday: 'short', timeZone: 'UTC' })}</th>{columns.map(({ category, index }) => { const cell = row.cells[index]; const eligible = !disabled && row.mapped && row.date <= today && cell && cell.status !== 'unavailable'; const key = `${row.date}:${category.id}`; const comments = cell?.comments; const hasComments = row.mapped && !!comments?.length; const text = cell?.status === 'recorded' ? displayAmount(cell.amount) : cell?.status === 'empty' ? '—' : 'Unavailable'; return <td key={category.id} className={[eligible || hasComments ? "overview-grid__target-cell" : "", hasComments ? "overview-grid__has-comment" : ""].filter(Boolean).join(" ") || undefined} onPointerDown={eligible ? undefined : dismiss}>{eligible ? <div className="overview-grid__cell"><button type="button" className="overview-grid__amount overview-grid__amount--full" aria-label={`${category.label} ${row.date}: ${text}`} onPointerDown={event => down(event, key)} onPointerMove={move} onPointerUp={event => up(event, key)} onPointerCancel={dismiss} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") pointerClick.current = null; }} onClick={event => { if (consumePointerClick(event.currentTarget)) return; if (event.detail === 0) { clearMarkerTimer(); actionArmed.current = null; setRevealed(key); last.current = null; } }}>{text}</button>{revealed === key && <div className="overview-grid__actions"><button className="overview-grid__add" type="button" aria-label={`Add ${category.label} ${row.date}`} onPointerDown={event => { event.stopPropagation(); if (event.button !== 0 || event.isPrimary === false || actionArmed.current) { actionArmed.current = null; return; } actionArmed.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, ready: false }; }} onPointerMove={event => { const action = actionArmed.current; if (action && (action.pointer !== event.pointerId || Math.hypot(event.clientX - action.x, event.clientY - action.y) > 12)) actionArmed.current = null; }} onPointerUp={event => { const action = actionArmed.current; if (!action || action.pointer !== event.pointerId || Math.hypot(event.clientX - action.x, event.clientY - action.y) > 12) actionArmed.current = null; else action.ready = true; }} onPointerCancel={() => { actionArmed.current = null; }} onClick={event => { if (event.detail !== 0 && !actionArmed.current?.ready) { actionArmed.current = null; return; } actionArmed.current = null; dismiss(); onAdd({ date: row.date, categoryId: category.id }); }}>+</button><button className="overview-grid__cancel" type="button" aria-label={`Cancel ${category.label} ${row.date}`} onPointerDown={event => event.stopPropagation()} onClick={event => { const target = event.currentTarget.closest('td')?.querySelector<HTMLButtonElement>('.overview-grid__amount'); dismiss(); target?.focus({ preventScroll: true }); }}>×</button></div>}</div> : text}{hasComments && <button type="button" className="overview-grid__comment" aria-label={`View comments ${category.label} ${row.date}`} disabled={disabled} onPointerDown={eligible ? event => down(event, key) : undefined} onPointerMove={eligible ? move : undefined} onPointerUp={eligible ? event => up(event, key, { date: row.date, label: category.label, comments: comments! }) : undefined} onPointerCancel={dismiss} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") pointerClick.current = null; }} onClick={event => { event.stopPropagation(); if (eligible && consumePointerClick(event.currentTarget)) return; if (event.detail !== 0 && eligible) return; dismiss(); markerRef.current = event.currentTarget; setViewer({ date: row.date, label: category.label, comments: comments! }); }}><span aria-hidden="true"/></button>}</td>; })}</tr>)}</tbody><tfoot><tr><th scope="row" className="overview-grid__corner">Total</th>{columns.map(({ category, index }) => { const total = result.totals[index]; return <td key={category.id}>{total?.status === 'available' ? `${displayAmount(total.amount)} ${total.currency}` : 'Unavailable'}</td>; })}</tr></tfoot></table>{viewer && <div className="overview-grid__viewer" role="dialog" aria-label={`Comments ${viewer.label} ${viewer.date}`}><div className="overview-grid__viewer-header"><strong>{viewer.label} · {viewer.date}</strong><button ref={viewerClose} type="button" aria-label="Close comments" onClick={closeViewer}>×</button></div><div className="overview-grid__viewer-text">{viewer.comments.map((comment, index) => <p key={index}>{comment}</p>)}</div></div>}</div>;
+  if (last.current?.key === key && now - last.current.time <= 550) { if (pointerClick.current) pointerClick.current.ready = true; last.current = null; }
+  else last.current = { key, time: now };
+ }
+ function activate(event: React.MouseEvent<HTMLButtonElement>, selected: Details) {
+  const previous = pointerClick.current; pointerClick.current = null;
+  if (details) return;
+  if (previous?.target === event.currentTarget && Date.now() - previous.time <= 1000) {
+   if (!previous.ready) return;
+  } else if (event.detail !== 0) return;
+  resetGesture(); origin.current = event.currentTarget; setDetails(selected);
+ }
+ return <div className="overview-grid" role="region" aria-label="Month view" ref={scroll} onScroll={resetGesture} onPointerDownCapture={event => { if (!(event.target as HTMLElement).closest('.overview-grid__amount, dialog')) resetGesture(); }}>
+  <table>
+   <thead><tr><th scope="col" className="overview-grid__corner">Date</th>{columns.map(({ category }) => <th scope="col" key={category.id}><CategoryIcon value={category.id}/><span>{category.label}</span><span>{category.currency}</span></th>)}</tr></thead>
+   <tbody>{result.rows.map(row => <tr key={row.date} ref={row.date === date ? selectedRow : undefined} className={[row.date === today ? 'overview-grid__today' : '', [0, 6].includes(new Date(row.date + 'T00:00:00Z').getUTCDay()) ? 'overview-grid__weekend' : ''].filter(Boolean).join(' ') || undefined}>
+    <th scope="row" className="overview-grid__date">{row.date === today && <span>Today</span>}{row.date.slice(8)} {new Date(row.date + 'T00:00:00Z').toLocaleDateString('en', { weekday: 'short', timeZone: 'UTC' })}</th>
+    {columns.map(({ category, index }) => {
+     const cell = row.cells[index]; const text = cell?.status === 'recorded' ? displayAmount(cell.amount) : cell?.status === 'empty' ? '—' : 'Unavailable';
+     const selected: Details | null = cell && row.mapped && !disabled ? { date: row.date, categoryId: category.id, label: category.label, currency: category.currency, cell, canAdd: row.date <= today && cell.status !== 'unavailable' } : null;
+     const key = `${row.date}:${category.id}`;
+     return <td key={category.id} className={selected ? 'overview-grid__target-cell' : undefined}>{selected ? <button type="button" className="overview-grid__amount" aria-label={`${category.label} ${row.date}: ${text}${cell?.comments?.length ? ', has comments' : ''}`} onPointerDown={event => down(event, key)} onPointerMove={move} onPointerUp={event => up(event, key)} onPointerCancel={resetGesture} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') pointerClick.current = null; }} onClick={event => activate(event, selected)}>{text}{!!cell?.comments?.length && <span className="overview-grid__comment" aria-hidden="true"/>}</button> : text}</td>;
+    })}
+   </tr>)}</tbody>
+   <tfoot><tr><th scope="row" className="overview-grid__corner">Total</th>{columns.map(({ category, index }) => { const total = result.totals[index]; return <td key={category.id}>{total?.status === 'available' ? `${displayAmount(total.amount)} ${total.currency}` : 'Unavailable'}</td>; })}</tr></tfoot>
+  </table>
+  {details && <dialog ref={dialog} className="overview-grid__viewer" aria-label={`Details ${details.label} ${details.date}`} onCancel={event => { event.preventDefault(); closeDetails(); }} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); closeDetails(); } }}>
+   <div className="overview-grid__viewer-header"><strong>{details.label} · {details.date}</strong><IconButton ref={closeButton} label="Close" onClick={closeDetails}><span aria-hidden="true">×</span></IconButton></div>
+   <p>{details.cell.status === 'recorded' ? `${displayAmount(details.cell.amount)} ${details.currency}` : details.cell.status === 'empty' ? 'Empty' : 'Unavailable'}</p>
+   <div className="overview-grid__viewer-text">{details.cell.comments?.map((comment, index) => <p key={index}>{comment}</p>)}</div>
+   {details.canAdd && <Button onClick={() => { const target = { date: details.date, categoryId: details.categoryId }; closeDetails(); onAdd(target); }}><span aria-hidden="true">+</span> Add</Button>}
+  </dialog>}
+ </div>;
 }
