@@ -70,3 +70,7 @@ The owner expressly expanded testing scope to register every category in real Ja
 ## 8. Confirmed spending definition for 2027
 
 Daily column A includes each expense column with native UAH/USD/EUR conversion, excluding refundable Utilities. Monthly A34 is the sum of daily A2:A32 and B34 independently sums converted monthly category cells excluding G34. Lessons are included in the daily/month/year totals and grouped with School in J57 for the existing chart/annual lookup. B38 includes any separate B36 adjustment, currently blank; E38 is the CHF equivalent of B38. Keep the original chart ranges and 2026 sources. The owner-approved targeted Lessons/School/Utilities retest validated both live worksheet totals and existing app readbacks before exact cleanup.
+
+## 9. Compact private mapping configuration
+
+Production's aggregate environment-variable limit requires lossless compressed storage for the growing annual workbook mapping. The bootstrap parser recognizes `gzip:` plus canonical base64url of UTF-8 JSON in the existing `EXPENSE_WORKBOOKS_JSON` setting, with bounded encoded and decoded sizes. The decoded JSON goes through the same version 1/2 schema and authorization-independent range checks. Plain JSON remains supported for existing development and Preview settings. No new setting, dependency, public endpoint, worksheet identifier or business logic is introduced. Keep the original JSON private for controlled verification and rollback evidence.

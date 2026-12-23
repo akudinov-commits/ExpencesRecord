@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 import { expect, test } from 'vitest';
 import { MappingConfigurationError, parseMappingConfiguration } from '../../src/bootstrap/mapping-config.js';
 import { mappingEnvironment, mappingInput } from '../support/mapping.js';
@@ -60,4 +61,32 @@ const corruptions: [string, (value: ReturnType<typeof mappingInput>) => void][] 
 test.each(corruptions)('rejects %s without disclosing populated configuration', (_label, corrupt) => {
   const input = mappingInput(); corrupt(input);
   expect(() => parseMappingConfiguration(mappingEnvironment(input))).toThrow('Invalid mapping configuration');
+});
+
+const compressed = (value: string) => `gzip:${gzipSync(Buffer.from(value, 'utf8')).toString('base64url')}`;
+test('compressed v2 Unicode two-year mapping compiles identically to plaintext', () => {
+  const input = mappingInput(); input.version = 2;
+  Object.assign(input.years[0]!.months[0]!.categories[0]!, { label: 'Продукты 🥑', storageCurrency: 'KZT' });
+  input.years.push({ ...structuredClone(input.years[0]!), year: 2100, spreadsheetId: 'synthetic-later-workbook' });
+  const json = JSON.stringify(input);
+  expect(parseMappingConfiguration({ EXPENSE_WORKBOOKS_JSON: compressed(json) })).toEqual(parseMappingConfiguration({ EXPENSE_WORKBOOKS_JSON: json }));
+});
+test('compressed v1 remains compatible', () => {
+  expect(parseMappingConfiguration({ EXPENSE_WORKBOOKS_JSON: compressed(JSON.stringify(mappingInput())) })).toEqual(parseMappingConfiguration(mappingEnvironment()));
+});
+test.each([
+  'gzip:', 'gzip:abc=', 'gzip:abc+', 'gzip:abc/', 'gzip:a', 'gzip:YWJj',
+  `gzip:${gzipSync(Buffer.from('private-marker')).subarray(0, 8).toString('base64url')}`,
+  `gzip:${gzipSync(Buffer.from([0xff])).toString('base64url')}`,
+  compressed(JSON.stringify({ version: 2, years: [], secret: 'private-marker' })),
+  `gzip:${'A'.repeat(200001)}`,
+])('rejects invalid compressed input with a private-safe error', value => {
+  try { parseMappingConfiguration({ EXPENSE_WORKBOOKS_JSON: value }); throw new Error('accepted invalid input'); }
+  catch (error) { expect(error).toBeInstanceOf(MappingConfigurationError); expect((error as Error).message).toBe('Invalid mapping configuration'); }
+});
+
+test.each([200001, 600001])('rejects decoded JSON exceeding limit at %s bytes', length => {
+  const json = JSON.stringify(mappingInput());
+  const padded = json + ' '.repeat(length - json.length);
+  expect(() => parseMappingConfiguration({ EXPENSE_WORKBOOKS_JSON: compressed(padded) })).toThrow(MappingConfigurationError);
 });

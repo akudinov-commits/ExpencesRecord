@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 import type { CategoryBinding, CurrencyBinding, MappingConfiguration, MonthMapping, Rectangle, WorkbookYear } from '../application/ports/workbook.js';
 export class MappingConfigurationError extends Error { constructor() { super('Invalid mapping configuration'); } }
 const invalid = (): never => { throw new MappingConfigurationError(); };
@@ -76,7 +77,18 @@ export function parseMappingConfiguration(environment: NodeJS.ProcessEnv): Mappi
   const raw = environment.EXPENSE_WORKBOOKS_JSON;
   if (!raw || raw.length > 200000) return invalid();
   try {
-    const v = record(JSON.parse(raw), ['version', 'years']);
+    let json = raw;
+    if (raw.startsWith('gzip:')) {
+      try {
+        const encoded = raw.slice(5);
+        if (!/^[A-Za-z0-9_-]+$/.test(encoded)) return invalid();
+        const bytes = Buffer.from(encoded, 'base64url');
+        if (bytes.toString('base64url') !== encoded) return invalid();
+        json = new TextDecoder('utf-8', { fatal: true }).decode(gunzipSync(bytes, { maxOutputLength: 600000 }));
+      } catch { return invalid(); }
+      if (json.length > 200000) return invalid();
+    }
+    const v = record(JSON.parse(json), ['version', 'years']);
     if (v.version !== 1 && v.version !== 2) return invalid();
     const version = v.version;
     const years = array(v.years, 100).map(value => year(value, version)); distinct(years.map(year => year.year));
