@@ -1,6 +1,6 @@
 # Ongoing tasks
 
-Scaffolded [annual workbook 2027 setup](annual-workbook-2027-setup-checklist.md). Six agreed steps cover whole-copy formula and sum audit, controlled corrections, independent KZT/CHF statistics reconciliation, actual FX updates, January 2027 mapping and checked delivery. Execution pending.
+Completed [annual workbook 2027 setup](annual-workbook-2027-setup-checklist.md). All six steps accepted, version 2.5.0 verified in Production on 2026-12-23, feature branch deleted. Retained for human completion review before archival.
 
 Released [Month view follow-up](month-view-follow-up-checklist.md) in 2.4.0 on 2026-12-20. Unified cell-details popup, existing comments and passive indicator, explicit Add/Close, weekend foreground only, and reusable checkbox Apply footer. Exact checked Production release, stable Preview and merged branch cleanup verified. Owner Production iPhone review pending.
 
