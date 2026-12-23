@@ -1,6 +1,6 @@
 export const release = {
-  version: '2.4.0',
-  summary: 'Month view has more reliable cell activation, a Cancel action and simpler weekend styling. It also shows existing spreadsheet comments.',
+  version: '2.5.0',
+  summary: 'January 2027 is configured with verified totals and updated exchange rates. Historical 2026 expenses and statistics remain available.',
 } as const;
 
 export function publicationDate(value: string | undefined): string {
