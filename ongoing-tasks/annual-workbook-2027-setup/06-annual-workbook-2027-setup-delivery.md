@@ -26,3 +26,7 @@ Quality, configuration and release.
 - [Execution protocol](../../prompts/execution.md)
 - [Production release](../../docs/production-and-iphone.md)
 - [Branch lifecycle](../../docs/methodology/task-workflow.md#branch-lifecycle)
+
+## Production environment capacity recovery
+
+Vercel's 64 KB aggregate environment limit prevents the expanded plaintext map and statistics settings from coexisting. Preserve exact worksheet bindings through a compact private mapping representation, `gzip:` followed by canonical unpadded base64url of the same UTF-8 JSON. Existing plaintext JSON remains supported. Bootstrap decodes using bounded built-in Node gzip support and applies the existing schema validation; malformed/oversized input fails with the same private-safe mapping error. Require RED/GREEN equivalence and rejection tests, full checked main and Preview compatibility, and byte-identical decoded candidate proof before updating Production and staging the new release. No financial writes or auth/layer changes.
