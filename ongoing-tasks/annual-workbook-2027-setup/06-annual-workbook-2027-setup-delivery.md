@@ -17,7 +17,7 @@ Quality, configuration and release.
 - Record actual deployment evidence, version/date, remaining phone review and safe merged-branch cleanup. Update current production setup record (January 2027 supported, later months configured individually).
 
 ## Acceptance Criteria
-- [ ] Required local and exact GitHub checks pass; protected isolated Preview verifies Dec 2026/Jan 2027 routing, safe Add/Edit and Month view/comments, totals/category/month/year and CHF statistics.
+- [x] Required local and exact GitHub checks pass; protected isolated Preview verifies Dec 2026/Jan 2027 routing, safe Add/Edit and Month view/comments, totals/category/month/year and CHF statistics.
 - [ ] Owner approves reviewed Preview and Production activation; exact staged/live release and private 2027 configuration verified, 2026 remains accessible, unconfigured months handled safely, both account access policy intact, prior deployment retained.
 - [ ] Actual Production read-only outputs match corrected January sources, version/date recorded, no real financial test writes, branch merged/pushed and cleaned according to trunk-based workflow.
 
