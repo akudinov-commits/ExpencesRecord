@@ -1,6 +1,6 @@
 # Ongoing tasks
 
-[Floating save feedback](floating-save-feedback-checklist.md) for Add and Edit passed local checks on 2026-12-27. Ready for review.
+Completed [floating save feedback](floating-save-feedback-checklist.md). Production 2.6.0 verified on 2026-12-27. Retained for owner review before archival.
 
 Completed [annual workbook 2027 setup](annual-workbook-2027-setup-checklist.md). All six steps accepted, version 2.5.0 verified in Production on 2026-12-23, feature branch deleted. Retained for human completion review before archival.
 
