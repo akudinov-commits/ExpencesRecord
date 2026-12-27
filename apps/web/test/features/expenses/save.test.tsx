@@ -15,7 +15,7 @@ test('a single empty-cell Submit waits for preview then saves once without showi
  const client=expenseClient();const pending=deferred<ApiResult<ExpensePreview>>();client.preview.mockReturnValueOnce(pending.promise);open(client);await fill();expect(client.save).not.toHaveBeenCalled();
  await act(async()=>{pending.resolve({state:'ok',value:preview});});
  await waitFor(()=>expect(client.save).toHaveBeenCalledExactlyOnceWith({date:'2026-11-27',amounts:['5'],categoryId:'groceries',currency:'AED',comment:'Receipt',expectedVersion:preview.expectedVersion},'memory-csrf'));
- expect(screen.queryByRole('button',{name:'Confirm amounts'})).not.toBeInTheDocument();expect(await screen.findByText('Expense saved.')).toBeVisible();
+ expect(screen.queryByRole('button',{name:'Confirm amounts'})).not.toBeInTheDocument();expect(await screen.findByRole('status',{name:'Expense saved.'})).toBeVisible();
  expect(screen.getByLabelText('Amount')).toHaveValue('');expect(screen.getByLabelText('Comment (optional)')).toHaveValue('');expect(screen.getByLabelText('Category')).toHaveAttribute('data-value','groceries');expect(screen.getByLabelText('Currency')).toHaveAttribute('data-value','AED');
 });
 test('reviewed stack confirms the displayed flags once and disables Back and Sign out while saving',async()=>{
@@ -25,7 +25,7 @@ test('reviewed stack confirms the displayed flags once and disables Back and Sig
  const confirm=await screen.findByRole('button',{name:'Confirm amounts'});fireEvent.click(confirm);fireEvent.click(confirm);
  expect(client.save).toHaveBeenCalledOnce();expect(client.save.mock.calls[0]![0]).toMatchObject({amounts:['5','10'],expectedVersion:preview.expectedVersion,acknowledgeExistingData:true,acknowledgePossibleDuplicate:true,acknowledgeInconclusive:true});
  expect(screen.getByRole('button',{name:'Back'})).toBeDisabled();expect(screen.getByRole('button',{name:'Options'})).toBeDisabled();
- await act(async()=>{pending.resolve({state:'ok',value:{expense:'saved',comment:'saved'}});});expect(await screen.findByText('Expense saved. Comment added.')).toBeVisible();
+ await act(async()=>{pending.resolve({state:'ok',value:{expense:'saved',comment:'saved'}});});expect(await screen.findByRole('status',{name:'Expense saved. Comment added.'})).toBeVisible();
 });
 test('single existing populated zero still needs an explicit confirmation',async()=>{
  const client=expenseClient();client.preview.mockResolvedValue({state:'ok',value:{...preview,currentCell:{...preview.currentCell,hasData:true,calculatedTotal:0},warnings:['existing_data']}});open(client);await fill();
@@ -49,7 +49,7 @@ test('a cell_changed response preserves input and requires a new explicit review
 });
 test('confirmed expense success survives a monthly-total refresh failure without resubmission',async()=>{
  const client=expenseClient();client.context.mockResolvedValueOnce({state:'ok',value:context}).mockResolvedValue({state:'error',code:'sheets_unavailable'});open(client);await fill();
- expect(await screen.findByText('Expense saved.')).toBeVisible();await waitFor(()=>expect(client.context).toHaveBeenCalledTimes(2));expect(screen.getByText(/Monthly total unavailable/i)).toBeVisible();expect(client.save).toHaveBeenCalledOnce();
+ expect(await screen.findByRole('status',{name:'Expense saved.'})).toBeVisible();await waitFor(()=>expect(client.context).toHaveBeenCalledTimes(2));expect(screen.getByText(/Monthly total unavailable/i)).toBeVisible();expect(client.save).toHaveBeenCalledOnce();
 });
 test('a confirmed save refreshes the sheet aggregate instead of adding a converted total in the browser',async()=>{
  const client=expenseClient();client.context.mockResolvedValueOnce({state:'ok',value:context}).mockResolvedValue({state:'ok',value:{...context,categories:[{...context.categories[0]!,monthlyTotal:{period:'2026-11',status:'available',amount:12611,currency:'KZT'}}]}});open(client);await fill();
@@ -91,9 +91,9 @@ test('a pending direct save blocks amount edits and Options, and repeated Enter 
  fireEvent.keyDown(screen.getByLabelText('Amount'),{key:'Enter'});expect(client.save).toHaveBeenCalledOnce();await act(async()=>{pending.resolve({state:'ok',value:{expense:'saved',comment:'not_requested'}});});
 });
 
-test('confirmed Add success expires after five seconds',async()=>{
+test('confirmed Add success expires after 500 milliseconds',async()=>{
  const client=expenseClient();const pending=deferred<ApiResult<ExpenseOutcome>>();client.save.mockReturnValueOnce(pending.promise);open(client);await fill();await waitFor(()=>expect(client.save).toHaveBeenCalledOnce());
- vi.useFakeTimers();try { await act(async()=>{pending.resolve({state:'ok',value:{expense:'saved',comment:'not_requested'}});});expect(screen.getByText('Expense saved.')).toBeVisible();act(()=>vi.advanceTimersByTime(5000));expect(screen.queryByText('Expense saved.')).not.toBeInTheDocument(); } finally { vi.useRealTimers(); }
+ vi.useFakeTimers();try { await act(async()=>{pending.resolve({state:'ok',value:{expense:'saved',comment:'not_requested'}});});expect(screen.getByRole('status',{name:'Expense saved.'})).toBeVisible();act(()=>vi.advanceTimersByTime(500));expect(screen.queryByRole('status',{name:'Expense saved.'})).not.toBeInTheDocument(); } finally { vi.useRealTimers(); }
 });
 
 test('a new uncertain save restores its warning after dismissal without automatic retry',async()=>{
@@ -103,12 +103,17 @@ test('a new uncertain save restores its warning after dismissal without automati
 test('partial comment outcome remains after five seconds and preserves recovery',async()=>{
  const client=expenseClient();const pending=deferred<ApiResult<ExpenseOutcome>>();client.save.mockReturnValueOnce(pending.promise);open(client);await fill();await waitFor(()=>expect(client.save).toHaveBeenCalledOnce());vi.useFakeTimers();try{await act(async()=>{pending.resolve({state:'ok',value:{expense:'saved',comment:'failed'}});});act(()=>vi.advanceTimersByTime(6000));expect(screen.getByText('Expense saved. Comment was not added.')).toBeVisible();expect(screen.getByRole('button',{name:'Review comment only'})).toBeVisible();}finally{vi.useRealTimers();}
 });
-test('dismissing a saved message preserves the next draft and selections',async()=>{
- const client=expenseClient();open(client);await fill();const message=await screen.findByText('Expense saved.');fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'12'}});fireEvent.click(message.parentElement!.parentElement!.querySelector('button')!);expect(screen.queryByText('Expense saved.')).not.toBeInTheDocument();expect(screen.getByLabelText('Amount')).toHaveValue('12');expect(screen.getByLabelText('Category')).toHaveAttribute('data-value','groceries');expect(screen.getByLabelText('Currency')).toHaveAttribute('data-value','AED');
+test('success feedback does not obstruct editing a new draft',async()=>{
+ const client=expenseClient();open(client);await fill();
+ expect(await screen.findByRole('status',{name:'Expense saved.'})).toBeVisible();
+ fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'12'}});
+ expect(screen.getByLabelText('Amount')).toHaveValue('12');
+ expect(screen.getByLabelText('Category')).toHaveAttribute('data-value','groceries');
+ expect(screen.getByLabelText('Currency')).toHaveAttribute('data-value','AED');
 });
 
 test('an older success timer cannot remove a later confirmed success',async()=>{
- const client=expenseClient();const first=deferred<ApiResult<ExpenseOutcome>>(),second=deferred<ApiResult<ExpenseOutcome>>();client.save.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);open(client);await fill();await waitFor(()=>expect(client.save).toHaveBeenCalledTimes(1));vi.useFakeTimers();try{await act(async()=>{first.resolve({state:'ok',value:{expense:'saved',comment:'not_requested'}});});act(()=>vi.advanceTimersByTime(4000));fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'7'}});fireEvent.change(screen.getByLabelText('Comment (optional)'),{target:{value:'New receipt'}});await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Submit'}));});expect(client.save).toHaveBeenCalledTimes(2);await act(async()=>{second.resolve({state:'ok',value:{expense:'saved',comment:'saved'}});});expect(screen.getByText('Expense saved. Comment added.')).toBeVisible();act(()=>vi.advanceTimersByTime(1000));expect(screen.getByText('Expense saved. Comment added.')).toBeVisible();expect(screen.getByLabelText('Category')).toHaveAttribute('data-value','groceries');expect(screen.getByLabelText('Currency')).toHaveAttribute('data-value','AED');act(()=>vi.advanceTimersByTime(4000));expect(screen.queryByText('Expense saved. Comment added.')).not.toBeInTheDocument();}finally{vi.useRealTimers();}
+ const client=expenseClient();const first=deferred<ApiResult<ExpenseOutcome>>(),second=deferred<ApiResult<ExpenseOutcome>>();client.save.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);open(client);await fill();await waitFor(()=>expect(client.save).toHaveBeenCalledTimes(1));vi.useFakeTimers();try{await act(async()=>{first.resolve({state:'ok',value:{expense:'saved',comment:'not_requested'}});});act(()=>vi.advanceTimersByTime(400));fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'7'}});fireEvent.change(screen.getByLabelText('Comment (optional)'),{target:{value:'New receipt'}});await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Submit'}));});expect(client.save).toHaveBeenCalledTimes(2);await act(async()=>{second.resolve({state:'ok',value:{expense:'saved',comment:'saved'}});});expect(screen.getByRole('status',{name:'Expense saved. Comment added.'})).toBeVisible();act(()=>vi.advanceTimersByTime(100));expect(screen.getByRole('status',{name:'Expense saved. Comment added.'})).toBeVisible();expect(screen.getByLabelText('Category')).toHaveAttribute('data-value','groceries');expect(screen.getByLabelText('Currency')).toHaveAttribute('data-value','AED');act(()=>vi.advanceTimersByTime(400));expect(screen.queryByRole('status',{name:'Expense saved. Comment added.'})).not.toBeInTheDocument();}finally{vi.useRealTimers();}
 });
 
 test('stale Add immediately refreshes the current cell without replaying the draft',async()=>{
@@ -128,4 +133,38 @@ test('failed conflict preview preserves draft and explicit Submit retries only t
 
 test('a stale Add with a changed deduction shows the fresh proposal for confirmation',async()=>{
  const client=expenseClient();client.context.mockResolvedValue({state:'ok',value:{...context,categories:[{...context.categories[0]!,deduction:{state:'linked',categoryId:'electronics'}},context.categories[1]!]}});const old={...preview,currentCell:{...preview.currentCell,hasData:true,formula:'=5-D16',calculatedTotal:5},warnings:['existing_data'] as const,deduction:{state:'linked' as const,categoryId:'electronics',label:'Electronics',date:context.date,currency:'KZT',observation:{status:'empty' as const}}};client.preview.mockResolvedValueOnce({state:'ok',value:{...old,warnings:[...old.warnings]}}).mockResolvedValueOnce({state:'ok',value:{...preview,currentCell:{...preview.currentCell,hasData:true,formula:'=80',calculatedTotal:80},proposedFormula:'=80+5',expectedVersion:'y'.repeat(43),warnings:['existing_data']}});client.save.mockResolvedValueOnce({state:'error',code:'cell_changed'});open(client);await fill();fireEvent.click(await screen.findByRole('button',{name:'Confirm amounts'}));expect(await screen.findByText('=80')).toBeVisible();expect(screen.getByText('=80+5')).toBeVisible();expect(screen.queryByText(/Review it again before saving/)).not.toBeInTheDocument();expect(client.save).toHaveBeenCalledOnce();
+});
+
+test('floating feedback follows Add preflight and save', async () => {
+  const client = expenseClient();
+  const checking = deferred<ApiResult<ExpensePreview>>();
+  const saving = deferred<ApiResult<ExpenseOutcome>>();
+  client.preview.mockReturnValueOnce(checking.promise);
+  client.save.mockReturnValueOnce(saving.promise);
+  open(client);
+  await fill();
+  expect(screen.getByRole('status', { name: 'Checking expense…' })).toBeVisible();
+  await act(async () => checking.resolve({ state: 'ok', value: preview }));
+  expect(screen.getByRole('status', { name: 'Saving…' })).toBeVisible();
+  await act(async () => saving.resolve({ state: 'ok', value: { expense: 'saved', comment: 'not_requested' } }));
+  expect(screen.getByRole('status', { name: 'Expense saved.' })).toBeVisible();
+});
+
+test('review has no floating cue until confirmation and partial success has no check', async () => {
+  const client = expenseClient();
+  client.preview.mockResolvedValue({ state: 'ok', value: { ...preview, currentCell: { ...preview.currentCell, hasData: true }, warnings: ['existing_data'] } });
+  const saving = deferred<ApiResult<ExpenseOutcome>>();
+  client.save.mockReturnValueOnce(saving.promise);
+  open(client);
+  await fill();
+  const confirm = await screen.findByRole('button', { name: 'Confirm amounts' });
+  expect(screen.queryByRole('status', { name: 'Checking expense…' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('status', { name: 'Saving…' })).not.toBeInTheDocument();
+  fireEvent.click(confirm);
+  fireEvent.click(confirm);
+  expect(client.save).toHaveBeenCalledOnce();
+  expect(screen.getByRole('status', { name: 'Saving…' })).toBeVisible();
+  await act(async () => saving.resolve({ state: 'ok', value: { expense: 'saved', comment: 'failed' } }));
+  expect(screen.queryByRole('status', { name: 'Expense saved.' })).not.toBeInTheDocument();
+  expect(screen.getByText('Expense saved. Comment was not added.')).toBeVisible();
 });

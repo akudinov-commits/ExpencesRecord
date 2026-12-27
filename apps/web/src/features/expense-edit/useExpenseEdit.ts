@@ -19,6 +19,8 @@ export function editMessage(code:string,reason?:string):string {
 }
 export function useExpenseEdit(client:EditClient,target:{date:string;categoryId:string},csrf:string,onBusyChange?:((busy:boolean)=>void),externalBlocked?:RefObject<boolean>) {
  const [snapshot,setSnapshot]=useState<EditSnapshot|null>(null),[draft,setDraft]=useState<Draft|null>(null),[review,setReview]=useState<{preview:EditPreview;command:EditCommand}|null>(null);
+ const [saveCue,setSaveCue]=useState<'saving'|'saved'|null>(null);
+ useEffect(()=>{if(saveCue!=='saved')return;const timer=setTimeout(()=>setSaveCue(null),500);return()=>clearTimeout(timer);},[saveCue]);
  const [busy,setBusy]=useState(false),[error,setError]=useState<{code:string;reason?:string}|null>(null),[conflict,setConflict]=useState(false),[unknown,setUnknown]=useState(false),[outcome,setOutcome]=useState<EditOutcome|null>(null),[discard,setDiscard]=useState(false),[commentOnly,setCommentOnly]=useState(false),[refreshed,setRefreshed]=useState(false);
  const lock=useRef(false),generation=useRef(0),baseline=useRef(''),saved=useRef(false),notify=useRef(onBusyChange);notify.current=onBusyChange;
  function start(){if(lock.current||externalBlocked?.current)return false;lock.current=true;if(externalBlocked)externalBlocked.current=true;setBusy(true);notify.current?.(true);return true;}
@@ -26,12 +28,12 @@ export function useExpenseEdit(client:EditClient,target:{date:string;categoryId:
  async function call<T>(work:()=>Promise<EditResult<T>>,mutation=false):Promise<EditResult<T>>{try{return await work();}catch{return mutation?{state:'uncertain'}:{state:'error',code:'unavailable'};}}
  function failure(result:Exclude<EditResult<unknown>,{state:'ok'}>){const value=result.state==='error'?result:{code:'unavailable'};setError(value);if(value.code==='cell_changed'||value.code==='proposal_changed')setConflict(true);setReview(null);}
  async function load(keep=false,recovery=false,changed=false){
-  if(!start())return;const epoch=++generation.current;setError(null);setReview(null);
+  if(!start())return;setSaveCue(null);const epoch=++generation.current;setError(null);setReview(null);
   const result=await call(()=>client.snapshot({date:target.date,categoryId:target.categoryId},csrf));if(epoch!==generation.current)return;
   if(result.state==='ok'&&result.value.date===target.date&&result.value.categoryId===target.categoryId){const fresh=initial(result.value);setSnapshot(result.value);setDraft(current=>keep&&current?current:fresh);baseline.current=JSON.stringify(fresh);setConflict(false);setUnknown(false);setOutcome(null);setCommentOnly(recovery);setRefreshed(changed);setDiscard(false);}else {if(result.state==='error'&&result.code==='empty_target'){setSnapshot(null);setConflict(true);}failure(result.state==='ok'?{state:'error',code:'unavailable'}:result);}
   finish();
  }
- useEffect(()=>{lock.current=false;setSnapshot(null);setDraft(null);setReview(null);setOutcome(null);setConflict(false);setUnknown(false);setCommentOnly(false);saved.current=false;void load();return()=>{generation.current++;lock.current=false;notify.current?.(false);};},[client,csrf,target.date,target.categoryId]);
+ useEffect(()=>{lock.current=false;setSaveCue(null);setSnapshot(null);setDraft(null);setReview(null);setOutcome(null);setConflict(false);setUnknown(false);setCommentOnly(false);saved.current=false;void load();return()=>{generation.current++;lock.current=false;notify.current?.(false);};},[client,csrf,target.date,target.categoryId]);
  function edit(change:Partial<Draft>){if(lock.current||externalBlocked?.current)return;setDraft(value=>value?{...value,...change}:value);setReview(null);setError(null);}
  function command():EditCommand|null {
   if(!snapshot||!draft)return null;
@@ -45,12 +47,13 @@ export function useExpenseEdit(client:EditClient,target:{date:string;categoryId:
   if(result.state==='error'&&(result.code==='cell_changed'||result.code==='proposal_changed'))await load(true,commentOnly,true);
  }
  async function save(){
-  if(!review||!review.preview.canSave||unknown||conflict||!start())return;const epoch=generation.current;
+  if(!review||!review.preview.canSave||unknown||conflict||!start())return;setSaveCue('saving');const epoch=generation.current;
   const result=await call(()=>client.save({...review.command,proposalVersion:review.preview.proposalVersion},csrf),true);if(epoch!==generation.current)return;
+  setSaveCue(result.state==='ok' && (result.value.expense==='saved'||result.value.comment==='saved') && (result.value.expense==='saved'||result.value.expense==='unchanged') && (result.value.comment==='saved'||result.value.comment==='not_requested') && !result.value.code ? 'saved' : null);
   if(result.state==='uncertain'||result.state==='ok'&&(result.value.expense==='unknown'||result.value.comment==='unknown')){setUnknown(true);setReview(null);setOutcome(result.state==='ok'?result.value:null);if(result.state==='ok'&&result.value.expense==='saved')saved.current=true;}
   else if(result.state==='error')failure(result);else{setOutcome(result.value);setReview(null);if(result.value.expense==='saved'||result.value.comment==='saved')saved.current=true;}finish();
   if(result.state==='error'&&(result.code==='cell_changed'||result.code==='proposal_changed'))await load(true,commentOnly,true);
  }
  const dirty=!!draft&&JSON.stringify(draft)!==baseline.current;
- return {snapshot,draft,review,busy,error,conflict,unknown,outcome,discard,commentOnly,refreshed,saved,dirty,edit,load,preview,save,reapply:()=>setRefreshed(false),useLatest:()=>{if(snapshot){const fresh=initial(snapshot);setDraft(fresh);baseline.current=JSON.stringify(fresh);setRefreshed(false);}},cancel:()=>{if(lock.current||externalBlocked?.current)return false;setDiscard(dirty);return !dirty;},keep:()=>{if(!externalBlocked?.current)setDiscard(false);},back:()=>{if(!lock.current&&!externalBlocked?.current)setReview(null);}};
+ return {saveCue,snapshot,draft,review,busy,error,conflict,unknown,outcome,discard,commentOnly,refreshed,saved,dirty,edit,load,preview,save,reapply:()=>setRefreshed(false),useLatest:()=>{if(snapshot){const fresh=initial(snapshot);setDraft(fresh);baseline.current=JSON.stringify(fresh);setRefreshed(false);}},cancel:()=>{if(lock.current||externalBlocked?.current)return false;setDiscard(dirty);return !dirty;},keep:()=>{if(!externalBlocked?.current)setDiscard(false);},back:()=>{if(!lock.current&&!externalBlocked?.current)setReview(null);}};
 }

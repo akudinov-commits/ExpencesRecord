@@ -1,5 +1,7 @@
 # Ongoing tasks
 
+[Floating save feedback](floating-save-feedback-checklist.md) for Add and Edit passed local checks on 2026-12-27. Ready for review.
+
 Completed [annual workbook 2027 setup](annual-workbook-2027-setup-checklist.md). All six steps accepted, version 2.5.0 verified in Production on 2026-12-23, feature branch deleted. Retained for human completion review before archival.
 
 Released [Month view follow-up](month-view-follow-up-checklist.md) in 2.4.0 on 2026-12-20. Unified cell-details popup, existing comments and passive indicator, explicit Add/Close, weekend foreground only, and reusable checkbox Apply footer. Exact checked Production release, stable Preview and merged branch cleanup verified. Owner Production iPhone review pending.

@@ -32,3 +32,10 @@ textarea.u-input { resize: vertical; min-height: 5rem; line-height: 1.5; }
 .u-message { display: flex; align-items: flex-start; gap: .25rem; min-width: 0; }
 .u-message > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .u-message__dismiss.u-button { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; color: inherit; font-size: 1.125rem; }
+
+.u-save-feedback { position: fixed; z-index: 50; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 52px; height: 52px; display: grid; place-items: center; border: 1px solid var(--ui-line); border-radius: 50%; background: var(--ui-surface); box-shadow: 0 4px 16px #0003; pointer-events: none; }
+.u-save-feedback__spinner { box-sizing: border-box; width: 28px; height: 28px; border: 2px solid var(--ui-soft); border-top-color: var(--ui-accent); border-radius: 50%; animation: u-save-spin .8s linear infinite; }
+.u-save-feedback__check { animation: u-save-fade .5s linear forwards; color: var(--ui-accent); font-size: 28px; line-height: 1; }
+@keyframes u-save-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes u-save-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .u-save-feedback__spinner, .u-save-feedback__check { animation: none; } }

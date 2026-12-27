@@ -19,6 +19,6 @@ export function ExpenseReview({review,now,onBack,onConfirm,saving=false}: { revi
     {preview.warnings.map(warning=><Notice tone="warning" key={warning}>{warning==='existing_data'?'This cell already has expenses. Confirm only if these are additional purchases.':warning==='possible_duplicate'?'A matching amount may already exist. Check the cell before adding another expense.':warning==='deduction_changed'?'This creates a live whole-day deduction.':'We could not reliably check this formula for matching amounts. Check the sheet before confirming.'}</Notice>)}
     {preview.deduction&&typeof total==='number'&&total<0&&<Notice tone="warning">The current total is negative.</Notice>}
     {!preview.canSave&&<Notice tone="warning">{preview.blockedReason==='writes_unavailable'?'Saving is currently disabled or unavailable.':'The existing formula cannot be safely extended. Inspect the sheet before continuing.'}</Notice>}
-    <Button disabled={!preview.canSave} loading={saving} onClick={onConfirm}>{saving?'Saving…':'Confirm amounts'}</Button>
+    <Button disabled={!preview.canSave} loading={saving} onClick={onConfirm}>Confirm amounts</Button>
   </section>;
 }
