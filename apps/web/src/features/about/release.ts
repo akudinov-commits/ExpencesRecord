@@ -1,6 +1,6 @@
 export const release = {
-  version: '2.5.0',
-  summary: 'January 2027 is configured with verified totals and updated exchange rates. Historical 2026 expenses and statistics remain available.',
+  version: '2.6.0',
+  summary: 'A floating spinner shows when you save a new expense or edit an existing one. A brief checkmark confirms success, and warnings stay available if a save needs attention.',
 } as const;
 
 export function publicationDate(value: string | undefined): string {

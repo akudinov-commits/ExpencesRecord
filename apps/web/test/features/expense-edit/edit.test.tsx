@@ -110,3 +110,34 @@ test('precise Edit retains input and payload, rounds current total and preserves
  fireEvent.click(screen.getByRole('button',{name:'Save changes'})); await waitFor(()=>expect(client.save).toHaveBeenCalled());
  expect(client.save.mock.calls[0]![0].replacement).toMatchObject({mode:'structured',rows:[{amount:'1234567.891234',currency:'KZT'},{amount:'10',currency:'AED'}]});
 });
+
+test('floating feedback appears only during Edit save and confirms success', async () => {
+  const f = open();
+  const pending = deferred<Awaited<ReturnType<typeof f.client.save>>>();
+  f.client.save.mockReturnValue(pending.promise);
+  await changeAmount();
+  await review();
+  expect(screen.queryByRole('status', { name: 'Saving…' })).not.toBeInTheDocument();
+  const button = screen.getByRole('button', { name: 'Save changes' });
+  fireEvent.click(button);
+  fireEvent.click(button);
+  expect(f.client.save).toHaveBeenCalledOnce();
+  expect(screen.getByRole('status', { name: 'Saving…' })).toBeVisible();
+  await act(async () => pending.resolve({ state: 'ok', value: { expense: 'saved', comment: 'saved' } }));
+  expect(screen.getByRole('status', { name: 'Changes saved.' })).toBeVisible();
+});
+
+test.each([
+  { state: 'uncertain' as const },
+  { state: 'ok' as const, value: { expense: 'saved' as const, comment: 'failed' as const } },
+  { state: 'ok' as const, value: { expense: 'unchanged' as const, comment: 'not_requested' as const } },
+  { state: 'ok' as const, value: { expense: 'saved' as const, comment: 'not_requested' as const, code: 'calculation_error' } },
+])('Edit does not show a success check for incomplete or no-op outcomes', async (result) => {
+  const f = open();
+  f.client.save.mockResolvedValue(result);
+  await changeAmount();
+  await review();
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  await waitFor(() => expect(screen.queryByRole('status', { name: 'Saving…' })).not.toBeInTheDocument());
+  expect(screen.queryByRole('status', { name: 'Changes saved.' })).not.toBeInTheDocument();
+});

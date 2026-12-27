@@ -15,7 +15,7 @@ import { browserPreferences, defaults, isPhone } from '../options/preferenceStor
 import type { Preferences } from '../options/preferenceStorage.js';
 import { ExpensePreferences } from '../options/ExpensePreferences.js';
 import type { Appearance } from '../options/appearance.js';
-import { Button, Card, Field, IconButton, Notice, RadioGroup, Status, TextArea } from '../../ui/components.js';
+import { Button, Card, Field, FloatingSaveFeedback, IconButton, Notice, RadioGroup, Status, TextArea } from '../../ui/components.js';
 import { inputTotal, localDate, monthLabel, systemNow, useExpenseDraft } from './draft.js';
 import { ExpenseReview } from './ExpenseReview.js';
 import { expenseMessage } from './messages.js';
@@ -70,7 +70,7 @@ export function ExpenseScreen({client,overviewReader,editClient=defaultEditClien
   const unavailable=!!contextFailure;
   const accessExpired=workflow.authRequired||contextFailure==='unauthenticated'||contextFailure==='access_denied';
   const editView=editing&&<div ref={editContainer} hidden={options}><ExpenseEdit ref={editNavigation} client={editClient} target={editing} csrfToken={csrfToken} now={draft.clock} context={draft.context} externalBlocked={navigationBlocked} {...(onBusyChange?{onBusyChange}:{})} onClose={saved=>{setEditing(null);if(saved)draft.refresh();}}/></div>;
-  const feedback=<>{saving&&<Status busy>Saving…</Status>}{workflow.showUnknown&&<Notice onDismiss={workflow.dismissUnknown} tone="warning">We could not confirm whether the expense was saved. Check your spreadsheet before trying again.</Notice>}
+  const feedback=<>{workflow.saveCue&&<FloatingSaveFeedback state={workflow.saveCue}/>}{workflow.showUnknown&&<Notice onDismiss={workflow.dismissUnknown} tone="warning">We could not confirm whether the expense was saved. Check your spreadsheet before trying again.</Notice>}
     {workflow.feedback&&<div aria-live="polite"><Notice occurrence={workflow.feedback} onDismiss={workflow.dismissFeedback} tone={workflow.feedback.tone}>{workflow.feedback.text}</Notice></div>}{accessExpired&&<a className="primary-action" href="/api/auth/login">Sign in again</a>}</>;
   const settingsView=options&&<section className="expense-content expense-settings" aria-label="Settings"><Button variant="quiet" disabled={locked} onClick={()=>{if(!blocked.current)setOptions(false);}}><span aria-hidden="true">←</span>Back</Button><h2 ref={optionsHeading} tabIndex={-1}>Settings</h2>
     <RadioGroup label="Appearance" name="appearance" value={appearance} onChange={value=>{if(value==='light'||value==='dark'){setAppearance(value);setTemporaryAppearance(!setting.save(value));}}} options={[{value:'light',label:'Light'},{value:'dark',label:'Dark'}]} />
@@ -90,7 +90,7 @@ export function ExpenseScreen({client,overviewReader,editClient=defaultEditClien
     {workflow.comments.map(comment=><CommentRecovery key={comment.id} comment={comment} now={draft.clock} busy={saving||previewing||workflow.authRequired} onReview={()=>{void workflow.reviewComment(comment.id);}} onConfirm={()=>{void workflow.addComment(comment.id);}} />)}
     <form className="expense-form" onSubmit={event=>{event.preventDefault();void workflow.submit();}} noValidate><fieldset className="expense-fields" disabled={saving}>
       <Field occurrence={draft.errors} id="expense-category" label="Category" {...(draft.errors.categoryId?{error:draft.errors.categoryId}:{})}>{control=><CategoryPicker {...control} value={draft.categoryId} disabled={!draft.context} onValueChange={value=>draft.edit('categoryId',value)} options={[{value:'',label:'Choose category'},...ordered(draft.context?.categories??[],preferences.categories,item=>item.id).map(category=>({value:category.id,label:category.label}))]} />}</Field>
-      {category&&<RecordedExpenseNote key={`${draft.date}:${category.id}`} date={draft.date} value={category.recordedExpense} disabled={saving||previewing} onEdit={()=>{draft.invalidate();setEditing({date:draft.date,categoryId:category.id});}}/>}
+      {category&&<RecordedExpenseNote key={`${draft.date}:${category.id}`} date={draft.date} value={category.recordedExpense} disabled={saving||previewing} onEdit={()=>{workflow.clearSaveCue();draft.invalidate();setEditing({date:draft.date,categoryId:category.id});}}/>}
       {category?.deduction?.state==='linked'&&category.recordedExpense?.status==='recorded'&&category.recordedExpense.amount!==null&&category.recordedExpense.amount<0&&<Notice tone="warning">The current total is negative.</Notice>}
       {!draft.result?<Status busy>Loading monthly total…</Status>:contextFailure||category&&total?.status!=='available'?<Status>{`${monthLabel(draft.date)} · Monthly total unavailable`}</Status>:<p className="u-help expense-monthly">{!category?'Choose a category to see its monthly total.':total?.status==='available'?`${monthLabel(draft.date)} · ${displayAmount(total.amount)} ${total.currency} already recorded`:''}</p>}
       <div className="expense-amount-row"><Field occurrence={draft.errors} id="expense-amount" label="Amount" {...(draft.errors.amount?{error:draft.errors.amount}:{})}>{control=><AmountInput {...control} autoComplete="off" value={draft.amount} placeholder="0.00" onChange={value=>draft.edit('amount',value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();draft.queue();}}} />}</Field>
