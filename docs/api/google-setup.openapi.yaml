@@ -1,0 +1,134 @@
+openapi: 3.2.1
+info:
+  title: Local Google setup API
+  version: 0.1.0
+  description: Separate loopback operator process; not part of the deployed application. All requests
+    require Host localhost:5173.
+servers:
+  - url: http://localhost:5173
+paths:
+  /api/auth/callback:
+    get:
+      operationId: completeGoogleSetup
+      summary: Complete the local setup flow
+      description: Requires Host localhost:5173. Captures the result in the operator process and redirects
+        to a clean local URL; repeated callbacks return 409.
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+            maxLength: 4096
+        - name: state
+          in: query
+          schema:
+            type: string
+            maxLength: 128
+        - name: error
+          in: query
+          schema:
+            type: string
+            maxLength: 128
+      responses:
+        "303":
+          description: Redirect to the local completion page.
+          headers:
+            Location:
+              schema:
+                type: string
+              example: /complete
+        "400":
+          description: Invalid host, invalid query, or setup failure.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: invalid_host
+        "409":
+          description: Setup already finished.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: setup_finished
+  /:
+    get:
+      operationId: beginGoogleSetup
+      summary: Begin or resume local setup
+      responses:
+        "303":
+          description: Redirect to provider consent.
+          headers:
+            Location:
+              schema: &a1
+                type: string
+        "400":
+          description: Invalid host or setup failure.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: invalid_host
+  /complete:
+    get:
+      operationId: showGoogleSetupResult
+      summary: Display local setup result
+      description: Resolves the operator completion after the callback; browser output contains only a
+        fixed safe result.
+      responses:
+        "200":
+          description: Safe completion page.
+          content:
+            text/html:
+              schema: *a1
+              example: <!doctype html><html lang="en"><meta charset="utf-8"><title>Google
+                setup</title><main><h1>Google account verified</h1><p>Return to the local terminal
+                to continue.</p></main></html>
+        "400":
+          description: Invalid host or setup failure.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: invalid_host
+        "404":
+          description: Callback has not completed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error:
+                  code: not_found
+components:
+  responses:
+    Error:
+      description: Invalid host or setup request, or setup already finished.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              code: setup_finished
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+          properties:
+            code:
+              type: string

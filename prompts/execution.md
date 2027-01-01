@@ -28,6 +28,7 @@ No classification permits implementing behavior and adding its test afterward.
 
 ## Execution loop
 1. Open the next unticked step and verify its dependencies, acceptance criteria and approved scope.
+1a. For new, changed or removed HTTP operations, update the affected OpenAPI 3.2.1 definition in docs/api/ first. Run `npm run docs:validate` and record the method, path, contract diff and passing result in checklist Notes before writing tests or implementation. Then observe RED, implement, reach GREEN, refactor and rerun `npm run check:api` and the full gate. Review chronology from evidence.
 2. For each behavior, write one focused test through the intended boundary. Run it; confirm it fails because the intended behavior is absent. Fix harness/import/type issues first and rerun to obtain a meaningful RED.
 3. Record RED test identity, command and actual failure. Implement only enough to pass.
 4. Run the test and observe GREEN. Refactor as useful and rerun affected tests, boundary checks and build.
@@ -40,6 +41,7 @@ For nonbehavioral work, record why TDD does not apply and the actual checks used
 ## Evidence format
 ```text
 Step / behavior:
+OpenAPI first: affected server, method/path, reviewed definition change and docs:validate result before RED, or why unrelated.
 RED: test identifier; exact command; expected missing behavior; observed failure
 GREEN: exact command; actual result
 REFACTOR: change or none; rerun result

@@ -8,6 +8,7 @@ description: "Read at every AI session or context reset."
 2. Read [ai-workflow.md](../ai-workflow.md), [ADR index](../adr/readme.md) and relevant records, then [architecture](../docs/architecture/overview.md).
 3. Read the assigned feature's checklist and architecture, next ordered step, applicable stack recipe and [execution protocol](execution.md).
 4. Confirm the change belongs to approved scope. Beyond a simple 2–3-line mechanical edit, require a named feature first; any behavior change needs a feature regardless of size.
+4a. For new, changed or removed HTTP operations, update the affected OpenAPI 3.2.1 definition in docs/api/ first. Run `npm run docs:validate` and record the method, path, contract diff and passing result in checklist Notes before writing tests or implementation. Then observe RED, implement, reach GREEN, refactor and rerun `npm run check:api` and the full gate. Review chronology from evidence.
 5. Follow observed RED → minimum implementation → GREEN → refactor → rerun for every behavior change. Record actual evidence in checklist Notes; tick only after acceptance checks pass.
 
 ## Actual repository map

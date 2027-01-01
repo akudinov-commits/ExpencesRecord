@@ -14,6 +14,9 @@ Use [task-workflow.md](docs/methodology/task-workflow.md): one checklist + one f
 
 Use [trunk-based development](docs/methodology/task-workflow.md#branch-lifecycle): one short-lived branch from main per feature. After the merge and required delivery checks, delete the feature branch locally and on GitHub if the cleanup conditions are met.
 
+## API changes
+For new, changed or removed HTTP operations, update the affected OpenAPI 3.2.1 definition in docs/api/ first. Run `npm run docs:validate` and record the method, path, contract diff and passing result in checklist Notes before writing tests or implementation. Then observe RED, implement, reach GREEN, refactor and rerun `npm run check:api` and the full gate. Review chronology from evidence.
+
 ## Execute with TDD
 For every behavior change: write the test → run and observe meaningful RED → implement minimally → run and observe GREEN → refactor → rerun affected checks. This includes fixes, UI interactions, transport/auth, adapters and behavior-bearing config. A compiler error or missing harness alone is not behavior RED. Do not implement behavior then add tests.
 
