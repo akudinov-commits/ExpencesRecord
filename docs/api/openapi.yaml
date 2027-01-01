@@ -1,0 +1,2027 @@
+openapi: 3.2.1
+info:
+  title: Expense Record API
+  version: 0.1.0
+  description: Private application API. All examples are synthetic. Protected operations require an
+    allowed session.
+paths:
+  /api/auth/callback:
+    get:
+      operationId: completeLogin
+      summary: Complete the app login flow
+      description: Validates the bound flow cookie and redirects to the configured application origin.
+        Clears the flow cookie; successful login sets a session cookie.
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+            maxLength: 4096
+        - name: state
+          in: query
+          schema:
+            type: string
+            maxLength: 128
+        - name: error
+          in: query
+          schema:
+            type: string
+            maxLength: 128
+      responses:
+        "303":
+          description: Redirect to the app, optionally with a fixed failure indicator.
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Configured app URL.
+            Set-Cookie:
+              schema:
+                type: string
+              description: Clears flow cookie; may also establish session cookie.
+        "400":
+          $ref: "#/components/responses/Error400Variant1"
+        "500":
+          $ref: "#/components/responses/Error500Variant2"
+        "503":
+          $ref: "#/components/responses/Error503Variant3"
+      tags:
+        - Authentication
+  /api/expenses/preview:
+    post:
+      operationId: previewExpense
+      summary: Preview an expense without writing
+      description: Requires an allowed session, matching Origin and bound CSRF token. Reads selected
+        workbook data to prepare a preview. Query parameters are rejected; body limit is 8192 bytes.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: Origin
+          in: header
+          required: true
+          schema:
+            type: string
+          description: Must match configured application origin.
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+          description: Token bound to session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpensePreviewRequest"
+            example:
+              date: 2020-01-15
+              amount: "5"
+              categoryId: groceries
+              currency: KZT
+      responses:
+        "200":
+          description: Selected cell and proposed expense preview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpensePreview"
+        "400":
+          $ref: "#/components/responses/Error400Variant4"
+        "401":
+          $ref: "#/components/responses/Error401Variant5"
+        "403":
+          $ref: "#/components/responses/Error403Variant6"
+        "404":
+          $ref: "#/components/responses/Error404Variant7"
+        "409":
+          $ref: "#/components/responses/PreviewConflict"
+        "413":
+          $ref: "#/components/responses/Error413Variant9"
+        "415":
+          $ref: "#/components/responses/Error415Variant10"
+        "500":
+          $ref: "#/components/responses/Error500Variant2"
+        "503":
+          $ref: "#/components/responses/Error503Variant11"
+      tags:
+        - Entry
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Public health
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    const: ok
+                required:
+                  - status
+              example:
+                status: ok
+        "503":
+          $ref: "#/components/responses/Error503Variant3"
+      tags:
+        - Health
+    head:
+      operationId: headHealth
+      summary: Public health without response body
+      responses:
+        "200":
+          description: Healthy; no response body.
+        "503":
+          description: Hosting adapter unavailable; no response body.
+      tags:
+        - Health
+  /api/auth/login:
+    get:
+      operationId: beginLogin
+      summary: Start login
+      description: Redirects a noncanonical Host to the configured origin; otherwise creates a bounded
+        OAuth flow cookie and redirects to the provider.
+      responses:
+        "303":
+          description: Redirect to canonical login or provider.
+          headers:
+            Location:
+              schema: &a1
+                type: string
+            Set-Cookie:
+              schema: *a1
+              description: Flow cookie when beginning a flow.
+        "500":
+          $ref: "#/components/responses/Error500Variant2"
+        "503":
+          $ref: "#/components/responses/Error503Variant3"
+      tags:
+        - Authentication
+  /api/auth/session:
+    get:
+      operationId: getSession
+      summary: Get session and CSRF token
+      security: &a2
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authenticated:
+                    const: true
+                  csrfToken: *a1
+                required:
+                  - authenticated
+                  - csrfToken
+              example:
+                authenticated: true
+                csrfToken: synthetic-csrf
+        "401":
+          $ref: "#/components/responses/Error401Variant5"
+        "403":
+          $ref: "#/components/responses/Error403Variant12"
+        "500":
+          $ref: "#/components/responses/Error500Variant2"
+        "503":
+          $ref: "#/components/responses/Error503Variant13"
+      tags:
+        - Authentication
+  /api/auth/logout:
+    post:
+      operationId: logout
+      summary: End session
+      security: *a2
+      parameters: &a3
+        - name: Origin
+          in: header
+          required: true
+          description: Must equal the configured application origin.
+          schema: *a1
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: Token bound to the authenticated session.
+          schema: *a1
+      description: Clears the session cookie. No body or an empty object is accepted.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: {}
+              required: []
+              additionalProperties: false
+            example: {}
+      responses:
+        "204":
+          description: Logged out.
+          headers:
+            Set-Cookie:
+              schema: *a1
+              description: Cleared session cookie.
+        "400":
+          $ref: "#/components/responses/Error400Variant1"
+        "401":
+          $ref: "#/components/responses/Error401Variant5"
+        "403":
+          $ref: "#/components/responses/Error403Variant6"
+        "413":
+          $ref: "#/components/responses/Error413Variant9"
+        "415":
+          $ref: "#/components/responses/Error415Variant10"
+        "500":
+          $ref: "#/components/responses/Error500Variant2"
+        "503":
+          $ref: "#/components/responses/Error503Variant13"
+      tags:
+        - Authentication
+  /api/expense-context:
+    get:
+      operationId: getExpenseContext
+      summary: Get entry context
+      security: *a2
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      description: Requires an allowed session. Extra or repeated query parameters are rejected.
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Context"
+              example:
+                date: 2020-01-15
+                baseCurrency: KZT
+                categories:
+                  - id: groceries
+                    label: Groceries
+                currencies:
+                  - code: KZT
+        "400":
+          $ref: "#/components/responses/Error400Variant14"
+        "401":
+          $ref: "#/components/responses/Error401Variant5"
+        "403":
+          $ref: "#/components/responses/Error403Variant12"
+        "404":
+          $ref: "#/components/responses/Error404Variant7"
+        "409":
+          $ref: "#/components/responses/Error409Variant15"
+        "500":
+          $ref: "#/components/responses/Error500Variant2"
+        "503":
+          $ref: "#/components/responses/Error503Variant16"
+      tags:
+        - Entry
+  /api/expense-overview:
+    get:
+      operationId: getExpenseOverview
+      summary: Get Month view
+      security: *a2
+      parameters:
+        - name: month
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^(19[0-9]{2}|[2-9][0-9]{3})-(0[1-9]|1[0-2])$
+      description: Requires an allowed session. Extra or repeated query parameters are rejected.
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Overview"
+              example:
+                month: 2020-01
+                categories: []
+                rows: []
+                totals: []
+        "400":
+          $ref: "#/components/responses/Error400Variant14"
+        "401":
+          $ref: "#/components/responses/Error401Variant5"
+        "403":
+          $ref: "#/components/responses/Error403Variant12"
+        "404":
+          $ref: "#/components/responses/Error404Variant7"
+        "409":
+          $ref: "#/components/responses/Error409Variant15"
+        "500":
+          $ref: "#/components/responses/Error500Variant2"
+        "503":
+          $ref: "#/components/responses/Error503Variant16"
+      tags:
+        - Month view
+  /api/expense-statistics:
+    get:
+      operationId: getExpenseStatistics
+      summary: Get statistics
+      security: *a2
+      parameters:
+        - name: year
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{4}$
+        - name: period
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^(0[1-9]|1[0-2]|year)$
+        - name: view
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - category
+      description: Requires an allowed session. Extra or repeated query parameters are rejected.
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Statistics"
+              example:
+                availableYears:
+                  - 2020
+                year: 2020
+                period: "01"
+                data: null
+        "400":
+          $ref: "#/components/responses/Error400Variant14"
+        "401":
+          $ref: "#/components/responses/Error401Variant5"
+        "403":
+          $ref: "#/components/responses/Error403Variant12"
+        "409":
+          $ref: "#/components/responses/Error409Variant15"
+        "500":
+          $ref: "#/components/responses/Error500Variant2"
+        "503":
+          $ref: "#/components/responses/Error503Variant17"
+      tags:
+        - Statistics
+  /api/expenses:
+    post:
+      operationId: saveExpense
+      summary: Save expense
+      security: *a2
+      parameters: *a3
+      description: Requires an allowed session, matching Origin and bound CSRF token. Query parameters are
+        rejected. Body limit 8192 bytes. Uses expectedVersion and final read to detect stale data;
+        this does not eliminate the dispatch race. Expense and comment outcomes are separate;
+        unknown means do not blindly retry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseSaveRequest"
+            example: &a4
+              date: 2020-01-15
+              amount: "5"
+              categoryId: groceries
+              currency: KZT
+              expectedVersion: vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+      responses:
+        "201":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Outcome"
+              example: &a5
+                expense: saved
+                comment: not_requested
+        "202":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Outcome"
+              example:
+                expense: unknown
+                comment: unknown
+        "400":
+          $ref: "#/components/responses/Error400Variant4"
+        "401":
+          $ref: "#/components/responses/Error401Variant5"
+        "403":
+          $ref: "#/components/responses/Error403Variant6"
+        "404":
+          $ref: "#/components/responses/Error404Variant7"
+        "409":
+          $ref: "#/components/responses/Error409Variant8"
+        "413":
+          $ref: "#/components/responses/Error413Variant9"
+        "415":
+          $ref: "#/components/responses/Error415Variant10"
+        "500":
+          $ref: "#/components/responses/Error500Variant2"
+        "503":
+          $ref: "#/components/responses/Error503Variant18"
+      tags:
+        - Entry
+  /api/expenses/comments:
+    post:
+      operationId: saveExpenseComment
+      summary: Recover a comment
+      security: *a2
+      parameters: *a3
+      description: Requires an allowed session, matching Origin and bound CSRF token. Query parameters are
+        rejected. Body limit 8192 bytes. Uses expectedVersion and final read to detect stale data;
+        this does not eliminate the dispatch race. Expense and comment outcomes are separate;
+        unknown means do not blindly retry. Comment-only recovery must use the original preview and
+        acknowledgments.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseSaveRequest"
+            example: *a4
+      responses:
+        "201":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Outcome"
+              example: *a5
+        "202":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Outcome"
+              example:
+                expense: unknown
+                comment: unknown
+        "400":
+          $ref: "#/components/responses/Error400Variant4"
+        "401":
+          $ref: "#/components/responses/Error401Variant5"
+        "403":
+          $ref: "#/components/responses/Error403Variant6"
+        "404":
+          $ref: "#/components/responses/Error404Variant7"
+        "409":
+          $ref: "#/components/responses/Error409Variant8"
+        "413":
+          $ref: "#/components/responses/Error413Variant9"
+        "415":
+          $ref: "#/components/responses/Error415Variant10"
+        "500":
+          $ref: "#/components/responses/Error500Variant2"
+        "503":
+          $ref: "#/components/responses/Error503Variant18"
+      tags:
+        - Entry
+  /api/expenses/edit/snapshot:
+    post:
+      operationId: getEditSnapshot
+      summary: Read edit snapshot
+      security: *a2
+      parameters: *a3
+      description: Requires an allowed session, matching Origin and bound CSRF token. Query parameters are
+        rejected. Body limit 16384 bytes. Reads selected cell and latest comment.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditTarget"
+            example:
+              date: 2020-01-15
+              categoryId: groceries
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EditSnapshot"
+              example: &a6
+                date: 2020-01-15
+                categoryId: groceries
+                categoryLabel: Groceries
+                storageCurrency: KZT
+                currencies:
+                  - KZT
+                currentCell:
+                  formula: =5
+                  scalarValue: null
+                  calculatedTotal: 5
+                  error: null
+                editor:
+                  mode: structured
+                  rows:
+                    - amount: "5"
+                      currency: KZT
+                comment:
+                  state: none
+                  text: null
+                expectedVersion: vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+                canEdit: true
+        "400":
+          $ref: "#/components/responses/SnapshotBadRequest"
+        "401":
+          $ref: "#/components/responses/Error401Variant5"
+        "403":
+          $ref: "#/components/responses/Error403Variant6"
+        "404":
+          $ref: "#/components/responses/Error404Variant7"
+        "409":
+          $ref: "#/components/responses/SnapshotConflict"
+        "413":
+          $ref: "#/components/responses/Error413Variant9"
+        "415":
+          $ref: "#/components/responses/Error415Variant10"
+        "500":
+          $ref: "#/components/responses/Error500Variant2"
+        "503":
+          $ref: "#/components/responses/Error503Variant11"
+      tags:
+        - Editing
+  /api/expenses/edit/preview:
+    post:
+      operationId: previewEdit
+      summary: Preview edit
+      security: *a2
+      parameters: *a3
+      description: Requires an allowed session, matching Origin and bound CSRF token. Query parameters are
+        rejected. Body limit 16384 bytes. Compares expectedVersion against current data and returns
+        proposalVersion.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditPreviewRequest"
+            example:
+              date: 2020-01-15
+              categoryId: groceries
+              expectedVersion: vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+              replacement: &a7
+                mode: unchanged
+              comment: &a8
+                mode: unchanged
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EditPreview"
+              example:
+                snapshot: *a6
+                proposedFormula: =5
+                proposedComment: null
+                commentAction: unchanged
+                hasChanges: false
+                canSave: false
+                proposalVersion: ppppppppppppppppppppppppppppppppppppppppppp
+        "400":
+          $ref: "#/components/responses/Error400Variant19"
+        "401":
+          $ref: "#/components/responses/Error401Variant5"
+        "403":
+          $ref: "#/components/responses/Error403Variant6"
+        "404":
+          $ref: "#/components/responses/Error404Variant7"
+        "409":
+          $ref: "#/components/responses/EditPreviewConflict"
+        "413":
+          $ref: "#/components/responses/Error413Variant9"
+        "415":
+          $ref: "#/components/responses/Error415Variant10"
+        "500":
+          $ref: "#/components/responses/Error500Variant2"
+        "503":
+          $ref: "#/components/responses/Error503Variant11"
+      tags:
+        - Editing
+  /api/expenses/edit:
+    post:
+      operationId: saveEdit
+      summary: Save edit
+      security: *a2
+      parameters: *a3
+      description: Requires an allowed session, matching Origin and bound CSRF token. Query parameters are
+        rejected. Body limit 16384 bytes. Rechecks snapshot and proposal versions and selected data
+        before dispatch; a race remains. Expense and comment outcomes are separate; unknown means do
+        not blindly retry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditSaveRequest"
+            example:
+              date: 2020-01-15
+              categoryId: groceries
+              expectedVersion: vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+              replacement: *a7
+              comment: *a8
+              proposalVersion: ppppppppppppppppppppppppppppppppppppppppppp
+      responses:
+        "200":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Outcome"
+              example:
+                expense: unchanged
+                comment: not_requested
+        "201":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Outcome"
+              example: *a5
+        "202":
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Outcome"
+              example:
+                expense: unknown
+                comment: unknown
+        "400":
+          $ref: "#/components/responses/Error400Variant19"
+        "401":
+          $ref: "#/components/responses/Error401Variant5"
+        "403":
+          $ref: "#/components/responses/Error403Variant6"
+        "404":
+          $ref: "#/components/responses/Error404Variant7"
+        "409":
+          $ref: "#/components/responses/Error409Variant20"
+        "413":
+          $ref: "#/components/responses/Error413Variant9"
+        "415":
+          $ref: "#/components/responses/Error415Variant10"
+        "500":
+          $ref: "#/components/responses/Error500Variant2"
+        "503":
+          $ref: "#/components/responses/Error503Variant18"
+      tags:
+        - Editing
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-expences_session
+      description: Secure deployment cookie; local development uses expences_session_dev.
+  responses:
+    Error400Variant1:
+      description: invalid_request.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - invalid_request
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: invalid_request
+    Error500Variant2:
+      description: internal_error.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - internal_error
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: internal_error
+    Error503Variant3:
+      description: service_unavailable.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - service_unavailable
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: service_unavailable
+    Error400Variant4:
+      description: invalid_request, invalid_amount, invalid_comment, invalid_date, invalid_deduction.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - invalid_request
+                      - invalid_amount
+                      - invalid_comment
+                      - invalid_date
+                      - invalid_deduction
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: invalid_request
+    Error401Variant5:
+      description: unauthenticated.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - unauthenticated
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: unauthenticated
+    Error403Variant6:
+      description: access_denied, invalid_origin, invalid_csrf.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - access_denied
+                      - invalid_origin
+                      - invalid_csrf
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: access_denied
+    Error404Variant7:
+      description: year_not_configured, month_not_configured.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - year_not_configured
+                      - month_not_configured
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: year_not_configured
+    Error409Variant8:
+      description: mapping_invalid, unsupported_formula, cell_changed, acknowledgment_required,
+        unsupported_deduction, deduction_changed.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - mapping_invalid
+                      - unsupported_formula
+                      - cell_changed
+                      - acknowledgment_required
+                      - unsupported_deduction
+                      - deduction_changed
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: mapping_invalid
+    Error413Variant9:
+      description: invalid_request.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - invalid_request
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: invalid_request
+    Error415Variant10:
+      description: invalid_request.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - invalid_request
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: invalid_request
+    Error503Variant11:
+      description: authentication_unavailable, identity_unavailable, service_unavailable,
+        mapping_unavailable, reconnect_required, sheets_unavailable, writes_unavailable.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum: &a9
+                      - authentication_unavailable
+                      - identity_unavailable
+                      - service_unavailable
+                      - mapping_unavailable
+                      - reconnect_required
+                      - sheets_unavailable
+                      - writes_unavailable
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: authentication_unavailable
+    Error403Variant12:
+      description: access_denied.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - access_denied
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: access_denied
+    Error503Variant13:
+      description: authentication_unavailable, identity_unavailable, service_unavailable.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - authentication_unavailable
+                      - identity_unavailable
+                      - service_unavailable
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: authentication_unavailable
+    Error400Variant14:
+      description: invalid_request, invalid_date.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - invalid_request
+                      - invalid_date
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: invalid_request
+    Error409Variant15:
+      description: mapping_invalid.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - mapping_invalid
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: mapping_invalid
+    Error503Variant16:
+      description: authentication_unavailable, identity_unavailable, service_unavailable,
+        mapping_unavailable, reconnect_required, sheets_unavailable.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - authentication_unavailable
+                      - identity_unavailable
+                      - service_unavailable
+                      - mapping_unavailable
+                      - reconnect_required
+                      - sheets_unavailable
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: authentication_unavailable
+    Error503Variant17:
+      description: authentication_unavailable, identity_unavailable, service_unavailable,
+        mapping_unavailable, reconnect_required, sheets_unavailable, statistics_unavailable,
+        year_not_configured, month_not_configured.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - authentication_unavailable
+                      - identity_unavailable
+                      - service_unavailable
+                      - mapping_unavailable
+                      - reconnect_required
+                      - sheets_unavailable
+                      - statistics_unavailable
+                      - year_not_configured
+                      - month_not_configured
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: authentication_unavailable
+    Error503Variant18:
+      description: authentication_unavailable, identity_unavailable, service_unavailable,
+        mapping_unavailable, reconnect_required, sheets_unavailable, writes_unavailable; a separate
+        partial expense/comment outcome is also possible.
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                    properties:
+                      code:
+                        type: string
+                        enum: *a9
+                      reason:
+                        type: string
+                        description: Optional safe edit failure reason.
+              - $ref: "#/components/schemas/Outcome"
+          example:
+            error:
+              code: authentication_unavailable
+    Error400Variant19:
+      description: invalid_request, invalid_amount, invalid_comment, invalid_formula, invalid_date,
+        invalid_deduction.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - invalid_request
+                      - invalid_amount
+                      - invalid_comment
+                      - invalid_formula
+                      - invalid_date
+                      - invalid_deduction
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: invalid_request
+    Error409Variant20:
+      description: mapping_invalid, unsupported_edit, cell_changed, proposal_changed, empty_target,
+        unsupported_deduction, deduction_changed.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - mapping_invalid
+                      - unsupported_edit
+                      - cell_changed
+                      - proposal_changed
+                      - empty_target
+                      - unsupported_deduction
+                      - deduction_changed
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: mapping_invalid
+    PreviewConflict:
+      description: mapping_invalid, cell_changed, unsupported_deduction, deduction_changed.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - mapping_invalid
+                      - cell_changed
+                      - unsupported_deduction
+                      - deduction_changed
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: mapping_invalid
+    SnapshotBadRequest:
+      description: invalid_request, invalid_date.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - invalid_request
+                      - invalid_date
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: invalid_request
+    SnapshotConflict:
+      description: mapping_invalid, empty_target.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - mapping_invalid
+                      - empty_target
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: mapping_invalid
+    EditPreviewConflict:
+      description: mapping_invalid, unsupported_edit, cell_changed, empty_target, unsupported_deduction,
+        deduction_changed.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - code
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - mapping_invalid
+                      - unsupported_edit
+                      - cell_changed
+                      - empty_target
+                      - unsupported_deduction
+                      - deduction_changed
+                  reason:
+                    type: string
+                    description: Optional safe edit failure reason.
+          example:
+            error:
+              code: mapping_invalid
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+          properties:
+            code:
+              type: string
+            reason:
+              type: string
+              description: Optional safe edit failure reason.
+    Amount:
+      type: string
+      maxLength: 32
+      pattern: ^\d+(?:\.\d{1,6})?$
+      description: Positive amount; normalized integer portion must have at most nine digits.
+    ExpensePreviewRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - date
+        - categoryId
+        - currency
+      oneOf: &a18
+        - required:
+            - amount
+        - required:
+            - amounts
+      properties:
+        date: &a19
+          type: string
+          format: date
+          description: Valid calendar date in a configured year, year 1900 or later.
+        categoryId: &a20
+          type: string
+          pattern: ^[a-z][a-z0-9-]{0,63}$
+        currency: &a21
+          type: string
+          pattern: ^[A-Z]{3}$
+        amount: &a22
+          $ref: "#/components/schemas/Amount"
+        amounts: &a23
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/Amount"
+        comment: &a24
+          type: string
+          description: Trimmed text limited to 1500 UTF-8 bytes.
+        deductionCategoryId: &a25
+          type: string
+          pattern: ^[a-z][a-z0-9-]{0,63}$
+    ExpensePreview:
+      type: object
+      required:
+        - date
+        - categoryId
+        - storageCurrency
+        - currentCell
+        - proposedFormula
+        - expectedVersion
+        - canSave
+        - warnings
+      properties:
+        date:
+          type: string
+          format: date
+        categoryId:
+          type: string
+        storageCurrency:
+          type: string
+        currentCell:
+          type: object
+          required:
+            - hasData
+            - calculatedTotal
+            - formula
+            - scalarValue
+          properties:
+            hasData:
+              type: boolean
+            calculatedTotal:
+              type:
+                - number
+                - "null"
+            formula:
+              type:
+                - string
+                - "null"
+            scalarValue:
+              type:
+                - string
+                - number
+                - boolean
+                - "null"
+        proposedFormula:
+          type:
+            - string
+            - "null"
+        expectedVersion:
+          type: string
+        canSave:
+          type: boolean
+        warnings:
+          type: array
+          items:
+            type: string
+            enum:
+              - existing_data
+              - possible_duplicate
+              - duplicate_check_inconclusive
+              - deduction_changed
+        blockedReason:
+          type: string
+          enum:
+            - writes_unavailable
+            - unsupported_formula
+        deduction: &a17
+          type: object
+          required:
+            - state
+            - categoryId
+            - label
+            - date
+            - currency
+            - observation
+          properties:
+            state:
+              const: linked
+            categoryId:
+              type: string
+            label:
+              type: string
+            date:
+              type: string
+            currency:
+              type: string
+            observation:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - recorded
+                    - empty
+                    - unavailable
+                amount:
+                  type: number
+    Outcome:
+      type: object
+      properties:
+        expense:
+          type: string
+          enum:
+            - saved
+            - not_saved
+            - unknown
+            - unchanged
+        comment:
+          type: string
+          enum:
+            - not_requested
+            - saved
+            - failed
+            - unknown
+        code: *a1
+      required:
+        - expense
+        - comment
+    Version:
+      type: string
+      pattern: ^[A-Za-z0-9_-]{43}$
+    EditTarget:
+      type: object
+      properties:
+        date: &a10
+          type: string
+          format: date
+          description: Valid configured calendar date.
+        categoryId: &a11
+          type: string
+          pattern: ^[a-z][a-z0-9-]{0,63}$
+      required:
+        - date
+        - categoryId
+      additionalProperties: false
+    EditReplacement:
+      oneOf:
+        - type: object
+          properties:
+            mode:
+              const: unchanged
+          required:
+            - mode
+          additionalProperties: false
+        - type: object
+          properties:
+            mode:
+              const: structured
+            rows:
+              type: array
+              minItems: 1
+              maxItems: 20
+              items:
+                type: object
+                properties:
+                  amount:
+                    $ref: "#/components/schemas/Amount"
+                  currency: *a1
+                required:
+                  - amount
+                  - currency
+                additionalProperties: false
+          required:
+            - mode
+            - rows
+          additionalProperties: false
+        - type: object
+          properties:
+            mode:
+              const: custom
+            formula: *a1
+          required:
+            - mode
+            - formula
+          additionalProperties: false
+    EditComment:
+      oneOf:
+        - type: object
+          properties:
+            mode:
+              const: unchanged
+          required:
+            - mode
+          additionalProperties: false
+        - type: object
+          properties:
+            mode:
+              const: set
+            text:
+              type: string
+              description: At most 2048 UTF-8 bytes.
+          required:
+            - mode
+            - text
+          additionalProperties: false
+    EditDeduction:
+      oneOf:
+        - type: object
+          properties:
+            mode:
+              const: remove
+          required:
+            - mode
+          additionalProperties: false
+        - type: object
+          properties:
+            mode:
+              const: set
+            categoryId: *a1
+          required:
+            - mode
+            - categoryId
+          additionalProperties: false
+    EditPreviewRequest:
+      type: object
+      properties:
+        date: *a10
+        categoryId: *a11
+        expectedVersion: &a12
+          $ref: "#/components/schemas/Version"
+        replacement: &a13
+          $ref: "#/components/schemas/EditReplacement"
+        comment: &a14
+          $ref: "#/components/schemas/EditComment"
+        deduction: &a15
+          $ref: "#/components/schemas/EditDeduction"
+      required:
+        - date
+        - categoryId
+        - expectedVersion
+        - replacement
+        - comment
+      additionalProperties: false
+    EditSaveRequest:
+      type: object
+      properties:
+        date: *a10
+        categoryId: *a11
+        expectedVersion: *a12
+        replacement: *a13
+        comment: *a14
+        deduction: *a15
+        proposalVersion:
+          $ref: "#/components/schemas/Version"
+      required:
+        - date
+        - categoryId
+        - expectedVersion
+        - replacement
+        - comment
+        - proposalVersion
+      additionalProperties: false
+    EditSnapshot:
+      type: object
+      properties:
+        date: *a1
+        categoryId: *a1
+        categoryLabel: *a1
+        storageCurrency: *a1
+        currencies:
+          type: array
+          items: *a1
+        currentCell:
+          type: object
+          properties:
+            formula: &a16
+              type:
+                - string
+                - "null"
+            scalarValue:
+              type:
+                - string
+                - number
+                - boolean
+                - "null"
+            calculatedTotal: &a26
+              type:
+                - number
+                - "null"
+            error: *a16
+          required:
+            - formula
+            - scalarValue
+            - calculatedTotal
+            - error
+        editor:
+          oneOf:
+            - type: object
+              properties:
+                mode:
+                  const: custom
+                source: *a1
+              required:
+                - mode
+                - source
+            - type: object
+              properties:
+                mode:
+                  const: structured
+                rows:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      amount: *a1
+                      currency: *a1
+                    required:
+                      - amount
+                      - currency
+              required:
+                - mode
+                - rows
+        comment:
+          type: object
+          properties:
+            state:
+              type: string
+              enum:
+                - none
+                - editable
+                - readonly
+            text: *a16
+            reason: *a1
+          required:
+            - state
+            - text
+        expectedVersion:
+          $ref: "#/components/schemas/Version"
+        canEdit:
+          type: boolean
+        deduction:
+          type: object
+          properties:
+            state:
+              type: string
+              enum:
+                - none
+                - linked
+                - custom
+            categoryId: *a1
+          required:
+            - state
+      required:
+        - date
+        - categoryId
+        - categoryLabel
+        - storageCurrency
+        - currencies
+        - currentCell
+        - editor
+        - comment
+        - expectedVersion
+        - canEdit
+    EditPreview:
+      type: object
+      properties:
+        snapshot:
+          $ref: "#/components/schemas/EditSnapshot"
+        proposedFormula: *a16
+        proposedComment: *a16
+        commentAction:
+          type: string
+          enum:
+            - unchanged
+            - create
+            - update
+        hasChanges:
+          type: boolean
+        canSave:
+          type: boolean
+        proposalVersion:
+          $ref: "#/components/schemas/Version"
+        deduction: *a17
+      required:
+        - snapshot
+        - proposedFormula
+        - proposedComment
+        - commentAction
+        - hasChanges
+        - canSave
+        - proposalVersion
+    ExpenseSaveRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - date
+        - categoryId
+        - currency
+        - expectedVersion
+      oneOf: *a18
+      properties:
+        date: *a19
+        categoryId: *a20
+        currency: *a21
+        amount: *a22
+        amounts: *a23
+        comment: *a24
+        deductionCategoryId: *a25
+        expectedVersion:
+          $ref: "#/components/schemas/Version"
+        acknowledgeExistingData:
+          type: boolean
+        acknowledgePossibleDuplicate:
+          type: boolean
+        acknowledgeInconclusive:
+          type: boolean
+        acknowledgeDeduction:
+          type: boolean
+    Context:
+      type: object
+      properties:
+        date: *a1
+        baseCurrency: *a1
+        categories:
+          type: array
+          items:
+            type: object
+            properties:
+              id: *a1
+              label: *a1
+              recordedExpense:
+                type: object
+                properties:
+                  date: *a1
+                  status:
+                    type: string
+                    enum:
+                      - recorded
+                      - empty
+                      - unavailable
+                  amount: *a26
+                  currency: *a1
+                  formula: *a16
+                required:
+                  - date
+                  - status
+              deduction:
+                type: object
+                properties:
+                  state:
+                    type: string
+                    enum:
+                      - none
+                      - linked
+                      - custom
+                  categoryId: *a1
+                required:
+                  - state
+              monthlyTotal:
+                type: object
+                properties:
+                  period: *a1
+                  status:
+                    type: string
+                    enum:
+                      - available
+                      - unavailable
+                  amount: &a27
+                    type: number
+                  currency: *a1
+                required:
+                  - period
+                  - status
+            required:
+              - id
+              - label
+        currencies:
+          type: array
+          items:
+            type: object
+            properties:
+              code: *a1
+            required:
+              - code
+      required:
+        - date
+        - baseCurrency
+        - categories
+        - currencies
+    Overview:
+      type: object
+      properties:
+        commentsStatus:
+          type: string
+          enum:
+            - available
+            - unavailable
+        month: *a1
+        categories:
+          type: array
+          items:
+            type: object
+            properties:
+              id: *a1
+              label: *a1
+              currency: *a1
+            required:
+              - id
+              - label
+              - currency
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              date: *a1
+              mapped:
+                type: boolean
+              cells:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    status:
+                      type: string
+                      enum:
+                        - recorded
+                        - empty
+                        - unavailable
+                    amount: *a27
+                    comments:
+                      type: array
+                      items: *a1
+                  required:
+                    - status
+            required:
+              - date
+              - mapped
+              - cells
+        totals:
+          type: array
+          items:
+            type: object
+            properties:
+              status:
+                type: string
+                enum:
+                  - available
+                  - unavailable
+              amount: *a27
+              currency: *a1
+            required:
+              - status
+      required:
+        - month
+        - categories
+        - rows
+        - totals
+    Statistics:
+      type: object
+      properties:
+        availableYears:
+          type: array
+          items:
+            type: integer
+        year:
+          type: integer
+        period: *a1
+        data:
+          oneOf:
+            - type: "null"
+            - type: object
+              properties:
+                currency: *a1
+                total: *a26
+                chf:
+                  type: object
+                  properties:
+                    total: *a26
+                    core: *a26
+                    ticketsAndHotels: *a26
+                  required:
+                    - total
+                chfPoints:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      key: *a1
+                      amount: *a26
+                    required:
+                      - key
+                      - amount
+                points:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      key: *a1
+                      amount: *a26
+                    required:
+                      - key
+                      - amount
+              required:
+                - currency
+                - total
+                - points
+            - type: object
+              properties:
+                currency: *a1
+                categories:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      label: *a1
+                      amount: *a26
+                      chfAmount: *a26
+                    required:
+                      - label
+                      - amount
+              required:
+                - currency
+                - categories
+      required:
+        - availableYears
+        - year
+        - period
+        - data
+tags:
+  - name: Health
+  - name: Authentication
+  - name: Entry
+  - name: Editing
+  - name: Month view
+  - name: Statistics

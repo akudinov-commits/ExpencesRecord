@@ -2,6 +2,9 @@
 
 These instructions apply to **Codex only**. Claude, Copilot and other assistants may use different model/delegation workflows. Read and follow the shared project rules in [CLAUDE.md](CLAUDE.md), then [prompts/session-start.md](prompts/session-start.md); the Copilot copy remains byte-identical to CLAUDE.md. Shared TDD, architecture, security, feature and approval requirements still apply.
 
+## API contract gate
+Sol verifies the operation and successful `npm run docs:validate` evidence before assigning API tests or implementation to Terra. Apply the contract-first sequence in [the API guide](docs/api/README.md) to both servers.
+
 ## Workspace
 
 Use D:\Proj\Personal\ExpencesRecord for all ExpencesRecord work, including branch operations, edits, verification and delegated work. Stay in this checkout when switching branches. Create, move or remove a checkout or worktree only if the user explicitly requests it. If a branch conflict or local edits prevent a switch, preserve the work and explain the blocker.

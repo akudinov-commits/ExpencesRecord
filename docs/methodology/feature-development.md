@@ -5,6 +5,7 @@ Read [task-workflow.md](task-workflow.md), the approved feature checklist/archit
 ## Cycle
 1. Confirm the feature gate, approved scope and acceptance criteria. Locate existing patterns; follow Accepted ADRs over conflicting legacy examples.
 2. Sketch only the contracts needed for the approved behavior. New architectural choices still require approval; existing approval remains valid.
+2a. For new, changed or removed HTTP operations, update the affected OpenAPI 3.2.1 definition in docs/api/ first. Run `npm run docs:validate` and record the method, path, contract diff and passing result in checklist Notes before writing tests or implementation. Then observe RED, implement, reach GREEN, refactor and rerun `npm run check:api` and the full gate. Review chronology from evidence.
 3. Write and run a focused test. Observe failure for the intended missing behavior, not merely a compiler/import/harness failure. Record RED.
 4. Implement the minimum to pass. Observe and record GREEN.
 5. Refactor within scope, rerun affected tests and check wiring, transport mappings, adapters and import boundaries.

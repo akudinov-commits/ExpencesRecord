@@ -38,6 +38,9 @@ Completed feature awaiting human review: daily-expense-entry-ui on its feature b
 - Read checklist → feature architecture → current step → stack recipe → relevant ADRs → execution protocol. Mark a step complete only after its acceptance checks pass; log evidence/decisions in checklist Notes. Keep step scope stable.
 - Human review precedes moving completed/superseded pairs to `ongoing-tasks/archive/`.
 
+## API contract before TDD
+For new, changed or removed HTTP operations, update the affected OpenAPI 3.2.1 definition in docs/api/ first. Run `npm run docs:validate` and record the method, path, contract diff and passing result in checklist Notes before writing tests or implementation. Then observe RED, implement, reach GREEN, refactor and rerun `npm run check:api` and the full gate. Review chronology from evidence.
+
 ## Mandatory TDD
 - **Every behavior change:** write a focused test, run it and observe RED for the intended missing behavior; implement the minimum; run it and observe GREEN; refactor; rerun the affected suite. Include bug fixes, UI interactions, API/auth, adapters and behavior-bearing configuration.
 - Record test identity, exact commands, expected failure and actual GREEN results in checklist Notes. A compiler error, missing package, unrun test, or tests added after implementation is not adequate behavior RED evidence.

@@ -17,6 +17,9 @@ Google Sheets stores the expenses and calculates FX conversions and totals. On m
 | Hosting and delivery | Vercel for the web app and Node API, GitHub Actions for repository checks and Preview delivery |
 | Quality checks | Vitest, Testing Library, TypeScript, ESLint and dependency-cruiser |
 
+## API reference
+Browse both contracts locally with `npm run docs:api`. Follow the [contract-first workflow](docs/api/README.md) before changing an endpoint.
+
 ## Repo map
 
 | Path | What to look for |

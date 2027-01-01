@@ -20,6 +20,7 @@ Which stack or service this step targets (e.g., `backend`, `frontend`, `infra`, 
 - One bullet per deliverable. If a bullet has more than three sub-points, consider splitting into a new step.
 
 ## Acceptance Criteria
+- [ ] For HTTP changes record validated OpenAPI before tests or implementation, then RED, GREEN and contract checks. Otherwise record N/A.
 - [ ] Checkable, testable statement (with the test that proves it: unit / integration / manual).
 - [ ] Another criterion.
 - [ ] One line per criterion. No multi-line ACs — they hide ambiguity.
